@@ -13,4 +13,6 @@ public interface ArticleStockRepository extends MongoRepository<ArticleStock, St
 
     // Cherche l'article qui contient le lot : MongoDB regarde dans la liste "lots"
     Optional<ArticleStock> findByLotsId(String lotId);
+
+    Optional<ArticleStock> findByPharmacieIdAndMedicamentId(Long pharmacieId, Long medicamentId);
 }
