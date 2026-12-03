@@ -13,6 +13,7 @@ import tn.dwelink.inventoryservice.enums.OrigineLot;
 @Document(collection = "articles_stock")
 @CompoundIndex(name = "pharmacie_medicament_unique",
         def = "{'pharmacieId': 1, 'medicamentId': 1}", unique = true)
+
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class ArticleStock {
 
@@ -40,4 +41,5 @@ public class ArticleStock {
     public boolean estFaible() {
         return quantiteDisponible() <= seuilMinimal;
     }
+
 }

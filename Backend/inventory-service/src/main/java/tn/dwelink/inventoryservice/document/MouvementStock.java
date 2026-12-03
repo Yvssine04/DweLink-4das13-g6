@@ -25,5 +25,6 @@ public class MouvementStock {
     private TypeMouvement type;
     private Integer quantite;      // positif = entrée, négatif = sortie
     private String motif;
+    private Long referenceId;   // id de la réservation qui a créé ce mouvement
     private LocalDateTime dateMouvement;
 }

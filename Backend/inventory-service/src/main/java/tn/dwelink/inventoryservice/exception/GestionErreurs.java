@@ -28,6 +28,12 @@ public class GestionErreurs {
     public ResponseEntity<Map<String, Object>> invalide(RequeteInvalideException e) {
         return reponse(HttpStatus.BAD_REQUEST, e.getMessage(), null);
     }
+    // pharmacy-service éteint ou en erreur : 503 au lieu d'un 500 incompréhensible
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> indisponible(ServiceIndisponibleException e) {
+        return reponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), null);
+    }
+
 
     // Levée par MongoDB quand l'index unique pharmacie + médicament est violé
     @ExceptionHandler(DuplicateKeyException.class)
