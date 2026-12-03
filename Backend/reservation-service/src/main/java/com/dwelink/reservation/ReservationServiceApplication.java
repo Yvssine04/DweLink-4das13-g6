@@ -13,7 +13,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @OpenAPIDefinition(
         info = @Info(title = "Reservation Service API"),
-        servers = @Server(url = "http://localhost:8088", description = "Gateway"))
+        servers = {
+                @Server(url = "/", description = "Serveur courant"),
+                @Server(url = "http://localhost:8088", description = "Gateway (8088)"),
+                @Server(url = "http://localhost:8085", description = "Reservation Microservice (8085)")
+        })
 public class ReservationServiceApplication {
 
     public static void main(String[] args) {

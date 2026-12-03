@@ -48,3 +48,9 @@ info:
     name: reservation-service
     version: 1.0.0
     description: Microservice de gestion des reservations
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
