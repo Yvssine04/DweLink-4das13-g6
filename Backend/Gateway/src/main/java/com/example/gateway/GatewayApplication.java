@@ -7,7 +7,6 @@ import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
 
 @SpringBootApplication
 @EnableDiscoveryClient
-@LoadBalancerClient(name = "catalog-service", configuration = CatalogLoadBalancerConfig.class)
 public class GatewayApplication {
 
     public static void main(String[] args) {

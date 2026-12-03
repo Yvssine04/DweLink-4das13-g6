@@ -13,9 +13,10 @@ public class CatalogLoadBalancerConfig {
     @Bean
     ReactorLoadBalancer<ServiceInstance> randomLoadBalancer(
             Environment environment,
-            LoadBalancerClientFactory factory) {
+            LoadBalancerClientFactory loadBalancerClientFactory) {
         String name = environment.getProperty(LoadBalancerClientFactory.PROPERTY_NAME);
         return new RandomLoadBalancer(
-                factory.getLazyProvider(name, ServiceInstanceListSupplier.class), name);
+                loadBalancerClientFactory.getLazyProvider(name, ServiceInstanceListSupplier.class),
+                name);
     }
 }
