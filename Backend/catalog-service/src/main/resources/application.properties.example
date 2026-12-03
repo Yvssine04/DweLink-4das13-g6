@@ -1,0 +1,43 @@
+spring.application.name=catalog-service
+
+server.port=8083
+
+# PostgreSQL
+spring.datasource.url=jdbc:postgresql://localhost:5432/catalogue_db
+spring.datasource.username=postgres
+spring.datasource.password=CHANGE_ME
+# JPA / Hibernate
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.open-in-view=false
+spring.jpa.show-sql=true
+
+
+app.upload-dir=${UPLOAD_DIR:uploads/medicaments}
+spring.servlet.multipart.max-file-size=2MB
+spring.servlet.multipart.max-request-size=2MB
+
+
+# eureka registration
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka
+eureka.client.register-with-eureka=true
+eureka.client.fetch-registry=true
+eureka.instance.prefer-ip-address=true
+
+
+# Actuator
+# Expose health, info and metrics (only health is exposed by default)
+management.endpoints.web.exposure.include=health,info,metrics
+
+# Show component details in /health (db, diskSpace, ping)
+management.endpoint.health.show-details=always
+
+# Send the /health status to Eureka (service goes DOWN if the database is down)
+eureka.client.healthcheck.enabled=true
+
+# Publish info.* properties in /actuator/info (disabled by default)
+management.info.env.enabled=true
+
+# Content shown by /actuator/info
+info.app.name=catalog-service
+info.app.version=1.0.0
+info.app.description=Microservice du catalogue des medicaments
