@@ -629,13 +629,17 @@
           ]
         },
         {
-          "name": "Valider la pharmacie → 200",
+          "name": "Valider la pharmacie (administrateur) → 200",
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "2"
               }
             ],
             "url": {
@@ -674,13 +678,17 @@
           ]
         },
         {
-          "name": "Valider une 2e fois → 200",
+          "name": "Valider une 2e fois (administrateur) → 200",
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "2"
               }
             ],
             "url": {
@@ -712,6 +720,100 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Changer le statut avec le pharmacien 1 → 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Utilisateur-Id",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "statut"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"SUSPENDUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Message administrateur\", () => pm.expect(pm.response.json().message).to.include(\"administrateur\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Changer le statut sans X-Utilisateur-Id → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "statut"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"SUSPENDUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"En-tête manquant\", () => pm.expect(pm.response.json().message).to.include(\"X-Utilisateur-Id\"));"
                 ]
               }
             }
