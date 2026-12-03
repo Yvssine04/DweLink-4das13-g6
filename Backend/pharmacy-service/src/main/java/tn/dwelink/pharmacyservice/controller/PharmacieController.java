@@ -99,13 +99,17 @@ public class PharmacieController {
         return pharmacieService.modifier(id, req, utilisateurId);
     }
 
-    @Operation(summary = "Changer le statut d'une pharmacie")
+    @Operation(summary = "Changer le statut d'une pharmacie (administrateur uniquement)")
     @ApiResponse(responseCode = "200", description = "Statut modifie")
-    @ApiResponse(responseCode = "400", description = "Statut manquant ou inconnu")
-    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
+    @ApiResponse(responseCode = "400", description = "Statut manquant ou inconnu, ou en-tete X-Utilisateur-Id manquant")
+    @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas un administrateur actif")
+    @ApiResponse(responseCode = "404", description = "Pharmacie ou utilisateur introuvable")
+    @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     @PatchMapping("/{id}/statut")
-    public PharmacieResponse changerStatut(@PathVariable Long id, @Valid @RequestBody StatutRequest req) {
-        return pharmacieService.changerStatut(id, req.statut());
+    public PharmacieResponse changerStatut(@PathVariable Long id,
+                                           @Valid @RequestBody StatutRequest req,
+                                           @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
+        return pharmacieService.changerStatut(id, req.statut(), utilisateurId);
     }
 
     @Operation(summary = "Remplacer les horaires d'ouverture (titulaire uniquement)")

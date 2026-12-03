@@ -36,6 +36,7 @@ public class PharmacieService {
 
     private static final double RAYON_TERRE_KM = 6371.0;
     private static final String ROLE_PHARMACIEN = "PHARMACIEN";
+    private static final String ROLE_ADMINISTRATEUR = "ADMINISTRATEUR";
     private static final String STATUT_ACTIF = "ACTIF";
 
     private final PharmacieRepository pharmacieRepository;
@@ -79,7 +80,15 @@ public class PharmacieService {
         return PharmacieResponse.from(pharmacie);
     }
 
-    public PharmacieResponse changerStatut(Long id, StatutPharmacie statut) {
+    /** Changement de statut demandé via l'API : réservé à un administrateur actif (vérifié auprès de user-service). */
+    public PharmacieResponse changerStatut(Long id, StatutPharmacie statut, Long utilisateurId) {
+        charger(id);
+        verifierAdministrateurActif(utilisateurId);
+        return changerStatut(id, statut);
+    }
+
+    /** Changement de statut interne (ex. suspension automatique d'un titulaire), sans contrôle d'accès. */
+    PharmacieResponse changerStatut(Long id, StatutPharmacie statut) {
         Pharmacie pharmacie = charger(id);
         pharmacie.setStatut(statut);
         return PharmacieResponse.from(pharmacieRepository.save(pharmacie));
@@ -126,9 +135,31 @@ public class PharmacieService {
 
     /** Interroge user-service : seul un PHARMACIEN au compte ACTIF peut créer une pharmacie. */
     private void verifierPharmacienValide(Long utilisateurId) {
-        UtilisateurResponse utilisateur;
+        if (!aRoleActif(trouverUtilisateur(utilisateurId), ROLE_PHARMACIEN)) {
+            throw new AccesInterditException("Seul un pharmacien validé peut créer une pharmacie");
+        }
+    }
+
+    /** Interroge user-service : seul un ADMINISTRATEUR au compte ACTIF peut changer le statut d'une pharmacie. */
+    private void verifierAdministrateurActif(Long utilisateurId) {
+        if (!aRoleActif(trouverUtilisateur(utilisateurId), ROLE_ADMINISTRATEUR)) {
+            throw new AccesInterditException("Seul un administrateur actif peut changer le statut d'une pharmacie");
+        }
+    }
+
+    private static boolean aRoleActif(UtilisateurResponse utilisateur, String role) {
+        return utilisateur != null
+                && role.equals(utilisateur.role())
+                && STATUT_ACTIF.equals(utilisateur.statut());
+    }
+
+    /**
+     * Appelle user-service (GET /api/utilisateurs/{id}).
+     * Utilisateur inconnu → 404 ; injoignable, trop lent, erreur 5xx ou circuit ouvert → 503.
+     */
+    private UtilisateurResponse trouverUtilisateur(Long utilisateurId) {
         try {
-            utilisateur = utilisateurClient.trouver(utilisateurId);
+            return utilisateurClient.trouver(utilisateurId);
         } catch (RuntimeException e) {
             if (causeDeType(e, FeignException.NotFound.class)) {
                 throw new RessourceIntrouvableException("Utilisateur introuvable : " + utilisateurId);
@@ -136,11 +167,6 @@ public class PharmacieService {
             // Injoignable, trop lent, erreur 5xx ou circuit ouvert.
             log.warn("Appel à user-service impossible pour l'utilisateur {} : {}", utilisateurId, causeRacine(e));
             throw new ServiceIndisponibleException("Service Utilisateurs indisponible, réessayez plus tard", e);
-        }
-        if (utilisateur == null
-                || !ROLE_PHARMACIEN.equals(utilisateur.role())
-                || !STATUT_ACTIF.equals(utilisateur.statut())) {
-            throw new AccesInterditException("Seul un pharmacien validé peut créer une pharmacie");
         }
     }
 
