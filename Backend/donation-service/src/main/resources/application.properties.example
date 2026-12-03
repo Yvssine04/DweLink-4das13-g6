@@ -25,3 +25,12 @@ eureka.instance.prefer-ip-address=true
 
 
 server.error.include-stacktrace=never
+# Actuator
+management.endpoints.web.exposure.include=*
+management.endpoint.health.show-details=always
+management.info.env.enabled=true
+
+# Informations du microservice
+info.app.name=Donation Service
+info.app.description=Gestion des dons solidaires DweLink
+info.app.version=1.0.0
