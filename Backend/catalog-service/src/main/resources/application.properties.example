@@ -41,3 +41,6 @@ management.info.env.enabled=true
 info.app.name=catalog-service
 info.app.version=1.0.0
 info.app.description=Microservice du catalogue des medicaments
+
+springdoc.api-docs.enabled=true
+springdoc.swagger-ui.enabled=true
