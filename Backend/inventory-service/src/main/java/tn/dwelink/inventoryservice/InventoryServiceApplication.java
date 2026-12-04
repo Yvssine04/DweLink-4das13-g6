@@ -12,7 +12,11 @@ import io.swagger.v3.oas.annotations.servers.Server;
 @OpenAPIDefinition(
 		info = @Info(title = "Inventory Service API", version = "1.0.0",
 				description = "Stock, lots, mouvements, réservations et disponibilité"),
-		servers = @Server(url = "http://localhost:8088", description = "Gateway"))
+		servers = {
+				@Server(url = "/", description = "Serveur courant"),
+				@Server(url = "http://localhost:8088", description = "Gateway (8088)"),
+				@Server(url = "http://localhost:8084", description = "Inventory Microservice (8084)")
+		})
 public class InventoryServiceApplication {
 
 	public static void main(String[] args) {
