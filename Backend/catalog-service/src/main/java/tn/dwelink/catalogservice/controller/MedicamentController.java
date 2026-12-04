@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import tn.dwelink.catalogservice.dto.CompositionRequest;
@@ -100,9 +101,9 @@ public class MedicamentController {
 
     @Operation(summary = "Ajouter l'image d'un medicament")
     @ApiResponse(responseCode = "200", description = "Image enregistree")
-    @PostMapping("/{id}/image")
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public MedicamentResponse ajouterImage(@PathVariable Long id,
-                                           @RequestParam("file") MultipartFile file) {
+                                           @RequestPart("file") MultipartFile file) {
         return service.ajouterImage(id, file);
     }
 
