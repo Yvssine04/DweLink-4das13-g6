@@ -10,6 +10,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 @EnableDiscoveryClient
 @OpenAPIDefinition(
 		servers = {
+				@Server(url = "/", description = "Serveur courant"),
 				@Server(
 						url = "http://localhost:8088",
 						description = "Gateway (8088)"
