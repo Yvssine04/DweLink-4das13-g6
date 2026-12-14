@@ -16,7 +16,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 				description = "Microservice de gestion des notifications et des préférences"),
 		servers = {
 				@Server(url = "/", description = "Serveur courant"),
-				@Server(url = "http://localhost:8088", description = "Gateway (8088)"),
+				@Server(url = "http://localhost:5000", description = "Gateway (5000)"),
 				@Server(url = "http://localhost:8087", description = "Notification Microservice (8087)")
 		})
 public class NotificationServiceApplication {

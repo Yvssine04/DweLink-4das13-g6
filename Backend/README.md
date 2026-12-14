@@ -7,7 +7,7 @@ Sept microservices Spring Boot, une Gateway et un serveur Eureka. Présentation 
 | Module | Port | Nom Eureka | Base de données | Spring Boot | Dans docker-compose |
 |---|---|---|---|---|---|
 | `eureka-server` | 8761 | – | – | 3.2.5 | oui |
-| `Gateway` | 8088 | `Gateway` | – | 4.2.0 | oui |
+| `Gateway` | 5000 | `Gateway` | – | 4.2.0 | oui |
 | `user-service` | 8081 | `USER-SERVICE` | PostgreSQL `utilisateur_db` | 3.2.5 | oui |
 | `pharmacy-service` | 8082 | `pharmacy-service` | PostgreSQL `pharmacie_db` | 4.1.2 | oui |
 | `catalog-service` | 8083 | `catalog-service` | PostgreSQL `catalogue_db` | 4.1.2 | non |
@@ -30,7 +30,7 @@ Tous les modules sont en Java 17.
 | `/api/dons/**`, `/api/controles-dons/**`, `/api/remises-solidaires/**` | `donation-service` |
 | `/api/notifications/**` | `notification-service` |
 
-La liste des endpoints, avec la page qui les utilise, est dans le [README du frontend](../Frontend/dwelink-frontend/README.md#endpoints-et-pages). Swagger regroupe leur documentation : http://localhost:8088/swagger-ui.html.
+La liste des endpoints, avec la page qui les utilise, est dans le [README du frontend](../Frontend/dwelink-frontend/README.md#endpoints-et-pages). Swagger regroupe leur documentation : http://localhost:5000/swagger-ui.html.
 
 ## Lancer avec Docker
 
@@ -122,7 +122,7 @@ Le token contient aussi `utilisateurId`, le numéro de l'utilisateur dans `user-
 Sur une base vide, créer les trois comptes **dans cet ordre** pour obtenir les numéros 1, 2 et 3 :
 
 ```powershell
-$url = 'http://localhost:8088/api/auth/register'
+$url = 'http://localhost:5000/api/auth/register'
 $comptes = @(
   @{ email = 'admin.dwelink@dwelink.test';   prenom = 'Admin'; nom = 'DweLink';    role = 'ADMINISTRATEUR' },
   @{ email = 'sami.pharmacien@dwelink.test'; prenom = 'Sami';  nom = 'Pharmacien'; role = 'PHARMACIEN' },

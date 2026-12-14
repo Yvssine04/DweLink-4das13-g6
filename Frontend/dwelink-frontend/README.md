@@ -17,7 +17,7 @@ npm run build    # version de production dans dist/
 
 Le port 4200 est obligatoire : Keycloak et la Gateway n'acceptent que cette adresse.
 
-Les adresses de la Gateway (8088) et de Keycloak (8180) sont dans `src/environments/environment.ts`.
+Les adresses de la Gateway (5000) et de Keycloak (8180) sont dans `src/environments/environment.ts`.
 
 ## Connexion Keycloak
 

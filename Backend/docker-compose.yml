@@ -118,7 +118,7 @@ services:
     container_name: dwelink-gateway
     restart: on-failure
     ports:
-      - "8088:8088"
+      - "5000:5000"
     depends_on:
       - eureka-server
       - user-service

@@ -16,7 +16,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 				description = "Gestion des pharmacies, horaires, gardes et membres"),
 		servers = {
 				@Server(url = "/", description = "Serveur courant"),
-				@Server(url = "http://localhost:8088", description = "Gateway (8088)"),
+				@Server(url = "http://localhost:5000", description = "Gateway (5000)"),
 				@Server(url = "http://localhost:8082", description = "Pharmacy Microservice (8082)")
 		})
 public class PharmacyServiceApplication {

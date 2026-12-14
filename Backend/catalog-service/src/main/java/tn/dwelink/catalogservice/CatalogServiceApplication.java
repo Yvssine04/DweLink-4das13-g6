@@ -12,8 +12,8 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 		servers = {
 				@Server(url = "/", description = "Serveur courant"),
 				@Server(
-						url = "http://localhost:8088",
-						description = "Gateway (8088)"
+						url = "http://localhost:5000",
+						description = "Gateway (5000)"
 				),
 				@Server(
 						url = "http://localhost:8083",

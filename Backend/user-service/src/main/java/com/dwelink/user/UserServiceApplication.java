@@ -14,7 +14,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
                 description = "Microservice de gestion des utilisateurs et de l'authentification"),
         servers = {
                 @Server(url = "/", description = "Serveur courant"),
-                @Server(url = "http://localhost:8088", description = "Gateway (8088)"),
+                @Server(url = "http://localhost:5000", description = "Gateway (5000)"),
                 @Server(url = "http://localhost:8081", description = "User Microservice (8081)")
         })
 public class UserServiceApplication {

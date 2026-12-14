@@ -14,7 +14,7 @@ import io.swagger.v3.oas.annotations.servers.Server;
 				description = "Stock, lots, mouvements, réservations et disponibilité"),
 		servers = {
 				@Server(url = "/", description = "Serveur courant"),
-				@Server(url = "http://localhost:8088", description = "Gateway (8088)"),
+				@Server(url = "http://localhost:5000", description = "Gateway (5000)"),
 				@Server(url = "http://localhost:8084", description = "Inventory Microservice (8084)")
 		})
 public class InventoryServiceApplication {

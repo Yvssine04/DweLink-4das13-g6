@@ -10,7 +10,7 @@ import { AuthentificationService } from './authentification.service';
 export const SANS_MESSAGE = new HttpContextToken<boolean>(() => false);
 
 const MESSAGES_PAR_DEFAUT: Record<number, string> = {
-  0: 'Serveur injoignable. Vérifiez que la Gateway est démarrée (port 8088).',
+  0: 'Serveur injoignable. Vérifiez que la Gateway est démarrée (port 5000).',
   400: 'Données invalides.',
   401: 'Votre session a expiré. Reconnectez-vous.',
   403: 'Accès refusé.',

@@ -35,7 +35,7 @@ DweLink est une plateforme qui permet :
 
 | Composant technique | Port | Rôle |
 |---|---|---|
-| Gateway | 8088 | Point d'entrée unique de l'API |
+| Gateway | 5000 | Point d'entrée unique de l'API |
 | Eureka | 8761 | Annuaire des microservices |
 | Keycloak | 8180 | Connexion des utilisateurs et rôles |
 | RabbitMQ | 5673 (AMQP), 15673 (console) | Messages entre microservices |
@@ -50,7 +50,7 @@ Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale
                         │
                         │ token Keycloak
                         ▼
-                 Gateway (8088) ──────── Eureka (8761)
+                 Gateway (5000) ──────── Eureka (8761)
                         │
    ┌───────┬────────┬───┴─────┬───────────┬──────────┬────────────┐
    ▼       ▼        ▼         ▼           ▼          ▼            ▼
