@@ -28,6 +28,7 @@ import tn.dwelink.pharmacyservice.dto.MembreResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieProcheResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieRequest;
 import tn.dwelink.pharmacyservice.dto.PharmacieResponse;
+import tn.dwelink.pharmacyservice.dto.StatistiquesPharmaciesResponse;
 import tn.dwelink.pharmacyservice.dto.StatutRequest;
 import tn.dwelink.pharmacyservice.dto.VerificationMembreResponse;
 import tn.dwelink.pharmacyservice.securite.UtilisateurCourant;
@@ -35,6 +36,7 @@ import tn.dwelink.pharmacyservice.service.GardeService;
 import tn.dwelink.pharmacyservice.service.HoraireService;
 import tn.dwelink.pharmacyservice.service.MembreService;
 import tn.dwelink.pharmacyservice.service.PharmacieService;
+import tn.dwelink.pharmacyservice.service.StatistiqueService;
 
 @RestController
 @RequestMapping("/api/pharmacies")
@@ -47,6 +49,7 @@ public class PharmacieController {
     private final HoraireService horaireService;
     private final GardeService gardeService;
     private final MembreService membreService;
+    private final StatistiqueService statistiqueService;
     private final UtilisateurCourant utilisateurCourant;
 
     @Operation(summary = "Creer une pharmacie (le createur devient titulaire)")
@@ -88,6 +91,15 @@ public class PharmacieController {
     @PreAuthorize("hasRole('ADMIN')")
     public List<PharmacieResponse> enAttente() {
         return pharmacieService.enAttente();
+    }
+
+    @Operation(summary = "Statistiques des pharmacies (administrateur uniquement)")
+    @ApiResponse(responseCode = "200", description = "Total, par statut, par ville, gardes en cours, membres en attente")
+    @ApiResponse(responseCode = "403", description = "Role ADMIN requis")
+    @GetMapping("/statistiques")
+    @PreAuthorize("hasRole('ADMIN')")
+    public StatistiquesPharmaciesResponse statistiques() {
+        return statistiqueService.calculer();
     }
 
     @Operation(summary = "Consulter une pharmacie")

@@ -21,7 +21,7 @@
     <div>
       <h2>{{ n.titre }}</h2>
       <p>{{ n.message }}</p>
-      <p class="discret">{{ n.type }}, {{ n.dateCreation | date: 'd MMMM y à HH:mm' }}. Envoi : {{ n.statutEnvoi | libelle }}</p>
+      <p class="discret">{{ n.type | libelle }}, {{ n.dateCreation | date: 'd MMMM y à HH:mm' }}. Envoi : {{ n.statutEnvoi | libelle }}</p>
     </div>
     @if (!n.lue) {
       <button type="button" class="bouton bouton-petit bouton-secondaire" (click)="marquerLue(n)">Marquer comme lue</button>

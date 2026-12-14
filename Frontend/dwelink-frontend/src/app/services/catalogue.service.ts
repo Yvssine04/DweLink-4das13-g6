@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   CompositionRequete, Medicament, MedicamentModification, MedicamentRequete, PrincipeActif, PrincipeActifRequete,
 } from '../modeles/catalogue.modele';
+import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +16,13 @@ export class CatalogueService {
 
   rechercher(q = '', categorie = '', laboratoire = ''): Observable<Medicament[]> {
     return this.http.get<Medicament[]>(this.url, { params: parametres({ q, categorie, laboratoire }) });
+  }
+
+  /** Nombre de médicaments, pour le tableau de bord (aucun message si catalog-service est arrêté). */
+  compter(): Observable<number> {
+    return this.http
+      .get<Medicament[]>(this.url, { context: new HttpContext().set(SANS_MESSAGE, true) })
+      .pipe(map((medicaments) => medicaments.length));
   }
 
   trouver(id: number): Observable<Medicament> {

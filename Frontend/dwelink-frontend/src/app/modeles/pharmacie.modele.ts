@@ -54,6 +54,15 @@ export interface Membre {
   statut: StatutMembre;
 }
 
+/** GET /api/pharmacies/statistiques (ADMIN) */
+export interface StatistiquesPharmacies {
+  total: number;
+  parStatut: Record<StatutPharmacie, number>;
+  parVille: Record<string, number>;
+  gardesEnCours: number;
+  membresEnAttente: number;
+}
+
 export interface VerificationMembre {
   membreActif: boolean;
   role: RoleMembre | null;

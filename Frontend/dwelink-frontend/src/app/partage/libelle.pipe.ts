@@ -38,6 +38,10 @@ const LIBELLES: Record<string, string> = {
   VENDREDI: 'Vendredi',
   SAMEDI: 'Samedi',
   DIMANCHE: 'Dimanche',
+  // Notifications
+  INFORMATION: 'Information',
+  GARDE: 'Garde',
+  PHARMACIE: 'Pharmacie',
   // Catalogue
   COMPRIME: 'Comprimé',
   GELULE: 'Gélule',

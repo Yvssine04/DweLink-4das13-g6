@@ -1,11 +1,12 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   Garde, GardeRequete, Horaire, HoraireRequete, Membre, Pharmacie, PharmacieProche,
-  PharmacieRequete, StatutMembre, StatutPharmacie, VerificationMembre,
+  PharmacieRequete, StatistiquesPharmacies, StatutMembre, StatutPharmacie, VerificationMembre,
 } from '../modeles/pharmacie.modele';
+import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
 
 @Injectable({ providedIn: 'root' })
@@ -25,6 +26,13 @@ export class PharmacieService {
   /** Réservé au rôle ADMIN. */
   listerEnAttente(): Observable<Pharmacie[]> {
     return this.http.get<Pharmacie[]>(`${this.url}/en-attente`);
+  }
+
+  /** Réservé au rôle ADMIN. Un échec est signalé par le tableau de bord, sans message général. */
+  trouverStatistiques(): Observable<StatistiquesPharmacies> {
+    return this.http.get<StatistiquesPharmacies>(`${this.url}/statistiques`, {
+      context: new HttpContext().set(SANS_MESSAGE, true),
+    });
   }
 
   trouver(id: number): Observable<Pharmacie> {

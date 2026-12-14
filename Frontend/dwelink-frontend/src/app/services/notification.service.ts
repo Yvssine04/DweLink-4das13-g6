@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  NotificationDweLink, NotificationRequete, Preference, PreferenceRequete,
+  NotificationDweLink, NotificationRequete, Preference, PreferenceRequete, StatistiquesNotifications,
 } from '../modeles/notification.modele';
 import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
@@ -30,6 +30,13 @@ export class NotificationService {
 
   compterNonLues(): Observable<{ nombre: number }> {
     return this.http.get<{ nombre: number }>(`${this.url}/non-lues/nombre`, {
+      context: new HttpContext().set(SANS_MESSAGE, true),
+    });
+  }
+
+  /** Réservé au rôle ADMIN. Un échec est signalé par le tableau de bord, sans message général. */
+  trouverStatistiques(): Observable<StatistiquesNotifications> {
+    return this.http.get<StatistiquesNotifications>(`${this.url}/statistiques`, {
       context: new HttpContext().set(SANS_MESSAGE, true),
     });
   }

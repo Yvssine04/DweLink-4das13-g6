@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ControleDon, ControleDonRequete, Don, DonRequete, PageDons, RemiseSolidaire, RemiseSolidaireRequete, StatutDon,
 } from '../modeles/don.modele';
+import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
 
 @Injectable({ providedIn: 'root' })
@@ -23,6 +24,16 @@ export class DonService {
   /** Toujours paginé : sans paramètre « page », le backend renvoie une simple liste. */
   rechercher(pharmacieId: number | null, statut: StatutDon | '', page: number): Observable<PageDons> {
     return this.http.get<PageDons>(this.url, { params: parametres({ pharmacieId, statut, page }) });
+  }
+
+  /** Nombre de dons, pour le tableau de bord (aucun message si donation-service est arrêté). */
+  compter(statut: StatutDon): Observable<number> {
+    return this.http
+      .get<PageDons>(this.url, {
+        params: parametres({ statut, page: 0 }),
+        context: new HttpContext().set(SANS_MESSAGE, true),
+      })
+      .pipe(map((page) => page.totalElements));
   }
 
   trouver(id: number): Observable<Don> {

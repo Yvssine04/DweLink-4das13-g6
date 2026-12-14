@@ -22,9 +22,11 @@ import tn.dwelink.notificationservice.dto.NotificationRequest;
 import tn.dwelink.notificationservice.dto.NotificationResponse;
 import tn.dwelink.notificationservice.dto.PreferenceRequest;
 import tn.dwelink.notificationservice.dto.PreferenceResponse;
+import tn.dwelink.notificationservice.dto.StatistiquesNotificationsResponse;
 import tn.dwelink.notificationservice.securite.UtilisateurCourant;
 import tn.dwelink.notificationservice.service.NotificationService;
 import tn.dwelink.notificationservice.service.PreferenceNotificationService;
+import tn.dwelink.notificationservice.service.StatistiqueService;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -34,6 +36,7 @@ public class NotificationController {
 
     private final NotificationService notificationService;
     private final PreferenceNotificationService preferenceService;
+    private final StatistiqueService statistiqueService;
     private final UtilisateurCourant utilisateurCourant;
 
     @Operation(summary = "Envoyer une notification à un utilisateur (administrateur uniquement)")
@@ -55,6 +58,15 @@ public class NotificationController {
     @GetMapping
     public List<NotificationResponse> mesNotifications(@RequestParam(required = false) Boolean lue) {
         return notificationService.mesNotifications(utilisateurCourant.id(), lue);
+    }
+
+    @Operation(summary = "Statistiques de toutes les notifications (administrateur uniquement)")
+    @ApiResponse(responseCode = "200", description = "Total, non lues, par type, par statut d'envoi, 7 derniers jours")
+    @ApiResponse(responseCode = "403", description = "Rôle ADMIN requis")
+    @GetMapping("/statistiques")
+    @PreAuthorize("hasRole('ADMIN')")
+    public StatistiquesNotificationsResponse statistiques() {
+        return statistiqueService.calculer();
     }
 
     @Operation(summary = "Compter mes notifications non lues")

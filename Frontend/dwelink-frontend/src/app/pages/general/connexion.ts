@@ -42,7 +42,9 @@ export class Connexion {
     }
     const retour = this.retour();
     // Uniquement un chemin interne : « //site » ou une URL complète mènerait hors de DweLink
-    const chemin = retour && /^\/(?!\/)/.test(retour) ? retour : '/';
+    const retourValide = retour && retour !== '/' && /^\/(?!\/)/.test(retour);
+    const arrivee = this.authentification.estAdmin() ? '/admin/tableau-de-bord' : '/';
+    const chemin = retourValide ? retour : arrivee;
     await this.router.navigateByUrl(chemin);
   }
 

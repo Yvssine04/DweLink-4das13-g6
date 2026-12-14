@@ -16,4 +16,6 @@ public interface MembrePharmacieRepository extends JpaRepository<MembrePharmacie
     boolean existsByPharmacieIdAndUtilisateurIdAndRoleAndStatut(Long pharmacieId, Long utilisateurId, RoleMembre role, StatutMembre statut);
 
     List<MembrePharmacie> findByUtilisateurId(Long utilisateurId);
+
+    long countByStatut(StatutMembre statut);
 }

@@ -52,6 +52,7 @@ export const routes: Routes = [
   { path: 'pharmacien/remises/:id/modifier', title: 'Modifier la remise | DweLink', canActivate: pharmacien, loadComponent: () => import('./pages/dons/formulaire-remise').then((m) => m.FormulaireRemise) },
 
   // Administration
+  { path: 'admin/tableau-de-bord', title: 'Tableau de bord | DweLink', canActivate: admin, loadComponent: () => import('./pages/admin/tableau-de-bord').then((m) => m.TableauDeBord) },
   { path: 'admin/pharmacies', title: 'Valider les pharmacies | DweLink', canActivate: admin, loadComponent: () => import('./pages/admin/validation-pharmacies').then((m) => m.ValidationPharmacies) },
   { path: 'admin/medicaments/nouveau', title: 'Ajouter un médicament | DweLink', canActivate: admin, loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },
   { path: 'admin/medicaments/:id/modifier', title: 'Modifier le médicament | DweLink', canActivate: admin, loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },
