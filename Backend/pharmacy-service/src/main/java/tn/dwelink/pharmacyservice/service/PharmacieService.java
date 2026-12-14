@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import feign.FeignException;
+import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import tn.dwelink.pharmacyservice.enums.StatutMembre;
 import tn.dwelink.pharmacyservice.enums.StatutPharmacie;
 import tn.dwelink.pharmacyservice.exception.AccesInterditException;
 import tn.dwelink.pharmacyservice.exception.ConflitException;
+import tn.dwelink.pharmacyservice.exception.ReponseDistanteInvalideException;
 import tn.dwelink.pharmacyservice.exception.RessourceIntrouvableException;
 import tn.dwelink.pharmacyservice.exception.ServiceIndisponibleException;
 import tn.dwelink.pharmacyservice.repository.GardeRepository;
@@ -155,7 +157,8 @@ public class PharmacieService {
 
     /**
      * Appelle user-service (GET /api/utilisateurs/{id}).
-     * Utilisateur inconnu → 404 ; injoignable, trop lent, erreur 5xx ou circuit ouvert → 503.
+     * Utilisateur inconnu → 404 ; réponse illisible → 502 ;
+     * injoignable, trop lent, erreur 5xx ou circuit ouvert → 503.
      */
     private UtilisateurResponse trouverUtilisateur(Long utilisateurId) {
         try {
@@ -163,6 +166,10 @@ public class PharmacieService {
         } catch (RuntimeException e) {
             if (causeDeType(e, FeignException.NotFound.class)) {
                 throw new RessourceIntrouvableException("Utilisateur introuvable : " + utilisateurId);
+            }
+            if (causeDeType(e, DecodeException.class)) {
+                log.error("Réponse illisible de user-service pour l'utilisateur {} : {}", utilisateurId, causeRacine(e));
+                throw new ReponseDistanteInvalideException("Réponse invalide du service Utilisateurs", e);
             }
             // Injoignable, trop lent, erreur 5xx ou circuit ouvert.
             log.warn("Appel à user-service impossible pour l'utilisateur {} : {}", utilisateurId, causeRacine(e));

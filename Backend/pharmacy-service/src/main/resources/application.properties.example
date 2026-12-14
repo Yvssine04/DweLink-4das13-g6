@@ -43,3 +43,8 @@ spring.cloud.openfeign.client.config.utilisateurService.read-timeout=3000
 # Circuit breaker Resilience4j "utilisateurService" sur le client Feign (réglages dans ResilienceConfig)
 spring.cloud.openfeign.circuitbreaker.enabled=true
 
+# Logs Feign : BASIC = méthode, URL, code HTTP et durée de chaque appel
+spring.cloud.openfeign.client.config.default.logger-level=basic
+# Les logs Feign ne s'affichent qu'au niveau DEBUG du package des clients
+logging.level.tn.dwelink.pharmacyservice.client=DEBUG
+
