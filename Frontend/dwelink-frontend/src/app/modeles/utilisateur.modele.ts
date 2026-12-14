@@ -10,11 +10,7 @@ export interface InscriptionRequete {
   role: RoleUtilisateur;
 }
 
-export interface ConnexionRequete {
-  email: string;
-  motDePasse: string;
-}
-
+/** Réponse de POST /api/auth/register */
 export interface AuthReponse {
   token: string;
   type: string;

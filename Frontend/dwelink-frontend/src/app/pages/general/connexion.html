@@ -23,26 +23,4 @@
       </form>
     }
   </section>
-
-  <section class="carte">
-    <h2>Vérifier mon inscription</h2>
-    <p class="aide">Affiche l'état du compte créé avec le formulaire d'inscription. Cela ne vous connecte pas au site.</p>
-    <form #f="ngForm" (ngSubmit)="verifierCompte()">
-      <label>Email
-        <input type="email" name="email" required email autocomplete="email" [(ngModel)]="requete.email">
-      </label>
-      <label>Mot de passe
-        <input type="password" name="motDePasse" required autocomplete="current-password" [(ngModel)]="requete.motDePasse">
-      </label>
-      <button class="bouton bouton-secondaire" [disabled]="f.invalid || envoi()">Vérifier mon compte</button>
-    </form>
-    @if (compte(); as c) {
-      <dl class="fiche" aria-live="polite">
-        <dt>Nom</dt><dd>{{ c.prenom }} {{ c.nom }}</dd>
-        <dt>Numéro d'utilisateur</dt><dd>{{ c.id }}</dd>
-        <dt>Rôle</dt><dd>{{ c.role | libelle }}</dd>
-        <dt>État</dt><dd><app-statut [valeur]="c.statut" /></dd>
-      </dl>
-    }
-  </section>
 </div>

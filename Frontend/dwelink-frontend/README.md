@@ -95,7 +95,7 @@ Le badge de l'en-tête se met à jour à chaque connexion, puis toutes les 30 se
 | Méthode | URL | Rôle requis | Page |
 |---|---|---|---|
 | POST | `/api/auth/register` | public | `/inscription` |
-| POST | `/api/auth/login` | public | `/connexion` (vérifier mon inscription) |
+| POST | `/api/auth/login` | public | **non utilisé** : la connexion passe par Keycloak |
 | GET | `/api/utilisateurs/{id}` | connecté | `/mon-profil` |
 | GET | `/api/utilisateurs/{id}/contact` | connecté | `/mon-profil` |
 | GET, PATCH | `/api/utilisateurs/moi` | JWT de user-service | **non branché** |

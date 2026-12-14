@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AuthReponse, ConnexionRequete, ContactUtilisateur, InscriptionRequete, Utilisateur,
+  AuthReponse, ContactUtilisateur, InscriptionRequete, Utilisateur,
 } from '../modeles/utilisateur.modele';
 
 /**
@@ -15,6 +15,8 @@ import {
  * - POST et GET /api/demandes-pharmacien
  * - POST /api/demandes-pharmacien/{id}/justificatifs
  * - PATCH /api/demandes-pharmacien/{id}/decision
+ *
+ * POST /api/auth/login n'est pas utilisé : la connexion passe par Keycloak.
  */
 @Injectable({ providedIn: 'root' })
 export class UtilisateurService {
@@ -23,10 +25,6 @@ export class UtilisateurService {
 
   inscrire(requete: InscriptionRequete): Observable<AuthReponse> {
     return this.http.post<AuthReponse>(`${this.url}/auth/register`, requete);
-  }
-
-  verifierCompte(requete: ConnexionRequete): Observable<AuthReponse> {
-    return this.http.post<AuthReponse>(`${this.url}/auth/login`, requete);
   }
 
   trouver(id: number): Observable<Utilisateur> {

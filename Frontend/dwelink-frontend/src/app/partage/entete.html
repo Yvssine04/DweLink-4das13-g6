@@ -88,8 +88,13 @@
           </div>
         </details>
       } @else {
-        <a routerLink="/inscription" class="bouton bouton-secondaire">S'inscrire</a>
-        <a routerLink="/connexion" class="bouton">Se connecter</a>
+        <!-- Pas de lien vers la page déjà ouverte ; /connexion propose elle-même de s'inscrire -->
+        @if (page() !== '/connexion') {
+          @if (page() !== '/inscription') {
+            <a routerLink="/inscription" class="bouton bouton-secondaire">S'inscrire</a>
+          }
+          <a routerLink="/connexion" class="bouton">Se connecter</a>
+        }
       }
     </div>
   </div>

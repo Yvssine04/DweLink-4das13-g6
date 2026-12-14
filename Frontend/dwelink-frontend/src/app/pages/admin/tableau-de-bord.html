@@ -1,13 +1,13 @@
 <h1>Tableau de bord</h1>
 
 <section class="grille grille-chiffres" aria-label="Chiffres clés">
-  <app-carte-chiffre titre="Pharmacies" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.total" lien="/admin/pharmacies" texteLien="Gérer" />
+  <app-carte-chiffre titre="Pharmacies" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.total" />
   <app-carte-chiffre titre="Pharmacies en attente" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.parStatut?.EN_ATTENTE" />
   <app-carte-chiffre titre="Gardes en cours" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.gardesEnCours" />
   <app-carte-chiffre titre="Membres en attente" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.membresEnAttente" />
   <app-carte-chiffre titre="Notifications" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.total" />
   <app-carte-chiffre titre="Notifications non lues" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.nonLues" />
-  <app-carte-chiffre titre="Médicaments" [etat]="medicaments.etat()" [valeur]="medicaments.donnees()" lien="/medicaments" texteLien="Catalogue" />
+  <app-carte-chiffre titre="Médicaments" [etat]="medicaments.etat()" [valeur]="medicaments.donnees()" />
   <app-carte-chiffre titre="Dons en attente" [etat]="dons.etat()" [valeur]="dons.donnees()" />
 </section>
 
@@ -15,7 +15,7 @@
   <div class="titre-page">
     <h2>Pharmacies à valider</h2>
     @if (nombreEnAttente() > premieresEnAttente().length) {
-      <a routerLink="/admin/pharmacies">Voir les {{ nombreEnAttente() }}</a>
+      <span class="discret">{{ premieresEnAttente().length }} affichées sur {{ nombreEnAttente() }}</span>
     }
   </div>
   <app-etat-liste [etat]="enAttente.etat()" [vide]="nombreEnAttente() === 0" messageVide="Aucune pharmacie en attente." (reessayer)="chargerEnAttente()" />

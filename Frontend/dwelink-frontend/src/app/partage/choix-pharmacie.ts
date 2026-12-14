@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, output, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PharmacieMembre } from '../modeles/pharmacie.modele';
 import { PharmacieService } from '../services/pharmacie.service';
@@ -18,7 +18,12 @@ import { Statut } from './statut';
         <section class="carte">
           <p>Vous n'êtes rattaché à aucune pharmacie.</p>
           <p class="aide">
-            <a routerLink="/pharmacien/pharmacies/nouvelle">Créez votre pharmacie</a>, ou demandez à rejoindre une équipe
+            @if (lienCreation()) {
+              <a routerLink="/pharmacien/pharmacies/nouvelle">Créez votre pharmacie</a>,
+            } @else {
+              Créez votre pharmacie,
+            }
+            ou demandez à rejoindre une équipe
             depuis la fiche d'une <a routerLink="/pharmacies">pharmacie existante</a>.
           </p>
         </section>
@@ -39,6 +44,8 @@ export class ChoixPharmacie implements OnInit {
   private readonly pharmacieService = inject(PharmacieService);
   private readonly courante = inject(PharmacieCouranteService);
 
+  /** À désactiver si la page affiche déjà un bouton « Créer une pharmacie ». */
+  readonly lienCreation = input(true);
   readonly choisie = output<PharmacieMembre>();
 
   protected readonly etat = signal<Etat>('chargement');

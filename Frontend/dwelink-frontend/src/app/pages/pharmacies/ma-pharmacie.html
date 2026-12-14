@@ -3,7 +3,7 @@
   <a routerLink="/pharmacien/pharmacies/nouvelle" class="bouton">Créer une pharmacie</a>
 </div>
 
-<app-choix-pharmacie (choisie)="choisir($event)" />
+<app-choix-pharmacie [lienCreation]="false" (choisie)="choisir($event)" />
 
 @if (pharmacie(); as p) {
   @if (p.statut === 'EN_ATTENTE') {

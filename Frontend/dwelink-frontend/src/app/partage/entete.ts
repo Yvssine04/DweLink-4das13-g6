@@ -18,6 +18,8 @@ export class Entete {
   protected readonly notifications = inject(NotificationService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly menuOuvert = signal(false);
+  /** Chemin de la page ouverte, sans les paramètres. */
+  protected readonly page = signal('');
 
   constructor() {
     effect(() => {
@@ -34,7 +36,8 @@ export class Entete {
 
     inject(Router)
       .events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => {
+      .subscribe((e) => {
+        this.page.set(e.urlAfterRedirects.split(/[?#]/)[0]);
         this.menuOuvert.set(false);
         this.fermerMenus();
       });

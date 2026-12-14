@@ -2,15 +2,17 @@
   <div>
     <h1>Trouvez votre médicament, réservez-le, donnez ce qui ne vous sert plus.</h1>
     <p>DweLink relie les patients, les donateurs et les pharmacies.</p>
-    <div class="actions">
-      @if (authentification.estConnecte()) {
-        <a routerLink="/disponibilite" class="bouton">Chercher un médicament</a>
-        <a routerLink="/dons/nouveau" class="bouton bouton-secondaire">Proposer un don</a>
-      } @else {
-        <a routerLink="/connexion" class="bouton">Se connecter</a>
-        <a routerLink="/inscription" class="bouton bouton-secondaire">S'inscrire</a>
-      }
-    </div>
+    @if (authentification.estConnecte()) {
+      <div class="actions">
+        @if (authentification.estAdmin()) {
+          <a routerLink="/admin/tableau-de-bord" class="bouton">Tableau de bord</a>
+        } @else if (authentification.estPharmacien()) {
+          <a routerLink="/pharmacien/pharmacie" class="bouton">Mes pharmacies</a>
+        } @else {
+          <a routerLink="/disponibilite" class="bouton">Rechercher un médicament</a>
+        }
+      </div>
+    }
   </div>
   <img src="logo.png" alt="Logo DweLink" width="621" height="584">
 </section>
