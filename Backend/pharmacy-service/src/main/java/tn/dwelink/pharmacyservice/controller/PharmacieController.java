@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -31,6 +30,7 @@ import tn.dwelink.pharmacyservice.dto.PharmacieRequest;
 import tn.dwelink.pharmacyservice.dto.PharmacieResponse;
 import tn.dwelink.pharmacyservice.dto.StatutRequest;
 import tn.dwelink.pharmacyservice.dto.VerificationMembreResponse;
+import tn.dwelink.pharmacyservice.securite.UtilisateurCourant;
 import tn.dwelink.pharmacyservice.service.GardeService;
 import tn.dwelink.pharmacyservice.service.HoraireService;
 import tn.dwelink.pharmacyservice.service.MembreService;
@@ -38,7 +38,8 @@ import tn.dwelink.pharmacyservice.service.PharmacieService;
 
 @RestController
 @RequestMapping("/api/pharmacies")
-@Tag(name = "Pharmacies", description = "Gestion des pharmacies, horaires, gardes et membres")
+@Tag(name = "Pharmacies", description = "Gestion des pharmacies, horaires, gardes et membres. "
+        + "L'utilisateur est lu dans le token (claim utilisateurId).")
 @RequiredArgsConstructor
 public class PharmacieController {
 
@@ -46,10 +47,11 @@ public class PharmacieController {
     private final HoraireService horaireService;
     private final GardeService gardeService;
     private final MembreService membreService;
+    private final UtilisateurCourant utilisateurCourant;
 
     @Operation(summary = "Creer une pharmacie (le createur devient titulaire)")
     @ApiResponse(responseCode = "201", description = "Pharmacie creee (statut EN_ATTENTE)")
-    @ApiResponse(responseCode = "400", description = "Donnees invalides ou en-tete X-Utilisateur-Id manquant")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas un pharmacien actif")
     @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
     @ApiResponse(responseCode = "409", description = "Numero d'autorisation deja utilise")
@@ -57,9 +59,8 @@ public class PharmacieController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('PHARMACIEN')")
-    public PharmacieResponse creer(@Valid @RequestBody PharmacieRequest req,
-                                   @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return pharmacieService.creer(req, utilisateurId);
+    public PharmacieResponse creer(@Valid @RequestBody PharmacieRequest req) {
+        return pharmacieService.creer(req, utilisateurCourant.id());
     }
 
     @Operation(summary = "Rechercher les pharmacies validees (par ville, ou de garde)")
@@ -99,29 +100,27 @@ public class PharmacieController {
 
     @Operation(summary = "Modifier une pharmacie (titulaire uniquement)")
     @ApiResponse(responseCode = "200", description = "Pharmacie modifiee")
-    @ApiResponse(responseCode = "400", description = "Donnees invalides ou en-tete X-Utilisateur-Id manquant")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le titulaire actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @ApiResponse(responseCode = "409", description = "Numero d'autorisation deja utilise")
     @PutMapping("/{id}")
     public PharmacieResponse modifier(@PathVariable Long id,
-                                      @Valid @RequestBody PharmacieRequest req,
-                                      @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return pharmacieService.modifier(id, req, utilisateurId);
+                                      @Valid @RequestBody PharmacieRequest req) {
+        return pharmacieService.modifier(id, req, utilisateurCourant.id());
     }
 
     @Operation(summary = "Changer le statut d'une pharmacie (administrateur uniquement)")
     @ApiResponse(responseCode = "200", description = "Statut modifie")
-    @ApiResponse(responseCode = "400", description = "Statut manquant ou inconnu, ou en-tete X-Utilisateur-Id manquant")
+    @ApiResponse(responseCode = "400", description = "Statut manquant ou inconnu")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas un administrateur actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie ou utilisateur introuvable")
     @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     @PatchMapping("/{id}/statut")
     @PreAuthorize("hasRole('ADMIN')")
     public PharmacieResponse changerStatut(@PathVariable Long id,
-                                           @Valid @RequestBody StatutRequest req,
-                                           @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return pharmacieService.changerStatut(id, req.statut(), utilisateurId);
+                                           @Valid @RequestBody StatutRequest req) {
+        return pharmacieService.changerStatut(id, req.statut(), utilisateurCourant.id());
     }
 
     @Operation(summary = "Consulter les horaires d'ouverture d'une pharmacie")
@@ -139,9 +138,8 @@ public class PharmacieController {
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @PutMapping("/{id}/horaires")
     public List<HoraireResponse> remplacerHoraires(@PathVariable Long id,
-                                                   @RequestBody List<@Valid HoraireRequest> horaires,
-                                                   @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return horaireService.remplacer(id, horaires, utilisateurId);
+                                                   @RequestBody List<@Valid HoraireRequest> horaires) {
+        return horaireService.remplacer(id, horaires, utilisateurCourant.id());
     }
 
     @Operation(summary = "Consulter les gardes d'une pharmacie")
@@ -161,32 +159,28 @@ public class PharmacieController {
     @PostMapping("/{id}/gardes")
     @ResponseStatus(HttpStatus.CREATED)
     public GardeResponse ajouterGarde(@PathVariable Long id,
-                                      @Valid @RequestBody GardeRequest req,
-                                      @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return gardeService.ajouter(id, req, utilisateurId);
+                                      @Valid @RequestBody GardeRequest req) {
+        return gardeService.ajouter(id, req, utilisateurCourant.id());
     }
 
     @Operation(summary = "Demander a rejoindre une pharmacie")
     @ApiResponse(responseCode = "201", description = "Demande enregistree (statut EN_ATTENTE)")
-    @ApiResponse(responseCode = "400", description = "En-tete X-Utilisateur-Id manquant")
+    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId, ou en-tete X-Utilisateur-Id different du token")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @ApiResponse(responseCode = "409", description = "Deja membre ou demande deja en cours")
     @PostMapping("/{id}/membres")
     @ResponseStatus(HttpStatus.CREATED)
-    public MembreResponse demanderAdhesion(@PathVariable Long id,
-                                           @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return membreService.demander(id, utilisateurId);
+    public MembreResponse demanderAdhesion(@PathVariable Long id) {
+        return membreService.demander(id, utilisateurCourant.id());
     }
 
     @Operation(summary = "Lister les membres d'une pharmacie (titulaire uniquement)")
     @ApiResponse(responseCode = "200", description = "Liste des membres")
-    @ApiResponse(responseCode = "400", description = "En-tete X-Utilisateur-Id manquant")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le titulaire actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @GetMapping("/{id}/membres")
-    public List<MembreResponse> listerMembres(@PathVariable Long id,
-                                              @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return membreService.lister(id, utilisateurId);
+    public List<MembreResponse> listerMembres(@PathVariable Long id) {
+        return membreService.lister(id, utilisateurCourant.id());
     }
 
     @Operation(summary = "Verifier si un utilisateur est membre actif d'une pharmacie")
@@ -207,22 +201,19 @@ public class PharmacieController {
     @PatchMapping("/{id}/membres/{membreId}")
     public MembreResponse deciderMembre(@PathVariable Long id,
                                         @PathVariable Long membreId,
-                                        @Valid @RequestBody DecisionMembreRequest req,
-                                        @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return membreService.decider(id, membreId, req.statut(), utilisateurId);
+                                        @Valid @RequestBody DecisionMembreRequest req) {
+        return membreService.decider(id, membreId, req.statut(), utilisateurCourant.id());
     }
 
     @Operation(summary = "Retirer un membre de la pharmacie (titulaire uniquement)")
     @ApiResponse(responseCode = "204", description = "Membre retire")
-    @ApiResponse(responseCode = "400", description = "En-tete X-Utilisateur-Id manquant")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le titulaire actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie ou membre introuvable")
     @ApiResponse(responseCode = "409", description = "Impossible de retirer le titulaire")
     @DeleteMapping("/{id}/membres/{membreId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void retirerMembre(@PathVariable Long id,
-                              @PathVariable Long membreId,
-                              @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        membreService.retirer(id, membreId, utilisateurId);
+                              @PathVariable Long membreId) {
+        membreService.retirer(id, membreId, utilisateurCourant.id());
     }
 }

@@ -36,7 +36,9 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Consultation des pharmacies : publique
+                        // Consultations liées à un utilisateur ou à un rôle : token obligatoire
+                        .requestMatchers(HttpMethod.GET, "/api/pharmacies/en-attente", "/api/pharmacies/*/membres").authenticated()
+                        // Autres consultations des pharmacies : publiques
                         .requestMatchers(HttpMethod.GET, "/api/pharmacies/**").permitAll()
                         // Supervision et documentation
                         .requestMatchers("/actuator/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

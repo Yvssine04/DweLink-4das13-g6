@@ -1,5 +1,8 @@
 package tn.dwelink.notificationservice.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +13,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -20,18 +22,26 @@ import tn.dwelink.notificationservice.dto.NotificationRequest;
 import tn.dwelink.notificationservice.dto.NotificationResponse;
 import tn.dwelink.notificationservice.dto.PreferenceRequest;
 import tn.dwelink.notificationservice.dto.PreferenceResponse;
+import tn.dwelink.notificationservice.securite.UtilisateurCourant;
 import tn.dwelink.notificationservice.service.NotificationService;
 import tn.dwelink.notificationservice.service.PreferenceNotificationService;
 
 @RestController
 @RequestMapping("/api/notifications")
+@Tag(name = "Notifications", description = "Notifications et préférences de l'utilisateur du token")
 @RequiredArgsConstructor
 public class NotificationController {
 
     private final NotificationService notificationService;
     private final PreferenceNotificationService preferenceService;
+    private final UtilisateurCourant utilisateurCourant;
 
-    // TEMPORAIRE : remplacé par la consommation RabbitMQ.
+    @Operation(summary = "Envoyer une notification à un utilisateur (administrateur uniquement)")
+    @ApiResponse(responseCode = "201", description = "Notification créée")
+    @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "403", description = "Rôle ADMIN requis")
+    @ApiResponse(responseCode = "404", description = "Destinataire introuvable")
+    @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
@@ -39,37 +49,54 @@ public class NotificationController {
         return notificationService.creer(req);
     }
 
+    @Operation(summary = "Lister mes notifications (toutes, lues ou non lues)")
+    @ApiResponse(responseCode = "200", description = "Mes notifications, de la plus récente à la plus ancienne")
+    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId")
     @GetMapping
-    public List<NotificationResponse> mesNotifications(@RequestHeader("X-Utilisateur-Id") Long utilisateurId,
-                                                       @RequestParam(required = false) Boolean lue) {
-        return notificationService.mesNotifications(utilisateurId, lue);
+    public List<NotificationResponse> mesNotifications(@RequestParam(required = false) Boolean lue) {
+        return notificationService.mesNotifications(utilisateurCourant.id(), lue);
     }
 
+    @Operation(summary = "Compter mes notifications non lues")
+    @ApiResponse(responseCode = "200", description = "Nombre de notifications non lues")
+    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId")
     @GetMapping("/non-lues/nombre")
-    public NombreNonLuesResponse nombreNonLues(@RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return new NombreNonLuesResponse(notificationService.nombreNonLues(utilisateurId));
+    public NombreNonLuesResponse nombreNonLues() {
+        return new NombreNonLuesResponse(notificationService.nombreNonLues(utilisateurCourant.id()));
     }
 
+    @Operation(summary = "Marquer toutes mes notifications comme lues")
+    @ApiResponse(responseCode = "204", description = "Notifications marquées comme lues")
+    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId")
     @PutMapping("/tout-lu")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void toutMarquerCommeLu(@RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        notificationService.toutMarquerCommeLu(utilisateurId);
+    public void toutMarquerCommeLu() {
+        notificationService.toutMarquerCommeLu(utilisateurCourant.id());
     }
 
+    @Operation(summary = "Consulter mes préférences")
+    @ApiResponse(responseCode = "200", description = "Préférences enregistrées, ou valeurs par défaut")
+    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId")
     @GetMapping("/preferences")
-    public PreferenceResponse mesPreferences(@RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return preferenceService.consulter(utilisateurId);
+    public PreferenceResponse mesPreferences() {
+        return preferenceService.consulter(utilisateurCourant.id());
     }
 
+    @Operation(summary = "Modifier mes préférences")
+    @ApiResponse(responseCode = "200", description = "Préférences enregistrées")
+    @ApiResponse(responseCode = "400", description = "Données invalides")
+    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId")
     @PutMapping("/preferences")
-    public PreferenceResponse modifierPreferences(@RequestHeader("X-Utilisateur-Id") Long utilisateurId,
-                                                  @Valid @RequestBody PreferenceRequest req) {
-        return preferenceService.modifier(utilisateurId, req);
+    public PreferenceResponse modifierPreferences(@Valid @RequestBody PreferenceRequest req) {
+        return preferenceService.modifier(utilisateurCourant.id(), req);
     }
 
+    @Operation(summary = "Marquer une de mes notifications comme lue")
+    @ApiResponse(responseCode = "200", description = "Notification lue")
+    @ApiResponse(responseCode = "403", description = "La notification appartient à un autre utilisateur, ou token sans claim utilisateurId")
+    @ApiResponse(responseCode = "404", description = "Notification introuvable")
     @PutMapping("/{id}/lue")
-    public NotificationResponse marquerCommeLue(@PathVariable String id,
-                                                @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
-        return notificationService.marquerCommeLue(id, utilisateurId);
+    public NotificationResponse marquerCommeLue(@PathVariable String id) {
+        return notificationService.marquerCommeLue(id, utilisateurCourant.id());
     }
 }

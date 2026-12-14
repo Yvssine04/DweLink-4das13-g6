@@ -25,7 +25,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UtilisateurClient utilisateurClient;
 
-    // TEMPORAIRE : remplacé par la consommation RabbitMQ.
+    /** Notification envoyée à la main par un administrateur. */
     public NotificationResponse creer(NotificationRequest req) {
         ContactUtilisateurResponse destinataire = trouverDestinataire(req.destinataireId());
         log.info("Email du destinataire : {}", destinataire.email());
