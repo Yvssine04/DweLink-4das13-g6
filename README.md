@@ -63,7 +63,7 @@ Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale
 - **OpenFeign** (appels synchrones) : `pharmacy-service` et `notification-service` appellent `user-service` ; `inventory-service` appelle `pharmacy-service`.
 - **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie la création d'une pharmacie dans `pharmacieQueue`, `notification-service` la reçoit.
 - **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN).
-- **Docker** : `Backend/docker-compose.yml` lance une partie du backend (voir ci-dessous).
+- **Docker** : `Backend/docker-compose.yml` lance le frontend et une partie du backend (voir ci-dessous).
 
 ## Technologies
 
@@ -75,7 +75,7 @@ Angular 22 · Java 17 · Spring Boot · Spring Cloud (Gateway, Eureka, OpenFeign
 
 Prérequis : Docker Desktop et un JDK 17 ou plus récent.
 
-Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MongoDB, `user-service`, `pharmacy-service`, `notification-service`. Il faut d'abord générer les jars des services Java (PowerShell, depuis la racine du dépôt) :
+Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MongoDB, `user-service`, `pharmacy-service`, `notification-service` et le frontend. Il faut d'abord générer les jars des services Java (PowerShell, depuis la racine du dépôt) :
 
 ```powershell
 # Une seule fois : fichiers de configuration locaux, non versionnés
@@ -90,7 +90,7 @@ foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-servi
 docker compose -f Backend/docker-compose.yml up -d --build
 ```
 
-Les composants démarrent dans cet ordre :
+L'application s'ouvre sur http://localhost:4200. Les composants démarrent dans cet ordre :
 
 | Ordre | Composant | Conteneurs |
 |---|---|---|
@@ -98,7 +98,7 @@ Les composants démarrent dans cet ordre :
 | 2 | Bases de données | `postgres`, `mongo` (avec `rabbitmq` et `keycloak`) |
 | 3 | Microservices | `user-service`, `pharmacy-service`, `notification-service`, puis `donnees-test` |
 | 4 | Gateway (port 5000) | `gateway` |
-| 5 | Angular (port 4200) | `npm start` |
+| 5 | Angular (port 4200) | `frontend` |
 
 Docker lance les étapes 1 et 2 ensemble. Au premier démarrage, il faut attendre une à deux minutes que les services soient enregistrés dans Eureka.
 
@@ -111,15 +111,18 @@ docker compose -f Backend/docker-compose.yml up -d
 
 `catalog-service`, `inventory-service`, `reservation-service` et `donation-service` ne sont pas dans le docker-compose. Ils se lancent à part : voir [Backend/README.md](Backend/README.md).
 
-### 2. Frontend
+### 2. Frontend en développement
+
+Pour modifier le frontend, le lancer hors de Docker. Le port 4200 doit être libre : on arrête d'abord le conteneur.
 
 ```powershell
+docker compose -f Backend/docker-compose.yml stop frontend
 cd Frontend/dwelink-frontend
 npm install
 npm start
 ```
 
-L'application s'ouvre sur http://localhost:4200. Détails : [Frontend/dwelink-frontend/README.md](Frontend/dwelink-frontend/README.md).
+Détails : [Frontend/dwelink-frontend/README.md](Frontend/dwelink-frontend/README.md).
 
 ### 3. Utilisateurs de test
 

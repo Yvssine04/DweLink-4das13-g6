@@ -43,6 +43,7 @@ La liste des endpoints, avec la page qui les utilise, est dans le [README du fro
 | RabbitMQ 4 | 5673, console 15673 | 5672, 15672 |
 | Keycloak 26.3.1 | 8180 | 8180 |
 | Eureka, Gateway, user, pharmacy, notification | voir « Modules » | identique |
+| Frontend (nginx) | 4200 | 80 |
 | `donnees-test` | – | – |
 
 `donnees-test` charge les données de test, puis s'arrête : son état `Exited (0)` est normal.
@@ -64,7 +65,7 @@ La liste des endpoints, avec la page qui les utilise, est dans le [README du fro
    docker compose up -d --build
    ```
 
-4. Vérifier sur http://localhost:8761 que les services sont enregistrés.
+4. Vérifier sur http://localhost:8761 que les services sont enregistrés, puis ouvrir http://localhost:4200.
 
 ### Ordre de démarrage
 
@@ -74,7 +75,7 @@ La liste des endpoints, avec la page qui les utilise, est dans le [README du fro
 | 2 | Bases de données | `postgres`, `mongo` (avec `rabbitmq` et `keycloak`) |
 | 3 | Microservices | `user-service`, `pharmacy-service`, `notification-service`, puis `donnees-test` |
 | 4 | Gateway (port 5000) | `gateway` |
-| 5 | Angular (port 4200) | `npm start` |
+| 5 | Angular (port 4200) | `frontend` |
 
 Docker lance les étapes 1 et 2 ensemble, et n'attend pas qu'un service soit prêt avant de lancer le suivant. Un service qui démarre trop tôt s'arrête et redémarre seul. Sans Docker, il faut suivre cet ordre à la main.
 

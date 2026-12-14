@@ -1,4 +1,4 @@
-# DweLink : Eureka, Gateway, user, pharmacy, notification + PostgreSQL, MongoDB, RabbitMQ, Keycloak.
+# DweLink : Eureka, Gateway, user, pharmacy, notification, frontend + PostgreSQL, MongoDB, RabbitMQ, Keycloak.
 # Avant "docker compose up --build", générer le jar de chaque service (mvnw.cmd clean package -DskipTests).
 # Les bases sont gardées dans les volumes postgres-data et mongo-data ("docker compose down -v" les efface).
 # Dans le compose, "localhost" est remplacé par le NOM du service (postgres, mongo, rabbitmq, eureka-server).
@@ -193,6 +193,18 @@ services:
       # Issuer = localhost (le token est obtenu depuis le PC) ; clés publiques lues via le nom "keycloak"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
+
+  # Frontend Angular servi par nginx : http://localhost:4200
+  # Le navigateur appelle la Gateway (localhost:5000) et Keycloak (localhost:8180) directement.
+  frontend:
+    build: ../Frontend/dwelink-frontend
+    container_name: dwelink-frontend
+    restart: on-failure
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway
+      - keycloak
 
 # Données gardées entre deux démarrages
 volumes:

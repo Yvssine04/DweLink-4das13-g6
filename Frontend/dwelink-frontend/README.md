@@ -15,6 +15,16 @@ npm start        # ng serve, sur http://localhost:4200
 npm run build    # version de production dans dist/
 ```
 
+### Avec Docker
+
+Le service `frontend` de `Backend/docker-compose.yml` compile l'application (`Dockerfile`), puis nginx la sert sur http://localhost:4200. `nginx.conf` renvoie `index.html` pour toutes les routes Angular. Après une modification du code, depuis `Backend/` :
+
+```powershell
+docker compose up -d --build frontend
+```
+
+Le conteneur et `npm start` utilisent le même port : arrêter l'un avant de lancer l'autre (`docker compose stop frontend`).
+
 Le port 4200 est obligatoire : Keycloak et la Gateway n'acceptent que cette adresse.
 
 Les adresses de la Gateway (5000) et de Keycloak (8180) sont dans `src/environments/environment.ts`.
