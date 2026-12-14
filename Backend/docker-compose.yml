@@ -1,4 +1,4 @@
-# DweLink : Eureka, Gateway, user, pharmacy, notification + PostgreSQL, MongoDB, RabbitMQ.
+# DweLink : Eureka, Gateway, user, pharmacy, notification + PostgreSQL, MongoDB, RabbitMQ, Keycloak.
 # Avant "docker compose up --build", générer le jar de chaque service (mvnw.cmd clean package -DskipTests).
 # Dans le compose, "localhost" est remplacé par le NOM du service (postgres, mongo, rabbitmq, eureka-server).
 
@@ -29,6 +29,20 @@ services:
     ports:
       - "5673:5672"
       - "15673:15672"
+
+  # Keycloak : serveur d'identité (console http://localhost:8180, admin/admin), importe le realm dwelink
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    container_name: dwelink-keycloak
+    command: start-dev --http-port=8180 --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "8180:8180"
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import
 
   # Serveur de découverte Eureka
   eureka-server:
@@ -66,12 +80,16 @@ services:
       - rabbitmq
       - eureka-server
       - user-service
+      - keycloak
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pharmacie_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_RABBITMQ_HOST: rabbitmq
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      # Issuer = localhost (le token est obtenu depuis le PC) ; clés publiques lues via le nom "keycloak"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
 
   # Notifications : MongoDB + consommateur RabbitMQ (pharmacieQueue)
   notification-service:
@@ -89,7 +107,7 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
 
-  # Point d'entrée unique (routes lb:// résolues via Eureka)
+  # Point d'entrée unique (routes lb:// résolues via Eureka), sécurisé par Keycloak
   gateway:
     build: ./Gateway
     container_name: dwelink-gateway
@@ -101,5 +119,9 @@ services:
       - user-service
       - pharmacy-service
       - notification-service
+      - keycloak
     environment:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      # Issuer = localhost (le token est obtenu depuis le PC) ; clés publiques lues via le nom "keycloak"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs

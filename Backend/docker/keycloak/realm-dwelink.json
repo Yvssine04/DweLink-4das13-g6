@@ -1,0 +1,84 @@
+{
+  "realm": "dwelink",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "gateway",
+      "name": "API Gateway DweLink",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": true,
+      "rootUrl": "http://localhost:8088",
+      "redirectUris": ["http://localhost:8088/*"],
+      "webOrigins": ["+"],
+      "protocolMappers": [
+        {
+          "name": "audience-pharmacy-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "pharmacy-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "pharmacy-service",
+      "name": "Microservice Pharmacie",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "pharmacy-service-secret-dev",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "roles": {
+    "client": {
+      "pharmacy-service": [
+        { "name": "ADMIN", "description": "Administrateur DweLink : valide ou suspend les pharmacies" },
+        { "name": "PHARMACIEN", "description": "Pharmacien : crée et gère sa pharmacie" }
+      ]
+    }
+  },
+  "users": [
+    {
+      "username": "admin.dwelink",
+      "enabled": true,
+      "email": "admin.dwelink@dwelink.test",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "DweLink",
+      "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
+      "clientRoles": { "pharmacy-service": ["ADMIN"] }
+    },
+    {
+      "username": "sami.pharmacien",
+      "enabled": true,
+      "email": "sami.pharmacien@dwelink.test",
+      "emailVerified": true,
+      "firstName": "Sami",
+      "lastName": "Pharmacien",
+      "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
+      "clientRoles": { "pharmacy-service": ["PHARMACIEN"] }
+    },
+    {
+      "username": "amira.patient",
+      "enabled": true,
+      "email": "amira.patient@dwelink.test",
+      "emailVerified": true,
+      "firstName": "Amira",
+      "lastName": "Patient",
+      "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }]
+    }
+  ]
+}
