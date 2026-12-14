@@ -80,6 +80,15 @@ public class PharmacieController {
         return pharmacieService.proches(lat, lng, rayonKm);
     }
 
+    @Operation(summary = "Lister les pharmacies en attente de validation (administrateur uniquement)")
+    @ApiResponse(responseCode = "200", description = "Liste des pharmacies EN_ATTENTE")
+    @ApiResponse(responseCode = "403", description = "Role ADMIN requis")
+    @GetMapping("/en-attente")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<PharmacieResponse> enAttente() {
+        return pharmacieService.enAttente();
+    }
+
     @Operation(summary = "Consulter une pharmacie")
     @ApiResponse(responseCode = "200", description = "Pharmacie trouvee")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
@@ -115,6 +124,14 @@ public class PharmacieController {
         return pharmacieService.changerStatut(id, req.statut(), utilisateurId);
     }
 
+    @Operation(summary = "Consulter les horaires d'ouverture d'une pharmacie")
+    @ApiResponse(responseCode = "200", description = "Horaires, du lundi au dimanche")
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
+    @GetMapping("/{id}/horaires")
+    public List<HoraireResponse> listerHoraires(@PathVariable Long id) {
+        return horaireService.lister(id);
+    }
+
     @Operation(summary = "Remplacer les horaires d'ouverture (titulaire uniquement)")
     @ApiResponse(responseCode = "200", description = "Horaires enregistres")
     @ApiResponse(responseCode = "400", description = "Donnees invalides ou fermeture avant ouverture")
@@ -125,6 +142,14 @@ public class PharmacieController {
                                                    @RequestBody List<@Valid HoraireRequest> horaires,
                                                    @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
         return horaireService.remplacer(id, horaires, utilisateurId);
+    }
+
+    @Operation(summary = "Consulter les gardes d'une pharmacie")
+    @ApiResponse(responseCode = "200", description = "Gardes passees et a venir, triees par date de debut")
+    @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
+    @GetMapping("/{id}/gardes")
+    public List<GardeResponse> listerGardes(@PathVariable Long id) {
+        return gardeService.lister(id);
     }
 
     @Operation(summary = "Ajouter une periode de garde (titulaire uniquement)")

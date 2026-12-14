@@ -7,7 +7,7 @@ import tn.dwelink.pharmacyservice.entity.Garde;
 
 public interface GardeRepository extends JpaRepository<Garde, Long> {
 
-    List<Garde> findByPharmacieId(Long pharmacieId);
+    List<Garde> findByPharmacieIdOrderByDebut(Long pharmacieId);
 
     boolean existsByPharmacieIdAndDebutLessThanAndFinGreaterThan(Long pharmacieId, LocalDateTime fin, LocalDateTime debut);
 

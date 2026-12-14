@@ -118,6 +118,13 @@ public class PharmacieService {
     }
 
     @Transactional(readOnly = true)
+    public List<PharmacieResponse> enAttente() {
+        return pharmacieRepository.findByStatut(StatutPharmacie.EN_ATTENTE).stream()
+                .map(PharmacieResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<PharmacieProcheResponse> proches(double lat, double lng, double rayonKm) {
         return pharmacieRepository.findByStatut(StatutPharmacie.VALIDEE).stream()
                 .filter(p -> p.getLatitude() != null && p.getLongitude() != null)
