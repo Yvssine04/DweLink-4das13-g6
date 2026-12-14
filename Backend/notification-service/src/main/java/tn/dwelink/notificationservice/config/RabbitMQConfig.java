@@ -1,6 +1,8 @@
 package tn.dwelink.notificationservice.config;
 
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,5 +15,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue pharmacieQueue() {
         return new Queue(PHARMACIE_QUEUE, true);
+    }
+
+    /** Les messages reçus sont en JSON. Un message illisible est rejeté, il n'est pas relu en boucle. */
+    @Bean
+    public MessageConverter convertisseurJson() {
+        return new JacksonJsonMessageConverter();
     }
 }

@@ -9,6 +9,7 @@ import feign.FeignException;
 import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.dwelink.pharmacyservice.client.UtilisateurClient;
@@ -27,7 +28,8 @@ import tn.dwelink.pharmacyservice.exception.ConflitException;
 import tn.dwelink.pharmacyservice.exception.ReponseDistanteInvalideException;
 import tn.dwelink.pharmacyservice.exception.RessourceIntrouvableException;
 import tn.dwelink.pharmacyservice.exception.ServiceIndisponibleException;
-import tn.dwelink.pharmacyservice.producteur.PharmacieProducteur;
+import tn.dwelink.pharmacyservice.producteur.EvenementPharmacie;
+import tn.dwelink.pharmacyservice.producteur.TypeEvenement;
 import tn.dwelink.pharmacyservice.repository.GardeRepository;
 import tn.dwelink.pharmacyservice.repository.MembrePharmacieRepository;
 import tn.dwelink.pharmacyservice.repository.PharmacieRepository;
@@ -47,7 +49,7 @@ public class PharmacieService {
     private final MembrePharmacieRepository membreRepository;
     private final GardeRepository gardeRepository;
     private final UtilisateurClient utilisateurClient;
-    private final PharmacieProducteur pharmacieProducteur;
+    private final ApplicationEventPublisher evenements;
 
     public PharmacieResponse creer(PharmacieRequest req, Long utilisateurId) {
         verifierPharmacienValide(utilisateurId);
@@ -67,7 +69,7 @@ public class PharmacieService {
         pharmacie.getMembres().add(titulaire);
 
         Pharmacie enregistree = pharmacieRepository.save(pharmacie);
-        pharmacieProducteur.envoyerNotification("Nouvelle pharmacie créée : " + enregistree.getNom());
+        evenements.publishEvent(EvenementPharmacie.de(TypeEvenement.PHARMACIE_CREEE, enregistree));
         return PharmacieResponse.from(enregistree);
     }
 
@@ -97,8 +99,13 @@ public class PharmacieService {
     /** Changement de statut interne (ex. suspension automatique d'un titulaire), sans contrôle d'accès. */
     PharmacieResponse changerStatut(Long id, StatutPharmacie statut) {
         Pharmacie pharmacie = charger(id);
-        pharmacie.setStatut(statut);
-        return PharmacieResponse.from(pharmacieRepository.save(pharmacie));
+        // Même statut : rien à annoncer au titulaire
+        if (pharmacie.getStatut() != statut) {
+            pharmacie.setStatut(statut);
+            pharmacieRepository.save(pharmacie);
+            evenements.publishEvent(EvenementPharmacie.de(TypeEvenement.STATUT_PHARMACIE_MODIFIE, pharmacie));
+        }
+        return PharmacieResponse.from(pharmacie);
     }
 
     @Transactional(readOnly = true)

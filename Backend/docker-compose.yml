@@ -166,6 +166,8 @@ services:
       - keycloak
     environment:
       SPRING_MONGODB_URI: mongodb://mongo:27017/notification_db
+      # Administrateurs prévenus à la création d'une pharmacie (exemple avec deux admins : "1,9")
+      NOTIFICATION_ADMINS_IDS: "1"
       SPRING_RABBITMQ_HOST: rabbitmq
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       # Issuer = localhost (le token est obtenu depuis le PC) ; clés publiques lues via le nom "keycloak"

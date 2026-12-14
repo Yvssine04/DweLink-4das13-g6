@@ -10,6 +10,7 @@ import tn.dwelink.notificationservice.client.ContactUtilisateurResponse;
 import tn.dwelink.notificationservice.client.UtilisateurClient;
 import tn.dwelink.notificationservice.dto.NotificationRequest;
 import tn.dwelink.notificationservice.dto.NotificationResponse;
+import tn.dwelink.notificationservice.enums.StatutEnvoi;
 import tn.dwelink.notificationservice.exception.AccesInterditException;
 import tn.dwelink.notificationservice.exception.ReponseDistanteInvalideException;
 import tn.dwelink.notificationservice.exception.RessourceIntrouvableException;
@@ -36,6 +37,19 @@ public class NotificationService {
                 .message(req.message().trim())
                 .build();
         return NotificationResponse.depuis(notificationRepository.save(notification));
+    }
+
+    /** Enregistre la même notification pour chaque destinataire, déjà envoyée (événement reçu de RabbitMQ). */
+    public void enregistrerEnvoyees(List<Long> destinatairesIds, String type, String titre, String message) {
+        notificationRepository.saveAll(destinatairesIds.stream()
+                .map(id -> Notification.builder()
+                        .destinataireId(id)
+                        .type(type)
+                        .titre(titre)
+                        .message(message)
+                        .statutEnvoi(StatutEnvoi.ENVOYEE)
+                        .build())
+                .toList());
     }
 
     public List<NotificationResponse> mesNotifications(Long utilisateurId, Boolean lue) {

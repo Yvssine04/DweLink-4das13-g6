@@ -48,6 +48,8 @@ spring.rabbitmq.host=localhost
 spring.rabbitmq.port=5672
 spring.rabbitmq.username=guest
 spring.rabbitmq.password=guest
+# Administrateurs prévenus à la création d'une pharmacie (ids de user-service, séparés par des virgules)
+notification.admins.ids=1
 
 # Keycloak (OAuth2 Resource Server) : validation des tokens JWT du realm dwelink
 spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8180/realms/dwelink

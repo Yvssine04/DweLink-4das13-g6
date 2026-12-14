@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { AuthentificationService } from '../securite/authentification.service';
 import { NotificationService } from '../services/notification.service';
 
-const INTERVALLE_BADGE_MS = 60_000;
+const INTERVALLE_BADGE_MS = 30_000;
 
 @Component({
   selector: 'app-entete',
