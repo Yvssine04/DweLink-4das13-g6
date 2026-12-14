@@ -1,0 +1,61 @@
+<h1>Valider les pharmacies</h1>
+
+<section class="carte">
+  <h2>Pharmacies en attente</h2>
+  <app-etat-liste [etat]="etatEnAttente()" [vide]="enAttente().length === 0" messageVide="Aucune pharmacie en attente." (reessayer)="chargerEnAttente()" />
+  @if (enAttente().length > 0) {
+    <div class="tableau">
+      <table>
+        <thead><tr><th>N°</th><th>Nom</th><th>Autorisation</th><th>Adresse</th><th>Ville</th><th>Téléphone</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (p of enAttente(); track p.id) {
+            <tr>
+              <td>{{ p.id }}</td><td>{{ p.nom }}</td><td>{{ p.numeroAutorisation }}</td>
+              <td>{{ p.adresse || '-' }}</td><td>{{ p.ville }}</td><td>{{ p.telephone || '-' }}</td>
+              <td class="actions">
+                <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Valider</button>
+                <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="refuser(p)">Refuser</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="aide">Une pharmacie refusée passe au statut « Suspendue ».</p>
+  }
+</section>
+
+<section class="carte">
+  <h2>Pharmacies validées</h2>
+  <app-etat-liste [etat]="etatValidees()" [vide]="validees().length === 0" messageVide="Aucune pharmacie validée." (reessayer)="chargerValidees()" />
+  @if (validees().length > 0) {
+    <div class="tableau">
+      <table>
+        <thead><tr><th>N°</th><th>Nom</th><th>Ville</th><th>Action</th></tr></thead>
+        <tbody>
+          @for (p of validees(); track p.id) {
+            <tr>
+              <td>{{ p.id }}</td><td>{{ p.nom }}</td><td>{{ p.ville }}</td>
+              <td><button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="suspendre(p)">Suspendre</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (suspendues().length > 0) {
+  <section class="carte">
+    <h2>Refusées ou suspendues à l'instant</h2>
+    <ul class="liste">
+      @for (p of suspendues(); track p.id) {
+        <li>
+          <span>{{ p.nom }}, {{ p.ville }} (n° {{ p.id }})</span>
+          <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Valider</button>
+        </li>
+      }
+    </ul>
+    <p class="aide">Cette liste disparaît quand vous quittez la page.</p>
+  </section>
+}

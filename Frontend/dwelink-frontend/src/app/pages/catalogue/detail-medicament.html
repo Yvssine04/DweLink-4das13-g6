@@ -1,0 +1,85 @@
+<a routerLink="/medicaments" class="retour">Catalogue</a>
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+@if (medicament(); as m) {
+  <div class="titre-page">
+    <h1>{{ m.nomCommercial }}</h1>
+    <app-statut [valeur]="m.statut" />
+  </div>
+
+  <section class="carte">
+    <dl class="fiche">
+      <dt>Forme</dt><dd>{{ m.forme | libelle }}</dd>
+      <dt>Code-barres</dt><dd>{{ m.codeBarres }}</dd>
+      <dt>Ordonnance</dt><dd>{{ m.ordonnanceRequise ? 'Obligatoire' : 'Non obligatoire' }}</dd>
+      <dt>Stupéfiant</dt><dd>{{ m.stupefiant ? 'Oui' : 'Non' }}</dd>
+      <dt>Conservation</dt><dd>{{ m.conditionConservation | libelle }}</dd>
+      <dt>Catégorie</dt><dd>{{ m.categorie || 'Non renseignée' }}</dd>
+      <dt>Laboratoire</dt><dd>{{ m.laboratoire || 'Non renseigné' }}</dd>
+      @if (m.dateRetrait) { <dt>Retiré le</dt><dd>{{ m.dateRetrait | date: 'd MMMM y' }}</dd> }
+    </dl>
+    <div class="actions">
+      @if (m.statut === 'ACTIF') {
+        <a class="bouton" routerLink="/disponibilite" [queryParams]="{ medicamentId: m.id }">Trouver en pharmacie</a>
+        @if (authentification.estAdmin()) {
+          <a class="bouton bouton-secondaire" [routerLink]="['/admin/medicaments', m.id, 'modifier']">Modifier</a>
+          <button type="button" class="bouton bouton-danger" (click)="retirer(m)">Retirer du marché</button>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="carte">
+    <h2>Composition</h2>
+    <ul class="liste">
+      @for (c of m.compositions; track c.id) {
+        <li>
+          <span>{{ c.nomDci }}, {{ c.dosage }} {{ c.unite }}</span>
+          @if (authentification.estAdmin() && m.compositions.length > 1) {
+            <button type="button" class="bouton bouton-petit bouton-danger" (click)="supprimerComposition(m, c.id)">Retirer</button>
+          }
+        </li>
+      }
+    </ul>
+    @if (authentification.estAdmin()) {
+      <form #f="ngForm" class="ligne-formulaire" (ngSubmit)="ajouterComposition(m)">
+        <label>Principe actif
+          <select name="principe" required [(ngModel)]="composition().principeActifId">
+            <option [ngValue]="null" disabled>Choisir…</option>
+            @for (p of principes(); track p.id) { <option [ngValue]="p.id">{{ p.nomDci }}</option> }
+          </select>
+        </label>
+        <label>Dosage <input type="number" name="dosage" step="any" min="0.0001" required [(ngModel)]="composition().dosage"></label>
+        <label>Unité <input name="unite" required [(ngModel)]="composition().unite"></label>
+        <button class="bouton bouton-secondaire" [disabled]="f.invalid || envoi()">Ajouter</button>
+      </form>
+    }
+  </section>
+
+  @if (authentification.estAdmin()) {
+    <section class="carte">
+      <h2>Image</h2>
+      <p>{{ m.imageUrl ? 'Image enregistrée : ' + m.imageUrl : 'Aucune image.' }}</p>
+      <p class="aide">JPG, PNG ou WEBP, 2 Mo au maximum. L'image ne peut pas encore être affichée sur le site.</p>
+      <div class="actions">
+        <label class="bouton bouton-secondaire bouton-fichier">{{ m.imageUrl ? "Remplacer l'image" : 'Ajouter une image' }}
+          <input #image type="file" accept="image/jpeg,image/png,image/webp" [disabled]="envoi()" (change)="envoyerImage(m, image)">
+        </label>
+        @if (m.imageUrl) {
+          <button type="button" class="bouton bouton-danger" (click)="supprimerImage(m)">Supprimer l'image</button>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="carte">
+    <h2>Médicaments équivalents</h2>
+    <ul class="liste">
+      @for (e of equivalents(); track e.id) {
+        <li><a [routerLink]="['/medicaments', e.id]">{{ e.nomCommercial }}</a> <span class="discret">{{ e.laboratoire }}</span></li>
+      } @empty {
+        <li class="discret">Aucun médicament actif n'a la même forme et la même composition.</li>
+      }
+    </ul>
+  </section>
+}

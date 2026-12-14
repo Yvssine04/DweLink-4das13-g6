@@ -1,0 +1,23 @@
+<div class="page-etroite">
+  <a routerLink="/pharmacien/pharmacie" class="retour">Ma pharmacie</a>
+  <h1>{{ id() ? 'Modifier la pharmacie' : 'Créer une pharmacie' }}</h1>
+  <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+  @if (etat() === 'pret') {
+    <form #f="ngForm" class="carte" (ngSubmit)="enregistrer()">
+      <label>Nom <input name="nom" required maxlength="120" [(ngModel)]="formulaire().nom"></label>
+      <label>Numéro d'autorisation
+        <input name="numeroAutorisation" required maxlength="30" [(ngModel)]="formulaire().numeroAutorisation">
+      </label>
+      <label>Adresse (facultatif) <input name="adresse" maxlength="200" [(ngModel)]="formulaire().adresse"></label>
+      <label>Ville <input name="ville" required maxlength="60" [(ngModel)]="formulaire().ville"></label>
+      <label>Téléphone (facultatif) <input type="tel" name="telephone" maxlength="20" [(ngModel)]="formulaire().telephone"></label>
+      <div class="deux-colonnes">
+        <label>Latitude <input type="number" step="any" name="latitude" [(ngModel)]="formulaire().latitude"></label>
+        <label>Longitude <input type="number" step="any" name="longitude" [(ngModel)]="formulaire().longitude"></label>
+      </div>
+      <p class="aide">Sans latitude ni longitude, la pharmacie n'apparaît pas dans les recherches de proximité.</p>
+      <button class="bouton" [disabled]="f.invalid || envoi()">{{ id() ? 'Enregistrer' : 'Créer la pharmacie' }}</button>
+    </form>
+  }
+</div>

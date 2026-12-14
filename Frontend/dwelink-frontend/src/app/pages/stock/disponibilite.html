@@ -1,0 +1,29 @@
+<h1>Où trouver un médicament</h1>
+
+<form class="carte" (ngSubmit)="rechercher()">
+  <label>Médicament
+    <select name="medicament" required [(ngModel)]="medicament">
+      <option [ngValue]="null" disabled>Choisir…</option>
+      @for (m of referentiel.medicamentsActifs(); track m.id) { <option [ngValue]="m.id">{{ m.nomCommercial }}</option> }
+    </select>
+  </label>
+  <app-choix-position [(position)]="position" />
+  <button class="bouton" [disabled]="medicament() === null || !complete(position())">Rechercher</button>
+</form>
+
+@if (etat(); as e) {
+  <app-etat-liste [etat]="e" [vide]="resultats().length === 0" (reessayer)="rechercher()"
+                  messageVide="Aucune pharmacie de ce rayon n'a ce médicament. Essayez un rayon plus grand." />
+}
+<div class="grille">
+  @for (r of resultats(); track r.pharmacieId) {
+    <article class="carte">
+      <h2><a [routerLink]="['/pharmacies', r.pharmacieId]">{{ r.nomPharmacie }}</a></h2>
+      <p><strong>{{ r.prixVente | number: '1.3-3' }} DT</strong>, {{ r.quantiteDisponible }} en stock</p>
+      <p>{{ r.adresse }}<br>{{ r.ville }}, à {{ r.distanceKm | number: '1.1-2' }} km</p>
+      @if (r.telephone) { <p><a [href]="'tel:' + r.telephone">{{ r.telephone }}</a></p> }
+      <a class="bouton" routerLink="/reservations/nouvelle"
+         [queryParams]="{ pharmacieId: r.pharmacieId, medicamentId: medicamentCherche() }">Réserver</a>
+    </article>
+  }
+</div>

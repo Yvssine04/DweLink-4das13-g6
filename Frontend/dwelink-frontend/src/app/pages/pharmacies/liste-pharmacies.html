@@ -1,0 +1,20 @@
+<h1>Pharmacies</h1>
+
+<form class="carte ligne-formulaire" (ngSubmit)="rechercher()">
+  <label>Ville <input name="ville" placeholder="Tunis" [(ngModel)]="ville"></label>
+  <label class="case"><input type="checkbox" name="deGarde" [(ngModel)]="deGarde"> De garde maintenant</label>
+  <button class="bouton">Rechercher</button>
+</form>
+
+<app-etat-liste [etat]="etat()" [vide]="pharmacies().length === 0" (reessayer)="rechercher()"
+                messageVide="Aucune pharmacie validée ne correspond à votre recherche." />
+
+<div class="grille">
+  @for (p of pharmacies(); track p.id) {
+    <article class="carte">
+      <h2><a [routerLink]="['/pharmacies', p.id]">{{ p.nom }}</a></h2>
+      <p>{{ p.adresse }}<br>{{ p.ville }}</p>
+      @if (p.telephone) { <p><a [href]="'tel:' + p.telephone">{{ p.telephone }}</a></p> }
+    </article>
+  }
+</div>

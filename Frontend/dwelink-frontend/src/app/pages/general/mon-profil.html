@@ -1,0 +1,29 @@
+<div class="page-etroite">
+  <h1>Mon profil</h1>
+
+  <section class="carte">
+    <h2>Connexion</h2>
+    <dl class="fiche">
+      <dt>Identifiant</dt><dd>{{ authentification.identifiant() }}</dd>
+      <dt>Email</dt><dd>{{ authentification.email() }}</dd>
+      <dt>Accès</dt><dd>{{ authentification.libelleRole() }}</dd>
+    </dl>
+  </section>
+
+  <section class="carte">
+    <h2>Compte DweLink</h2>
+    <app-etat-liste [etat]="etat()" [vide]="!profil()" (reessayer)="charger()"
+                    messageVide="Aucun numéro d'utilisateur DweLink n'est associé à votre accès Keycloak." />
+    @if (profil(); as p) {
+      <dl class="fiche">
+        <dt>Numéro d'utilisateur</dt><dd>{{ p.utilisateur.id }}</dd>
+        <dt>Nom</dt><dd>{{ p.contact.prenom }} {{ p.contact.nom }}</dd>
+        <dt>Email</dt><dd>{{ p.contact.email }}</dd>
+        <dt>Téléphone</dt><dd>{{ p.contact.telephone || 'Non renseigné' }}</dd>
+        <dt>Rôle</dt><dd>{{ p.utilisateur.role | libelle }}</dd>
+        <dt>État</dt><dd><app-statut [valeur]="p.utilisateur.statut" /></dd>
+      </dl>
+      <p class="aide">La modification du profil n'est pas encore disponible sur le site.</p>
+    }
+  </section>
+</div>

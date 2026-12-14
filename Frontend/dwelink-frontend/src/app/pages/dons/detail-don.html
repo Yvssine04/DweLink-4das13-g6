@@ -1,0 +1,90 @@
+@if (authentification.estPharmacien()) {
+  <a routerLink="/pharmacien/dons" class="retour">Dons proposés</a>
+} @else {
+  <a routerLink="/dons" class="retour">Mes dons</a>
+}
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+@if (don(); as d) {
+  <div class="titre-page">
+    <h1>Don n° {{ d.id }}</h1>
+    <app-statut [valeur]="d.statut" />
+  </div>
+
+  <section class="carte">
+    <dl class="fiche">
+      <dt>Médicament</dt><dd><a [routerLink]="['/medicaments', d.medicamentId]">{{ referentiel.nomMedicament(d.medicamentId) }}</a></dd>
+      <dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></dd>
+      <dt>Donateur</dt><dd>N° {{ d.donateurId }}</dd>
+      <dt>Boîtes</dt><dd>{{ d.quantite }}</dd>
+      <dt>Péremption</dt><dd>{{ d.datePeremption | date: 'd MMMM y' }}</dd>
+    </dl>
+    <div class="actions">
+      @if (estDonateur() && d.statut === 'EN_ATTENTE') {
+        <a class="bouton bouton-secondaire" [routerLink]="['/dons', d.id, 'modifier']">Modifier</a>
+        <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="annuler()">Annuler le don</button>
+      }
+      @if (estDonateur() && (d.statut === 'ANNULE' || d.statut === 'REFUSE')) {
+        <button type="button" class="bouton bouton-danger" (click)="supprimer()">Supprimer</button>
+      }
+      @if (authentification.estPharmacien()) {
+        @if (d.statut === 'EN_ATTENTE') {
+          <button type="button" class="bouton" [disabled]="envoi()" (click)="decider('ACCEPTE')">Accepter le don</button>
+          <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="decider('REFUSE')">Refuser le don</button>
+        }
+        @if (d.statut === 'ACCEPTE') {
+          <button type="button" class="bouton" [disabled]="envoi()" (click)="marquerRecu(d)">Marquer comme reçu</button>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="carte">
+    <h2>Contrôle</h2>
+    @if (d.controleDon; as c) {
+      <dl class="fiche">
+        <dt>Résultat</dt><dd>{{ c.accepte ? 'Accepté' : 'Refusé' }}</dd>
+        <dt>Emballage intact</dt><dd>{{ c.emballageIntact ? 'Oui' : 'Non' }}</dd>
+        <dt>Date valide</dt><dd>{{ c.dateValide ? 'Oui' : 'Non' }}</dd>
+        @if (c.motifRefus) { <dt>Motif du refus</dt><dd>{{ c.motifRefus }}</dd> }
+      </dl>
+      @if (authentification.estPharmacien()) {
+        <a class="bouton bouton-secondaire" [routerLink]="['/pharmacien/controles', c.id, 'modifier']">Modifier le contrôle</a>
+      }
+    } @else if (authentification.estPharmacien() && (d.statut === 'ACCEPTE' || d.statut === 'RECU')) {
+      <form #fc="ngForm" (ngSubmit)="controler()">
+        <label class="case"><input type="checkbox" name="emballage" [(ngModel)]="controle().emballageIntact"> Emballage intact</label>
+        <label class="case"><input type="checkbox" name="date" [(ngModel)]="controle().dateValide"> Date de péremption valide</label>
+        <label class="case"><input type="checkbox" name="accepte" [(ngModel)]="controle().accepte"> Médicaments acceptés</label>
+        @if (!controle().accepte) {
+          <label>Motif du refus <input name="motif" required [(ngModel)]="controle().motifRefus"></label>
+        }
+        <button class="bouton" [disabled]="fc.invalid || envoi()">Enregistrer le contrôle</button>
+      </form>
+    } @else {
+      <p class="discret">Pas encore contrôlé par la pharmacie.</p>
+    }
+  </section>
+
+  <section class="carte">
+    <h2>Remises solidaires</h2>
+    <ul class="liste">
+      @for (r of d.remisesSolidaires; track r.id) {
+        <li><span>{{ r.quantite }} boîte(s)@if (authentification.estPharmacien()) {, bénéficiaire {{ r.beneficiaireRef }}}</span><span class="discret">{{ r.dateRemise | date: 'dd/MM/y' }}</span></li>
+      } @empty {
+        <li class="discret">Aucune remise.</li>
+      }
+    </ul>
+    @if (authentification.estPharmacien() && d.controleDon?.accepte && resteARemettre() > 0) {
+      <form #fr="ngForm" class="ligne-formulaire" (ngSubmit)="remettre()">
+        <label>Référence du bénéficiaire <input name="beneficiaire" required [(ngModel)]="remise().beneficiaireRef"></label>
+        <label>Boîtes ({{ resteARemettre() }} restantes)
+          <input type="number" name="quantite" step="1" min="1" [max]="resteARemettre()" required [(ngModel)]="remise().quantite">
+        </label>
+        <label>Date <input type="date" name="dateRemise" required [max]="aujourdhui" [(ngModel)]="remise().dateRemise"></label>
+        <button class="bouton" [disabled]="fr.invalid || envoi()">Enregistrer la remise</button>
+      </form>
+      <p class="aide">N'inscrivez pas le nom du bénéficiaire : utilisez une référence anonyme.</p>
+    }
+  </section>
+}

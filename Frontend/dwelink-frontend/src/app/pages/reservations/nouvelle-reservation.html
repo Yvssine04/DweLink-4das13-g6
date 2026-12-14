@@ -1,0 +1,45 @@
+<h1>Réserver des médicaments</h1>
+
+<section class="carte">
+  <label>Pharmacie
+    <select name="pharmacie" [ngModel]="pharmacie()" (ngModelChange)="choisirPharmacie($event)">
+      <option [ngValue]="null" disabled>Choisir…</option>
+      @for (p of referentiel.pharmacies(); track p.id) { <option [ngValue]="p.id">{{ p.nom }}, {{ p.ville }}</option> }
+    </select>
+  </label>
+  <p class="aide">Vous pouvez avoir 3 réservations actives au maximum.</p>
+</section>
+
+@if (etat(); as e) {
+  <app-etat-liste [etat]="e" [vide]="lignesDisponibles().length === 0" (reessayer)="choisirPharmacie(pharmacie(), quantites())"
+                  messageVide="Cette pharmacie n'a aucun médicament disponible à la réservation." />
+}
+
+@if (lignesDisponibles().length > 0) {
+  <form class="carte" (ngSubmit)="reserver()">
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Médicament</th><th class="nombre">Prix</th><th class="nombre">En stock</th><th>Quantité</th></tr></thead>
+        <tbody>
+          @for (l of lignesDisponibles(); track l.article.id) {
+            <tr>
+              <td>{{ l.medicament.nomCommercial }} @if (l.medicament.ordonnanceRequise) { <span class="statut statut-attente">Sur ordonnance</span> }</td>
+              <td class="nombre">{{ l.article.prixVente | number: '1.3-3' }} DT</td>
+              <td class="nombre">{{ l.article.quantiteDisponible }}</td>
+              <td>
+                <input type="number" min="0" step="1" class="champ-court" [max]="l.article.quantiteDisponible"
+                       [name]="'quantite' + l.medicament.id" [attr.aria-label]="'Quantité de ' + l.medicament.nomCommercial"
+                       [ngModel]="quantites()[l.medicament.id] ?? 0" (ngModelChange)="changerQuantite(l.medicament.id, $event)">
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (lignesChoisies().length > 0 && !valide()) {
+      <p class="alerte">Saisissez des quantités entières, sans dépasser le stock.</p>
+    }
+    <p><strong>Total : {{ total() | number: '1.3-3' }} DT</strong>, à payer à la pharmacie.</p>
+    <button class="bouton" [disabled]="!valide() || envoi()">Réserver</button>
+  </form>
+}

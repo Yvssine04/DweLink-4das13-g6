@@ -1,0 +1,60 @@
+export type StatutPharmacie = 'EN_ATTENTE' | 'VALIDEE' | 'SUSPENDUE';
+export type RoleMembre = 'TITULAIRE' | 'ASSISTANT';
+export type StatutMembre = 'EN_ATTENTE' | 'ACTIF' | 'REFUSE';
+
+export const JOURS_SEMAINE = ['LUNDI', 'MARDI', 'MERCREDI', 'JEUDI', 'VENDREDI', 'SAMEDI', 'DIMANCHE'] as const;
+export type JourSemaine = (typeof JOURS_SEMAINE)[number];
+
+export interface PharmacieRequete {
+  nom: string;
+  numeroAutorisation: string;
+  adresse: string | null;
+  ville: string;
+  latitude: number | null;
+  longitude: number | null;
+  telephone: string | null;
+}
+
+export interface Pharmacie extends PharmacieRequete {
+  id: number;
+  statut: StatutPharmacie;
+}
+
+export interface PharmacieProche extends Pharmacie {
+  distanceKm: number;
+}
+
+export interface HoraireRequete {
+  jour: JourSemaine;
+  /** Format HH:mm à l'envoi, HH:mm:ss dans les réponses */
+  heureOuverture: string;
+  heureFermeture: string;
+}
+
+export interface Horaire extends HoraireRequete {
+  id: number;
+}
+
+export interface GardeRequete {
+  /** Format yyyy-MM-ddTHH:mm */
+  debut: string;
+  fin: string;
+}
+
+export interface Garde extends GardeRequete {
+  id: number;
+  pharmacieId: number;
+}
+
+export interface Membre {
+  id: number;
+  pharmacieId: number;
+  utilisateurId: number;
+  role: RoleMembre;
+  statut: StatutMembre;
+}
+
+export interface VerificationMembre {
+  membreActif: boolean;
+  role: RoleMembre | null;
+}

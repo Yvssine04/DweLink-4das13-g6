@@ -1,0 +1,30 @@
+<div class="titre-page">
+  <h1>Catalogue des médicaments</h1>
+  @if (authentification.estAdmin()) {
+    <a routerLink="/admin/medicaments/nouveau" class="bouton">Ajouter un médicament</a>
+  }
+</div>
+
+<form class="carte ligne-formulaire" (ngSubmit)="rechercher()">
+  <label>Nom <input name="q" [(ngModel)]="filtres.q"></label>
+  <label>Catégorie exacte <input name="categorie" [(ngModel)]="filtres.categorie"></label>
+  <label>Laboratoire exact <input name="laboratoire" [(ngModel)]="filtres.laboratoire"></label>
+  <button class="bouton">Rechercher</button>
+</form>
+
+<app-etat-liste [etat]="etat()" [vide]="medicaments().length === 0" (reessayer)="rechercher()"
+                messageVide="Aucun médicament ne correspond à votre recherche." />
+
+<div class="grille">
+  @for (m of medicaments(); track m.id) {
+    <article class="carte">
+      <h2><a [routerLink]="['/medicaments', m.id]">{{ m.nomCommercial }}</a></h2>
+      <p>{{ m.forme | libelle }}@if (m.laboratoire) {, {{ m.laboratoire }}}</p>
+      <p class="discret">
+        @for (c of m.compositions; track c.id; let dernier = $last) { {{ c.nomDci }} {{ c.dosage }} {{ c.unite }}{{ dernier ? '' : ', ' }} }
+      </p>
+      @if (m.ordonnanceRequise) { <span class="statut statut-attente">Sur ordonnance</span> }
+      @if (m.statut === 'RETIRE') { <app-statut [valeur]="m.statut" /> }
+    </article>
+  }
+</div>

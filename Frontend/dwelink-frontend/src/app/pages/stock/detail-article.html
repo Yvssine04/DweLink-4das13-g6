@@ -1,0 +1,116 @@
+<a routerLink="/pharmacien/stock" class="retour">Stock</a>
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+@if (article(); as a) {
+  <div class="titre-page">
+    <h1>{{ referentiel.nomMedicament(a.medicamentId) }}</h1>
+    @if (a.estFaible) { <span class="statut statut-negatif">Stock faible</span> }
+  </div>
+  <p>{{ a.quantiteDisponible }} boîte(s) disponible(s) à la vente, {{ a.prixVente | number: '1.3-3' }} DT l'unité.</p>
+
+  <section class="carte">
+    <h2>Lots</h2>
+    @if (a.lots.length > 0) {
+      <div class="tableau">
+        <table>
+          <thead><tr><th>Lot</th><th>Péremption</th><th class="nombre">Quantité</th><th class="nombre">Réservées</th><th>Origine</th><th>État</th><th>Action</th></tr></thead>
+          <tbody>
+            @for (l of a.lots; track l.id) {
+              <tr>
+                <td>{{ l.numeroLot }}</td>
+                <td>{{ l.datePeremption | date: 'dd/MM/y' }}</td>
+                <td class="nombre">{{ l.quantite }}</td>
+                <td class="nombre">{{ l.quantiteReservee }}</td>
+                <td>{{ l.origine | libelle }}</td>
+                <td><app-statut [valeur]="l.estPerime ? 'PERIME' : l.statut" /></td>
+                <td>
+                  @if (l.statut === 'ACTIF') {
+                    <button type="button" class="bouton bouton-petit bouton-danger" (click)="changerStatutLot(l, 'BLOQUE')">Bloquer</button>
+                  } @else if (!l.estPerime) {
+                    <button type="button" class="bouton bouton-petit" (click)="changerStatutLot(l, 'ACTIF')">Débloquer</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="discret">Aucun lot enregistré.</p>
+    }
+
+    <h3>Enregistrer un lot reçu</h3>
+    <form #fl="ngForm" class="ligne-formulaire" (ngSubmit)="ajouterLot()">
+      <label>Numéro de lot <input name="numeroLot" required [(ngModel)]="lot().numeroLot"></label>
+      <label>Péremption <input type="date" name="datePeremption" required [min]="aujourdhui" [(ngModel)]="lot().datePeremption"></label>
+      <label>Quantité <input type="number" name="quantite" step="1" min="1" required [(ngModel)]="lot().quantite"></label>
+      <label>Origine
+        <select name="origine" [(ngModel)]="lot().origine">
+          <option value="ACHAT">Achat</option>
+          <option value="DON">Don (non vendable)</option>
+        </select>
+      </label>
+      <button class="bouton" [disabled]="fl.invalid || envoi()">Enregistrer le lot</button>
+    </form>
+  </section>
+
+  <section class="carte">
+    <h2>Vente ou ajustement</h2>
+    <form #fm="ngForm" class="ligne-formulaire" (ngSubmit)="enregistrerMouvement()">
+      <label>Opération
+        <select name="type" [(ngModel)]="mouvement().type">
+          <option value="SORTIE">Vente</option>
+          <option value="AJUSTEMENT">Ajustement d'un lot</option>
+        </select>
+      </label>
+      @if (mouvement().type === 'AJUSTEMENT') {
+        <label>Lot
+          <select name="lotId" required [(ngModel)]="mouvement().lotId">
+            <option [ngValue]="null" disabled>Choisir…</option>
+            @for (l of a.lots; track l.id) { <option [ngValue]="l.id">{{ l.numeroLot }} ({{ l.quantite }})</option> }
+          </select>
+        </label>
+        <label>Écart (négatif pour retirer) <input type="number" name="ecart" step="1" required [(ngModel)]="mouvement().quantite"></label>
+      } @else {
+        <label>Quantité vendue <input type="number" name="vente" step="1" min="1" required [(ngModel)]="mouvement().quantite"></label>
+      }
+      <label>Motif (facultatif) <input name="motif" [(ngModel)]="mouvement().motif"></label>
+      <button class="bouton" [disabled]="fm.invalid || envoi()">Enregistrer</button>
+    </form>
+    <p class="aide">Une vente prend d'abord les lots les plus proches de leur péremption.</p>
+  </section>
+
+  <section class="carte">
+    <h2>Historique des mouvements</h2>
+    @if (mouvements().length > 0) {
+      <div class="tableau">
+        <table>
+          <thead><tr><th>Date</th><th>Opération</th><th>Lot</th><th class="nombre">Quantité</th><th>Motif</th></tr></thead>
+          <tbody>
+            @for (m of mouvements(); track m.id) {
+              <tr>
+                <td>{{ m.dateMouvement | date: 'dd/MM/y HH:mm' }}</td>
+                <td>{{ m.type | libelle }}</td>
+                <td>{{ m.numeroLot }}</td>
+                <td class="nombre">{{ m.quantite > 0 ? '+' : '' }}{{ m.quantite }}</td>
+                <td>{{ m.motif }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="discret">Aucun mouvement.</p>
+    }
+  </section>
+
+  <section class="carte">
+    <h2>Prix et seuil d'alerte</h2>
+    <form #fa="ngForm" class="ligne-formulaire" (ngSubmit)="modifier()">
+      <label>Prix de vente (DT) <input type="number" name="prix" step="0.001" min="0" required [(ngModel)]="modification().prixVente"></label>
+      <label>Seuil d'alerte <input type="number" name="seuil" step="1" min="0" required [(ngModel)]="modification().seuilMinimal"></label>
+      <button class="bouton" [disabled]="fa.invalid || envoi()">Enregistrer</button>
+    </form>
+    <button type="button" class="bouton bouton-danger" (click)="supprimer()">Retirer du stock</button>
+  </section>
+}
