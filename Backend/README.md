@@ -30,9 +30,25 @@ Tous les modules sont en Java 17.
 | `/api/dons/**`, `/api/controles-dons/**`, `/api/remises-solidaires/**` | `donation-service` |
 | `/api/notifications/**` | `notification-service` |
 
-La liste des endpoints, avec la page qui les utilise, est dans le [README du frontend](../Frontend/dwelink-frontend/README.md#endpoints-et-pages). Swagger regroupe leur documentation : http://localhost:5000/swagger-ui.html.
+La liste des endpoints, avec la page qui les utilise, est dans le [README du frontend](../Frontend/dwelink-frontend/README.md#endpoints-et-pages). Swagger regroupe leur documentation : http://localhost:5000/swagger-ui.html. Pour essayer les endpoints de `pharmacy-service` et `notification-service`, coller un token dans « Authorize » ([obtenir un token](#obtenir-un-token)).
 
 ## Lancer avec Docker
+
+### Nom du projet Docker
+
+`docker-compose.yml` fixe le nom du projet avec `name: dwelink` : les images s'appellent `dwelink-*`, les volumes `dwelink_postgres-data` et `dwelink_mongo-data`.
+
+Avant, le projet s'appelait `backend`, comme le dossier. Si ses conteneurs tournent encore, ils bloquent le démarrage, car ils utilisent les mêmes noms et les mêmes ports. Il faut les supprimer une seule fois, depuis `Backend/` :
+
+```powershell
+docker compose -p backend down
+```
+
+Les anciens volumes `backend_postgres-data` et `backend_mongo-data` ne sont plus utilisés, mais ils restent sur le disque.
+
+### Heure
+
+Chaque conteneur reçoit `TZ: Africa/Tunis`. Java, PostgreSQL et MongoDB lisent cette variable : les dates renvoyées par l'API sont à l'heure de Tunisie, sans option `-Duser.timezone`. MongoDB enregistre les dates en UTC, c'est le service Java qui les convertit.
 
 ### Conteneurs
 
@@ -93,7 +109,7 @@ Docker lance les étapes 1 et 2 ensemble, et n'attend pas qu'un service soit pr�
 docker compose logs donnees-test
 ```
 
-**Les données sont gardées** dans les volumes `postgres-data` et `mongo-data`, même après `docker compose down`. Pour **tout remettre à zéro** :
+**Les données sont gardées** dans les volumes `dwelink_postgres-data` et `dwelink_mongo-data`, même après `docker compose down`. Pour **tout remettre à zéro** :
 
 ```powershell
 docker compose down -v   # supprime les volumes, donc toutes les données
@@ -141,7 +157,10 @@ Puis, depuis `Backend/` :
 | `pharmacy-service` | `ADMIN`, `PHARMACIEN` | Rôles vérifiés par `pharmacy-service` |
 | `notification-service` | `ADMIN` | Rôle vérifié par `notification-service` |
 
-Le token contient aussi `utilisateurId`, le numéro de l'utilisateur dans `user-service`. Le frontend l'envoie dans l'en-tête `X-Utilisateur-Id` (`X-User-Id` pour `reservation-service`).
+Le token contient aussi `utilisateurId`, le numéro de l'utilisateur dans `user-service`.
+
+- `pharmacy-service` et `notification-service` lisent ce claim pour savoir qui fait la requête. Un token sans ce claim reçoit une erreur 403.
+- Les autres services attendent ce numéro dans un en-tête, que le frontend leur envoie : `X-Utilisateur-Id`, ou `X-User-Id` pour `reservation-service`.
 
 ### Obtenir un token
 
@@ -168,10 +187,47 @@ Mot de passe `Test1234!`. L'attribut `utilisateurId` de Keycloak correspond aux 
 
 Les autres utilisateurs de `01-user.sql` n'ont pas de compte Keycloak : ils ne peuvent pas se connecter au site.
 
+## RabbitMQ : des événements aux notifications
+
+`pharmacy-service` publie dans `pharmacieQueue` un message JSON, une fois l'opération enregistrée en base :
+
+```json
+{
+  "type": "STATUT_PHARMACIE_MODIFIE",
+  "pharmacieId": 4,
+  "nomPharmacie": "Pharmacie Boujaafar",
+  "titulaireId": 3,
+  "nouveauStatut": "VALIDEE",
+  "date": "2026-12-15T10:30:00"
+}
+```
+
+`notification-service` enregistre alors une notification de type `PHARMACIE`, déjà `ENVOYEE` :
+
+| Type d'événement | Publié quand | Destinataire | Notification |
+|---|---|---|---|
+| `PHARMACIE_CREEE` | une pharmacie est créée | chaque administrateur | « Nouvelle pharmacie à valider » |
+| `STATUT_PHARMACIE_MODIFIE` | son statut change | son titulaire | « Votre pharmacie X est maintenant VALIDEE » (ou SUSPENDUE) |
+
+- Les administrateurs prévenus sont dans la propriété `notification.admins.ids` (ids séparés par des virgules, `1` par défaut). Dans Docker, elle se change avec la variable `NOTIFICATION_ADMINS_IDS` du docker-compose.
+- Si RabbitMQ est arrêté, la pharmacie est quand même enregistrée, mais la notification est perdue (erreur dans les logs de `pharmacy-service`).
+- Console : http://localhost:15673 (`guest` / `guest`).
+
+## Postman
+
+Deux collections passent par la Gateway avec un token Keycloak :
+
+- `pharmacy-service/postman/DweLink_pharmacy-service.postman_collection.json`
+- `notification-service/postman/DweLink_notification-service.postman_collection.json`
+
+Le dossier « 0. Obtenir un token » connecte les trois utilisateurs de test et enregistre leurs tokens dans les variables de la collection. Il faut le lancer en premier, puis le relancer quand un token a expiré (401). Avec le Runner, lancer les dossiers dans l'ordre. La collection de `pharmacy-service` crée une pharmacie de test à chaque exécution, puis la suspend.
+
 ## Sécurité : état actuel
 
 - La **Gateway** exige un token Keycloak, sauf pour `/api/auth/**` et Swagger. Elle n'accepte les appels d'un navigateur que depuis http://localhost:4200 (CORS).
-- `pharmacy-service` et `notification-service` vérifient aussi le token et les rôles.
+- `pharmacy-service` et `notification-service` vérifient aussi le token et les rôles, et lisent l'utilisateur dans le token (`securite/UtilisateurCourant.java`) :
+  - `notification-service` ignore l'en-tête `X-Utilisateur-Id`. Chacun ne lit et ne modifie que ses notifications et ses préférences ; celle d'un autre renvoie 403.
+  - `pharmacy-service` accepte cet en-tête seulement s'il est égal au claim, sinon il répond 403.
 - `user-service` utilise son **propre JWT**, que la Gateway refuse. `/api/utilisateurs/moi`, `/api/utilisateurs/{id}/statut` et `/api/demandes-pharmacien/**` ne sont donc utilisables qu'en direct, sur le port 8081.
 - `catalog-service`, `inventory-service`, `reservation-service` et `donation-service` ne vérifient pas les rôles.
 

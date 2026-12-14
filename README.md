@@ -61,8 +61,8 @@ Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale
 - **Gateway** (Spring Cloud Gateway) : redirige `/api/**` vers le bon microservice, trouvé dans Eureka. Elle exige un token Keycloak, sauf pour `/api/auth/**` et la documentation Swagger.
 - **Eureka** : chaque microservice s'y enregistre sous son nom.
 - **OpenFeign** (appels synchrones) : `pharmacy-service` et `notification-service` appellent `user-service` ; `inventory-service` appelle `pharmacy-service`.
-- **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie la création d'une pharmacie dans `pharmacieQueue`, `notification-service` la reçoit.
-- **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN).
+- **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie un message JSON dans `pharmacieQueue` quand une pharmacie est créée ou change de statut. `notification-service` le reçoit et enregistre une notification, visible sur le site : l'administrateur est prévenu d'une pharmacie à valider, le titulaire du nouveau statut.
+- **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN). Ces deux services lisent aussi l'utilisateur dans le token : chacun ne voit que ses données.
 - **Docker** : `Backend/docker-compose.yml` lance le frontend et une partie du backend (voir ci-dessous).
 
 ## Technologies
@@ -102,6 +102,8 @@ L'application s'ouvre sur http://localhost:4200. Les composants démarrent dans 
 
 Docker lance les étapes 1 et 2 ensemble. Au premier démarrage, il faut attendre une à deux minutes que les services soient enregistrés dans Eureka.
 
+Le projet Docker s'appelle `dwelink` (images `dwelink-*`, volumes `dwelink_postgres-data` et `dwelink_mongo-data`). Tous les conteneurs sont à l'heure de Tunisie. Si l'ancienne version, nommée `backend`, tourne encore, il faut d'abord l'arrêter : voir [Backend/README.md](Backend/README.md#nom-du-projet-docker).
+
 **Données** : au premier démarrage, les données de test sont chargées automatiquement. Elles sont ensuite **gardées** d'un démarrage à l'autre, même après `docker compose down`. Pour tout remettre à zéro :
 
 ```powershell
@@ -130,7 +132,7 @@ Ils se connectent avec le formulaire de la page `/connexion`, mot de passe `Test
 
 | Identifiant | Rôle | Numéro d'utilisateur DweLink |
 |---|---|---|
-| `admin.dwelink` | ADMIN | 1 |
+| `admin.dwelink` | ADMIN (arrive sur le tableau de bord) | 1 |
 | `sami.pharmacien` | PHARMACIEN | 2 |
 | `amira.patient` | aucun (patient ou donateur) | 6 |
 

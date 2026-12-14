@@ -39,14 +39,14 @@ Les adresses de la Gateway (5000) et de Keycloak (8180) sont dans `src/environme
 
 | Identifiant | Rôle | Accès |
 |---|---|---|
-| `admin.dwelink` | ADMIN | pages communes et administration |
+| `admin.dwelink` | ADMIN | pages communes et administration ; arrive sur `/admin/tableau-de-bord` |
 | `sami.pharmacien` | PHARMACIEN | pages communes et espace pharmacien |
 | `amira.patient` | aucun | pages communes (patient, donateur) |
 
 À chaque appel vers la Gateway, sauf `/api/auth/**`, l'application ajoute :
 
 - `Authorization: Bearer <token>` ;
-- `X-Utilisateur-Id`, lu dans le claim `utilisateurId` du token ;
+- `X-Utilisateur-Id`, lu dans le claim `utilisateurId` du token, sauf pour `/api/pharmacies` et `/api/notifications` : ces deux services lisent eux-mêmes le token ;
 - `X-User-Id` pour `/api/reservations`, car `reservation-service` attend ce nom.
 
 Si le profil n'affiche aucun numéro d'utilisateur, ou le numéro 3 pour `amira.patient` (6 attendu), Keycloak utilise un ancien realm. Il faut recréer son conteneur : voir [Backend/README.md](../../Backend/README.md#keycloak).
@@ -64,11 +64,25 @@ src/app/
 
 Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteur.ts` : il affiche le message du backend et renvoie vers la page de connexion quand la session a expiré (401).
 
+## Tableau de bord administrateur
+
+`/admin/tableau-de-bord` est la page d'arrivée de l'administrateur après la connexion. Un autre utilisateur y est renvoyé vers « Accès refusé ».
+
+- Cartes chiffrées : pharmacies, gardes en cours, membres en attente, notifications, médicaments du catalogue, dons en attente.
+- Barres en CSS, sans bibliothèque (`partage/barres.ts`) : pharmacies par statut et par ville, notifications par jour, par type et par statut d'envoi.
+- Les 5 premières pharmacies en attente, avec un bouton « Valider », et des raccourcis.
+
+Chaque bloc se charge séparément. Si `catalog-service` ou `donation-service` ne tourne pas, sa carte affiche « Service indisponible » et le reste de la page fonctionne.
+
+## Notifications
+
+Le badge de l'en-tête se met à jour à chaque connexion, puis toutes les 30 secondes quand l'onglet est visible. Les notifications « Pharmacie » sont créées par `notification-service` à partir des messages RabbitMQ de `pharmacy-service`.
+
 ## Limites connues
 
 - **Inscription** : le compte est créé dans `user-service`, pas dans Keycloak. Un nouvel inscrit ne peut pas se connecter tant qu'un administrateur n'a pas créé son accès, avec l'attribut `utilisateurId`.
-- **Refus d'une pharmacie** : le backend n'a pas de statut « refusée », la pharmacie passe donc à `SUSPENDUE`. Aucun endpoint ne liste les pharmacies suspendues : `/admin/pharmacies` permet de les revalider seulement tant que la page reste ouverte.
-- **Pharmacie du pharmacien** : aucun endpoint ne la renvoie. Le pharmacien saisit son numéro une fois, le navigateur le mémorise.
+- **Refus d'une pharmacie** : le backend n'a pas de statut « refusée », la pharmacie passe donc à `SUSPENDUE`. L'administrateur la retrouve dans l'onglet « Suspendues » de `/admin/pharmacies` et peut la revalider.
+- **Tableau de bord** : pas de chiffres sur les réservations et le stock, car leurs services n'ont pas d'endpoint qui couvre toutes les pharmacies.
 - **Horaires** : le formulaire gère une seule plage par jour, alors que le backend en accepte plusieurs. Toutes les plages enregistrées sont affichées.
 - **Images des médicaments** : on peut les envoyer, pas les afficher, car la Gateway n'a pas de route vers `/images/**`.
 
@@ -97,13 +111,16 @@ Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteu
 
 | Méthode | URL | Rôle requis | Page |
 |---|---|---|---|
-| GET | `/api/pharmacies?ville=&deGarde=` | connecté | `/pharmacies`, `/admin/pharmacies` |
+| GET | `/api/pharmacies?ville=&deGarde=` | connecté | `/pharmacies` |
 | GET | `/api/pharmacies/proches?lat=&lng=&rayonKm=` | connecté | `/pharmacies/proches` |
-| GET | `/api/pharmacies/en-attente` | ADMIN | `/admin/pharmacies` |
+| GET | `/api/pharmacies/mes-pharmacies` | connecté (ses pharmacies) | `/pharmacien/pharmacie`, `/pharmacien/stock`, `/pharmacien/reservations`, `/pharmacien/dons` |
+| GET | `/api/pharmacies/admin?statut=` | ADMIN | `/admin/pharmacies` |
+| GET | `/api/pharmacies/en-attente` | ADMIN | `/admin/tableau-de-bord` |
+| GET | `/api/pharmacies/statistiques` | ADMIN | `/admin/tableau-de-bord` |
 | GET | `/api/pharmacies/{id}` | connecté | `/pharmacies/:id` |
 | POST | `/api/pharmacies` | PHARMACIEN | `/pharmacien/pharmacies/nouvelle` |
 | PUT | `/api/pharmacies/{id}` | titulaire de la pharmacie | `/pharmacien/pharmacies/:id/modifier` |
-| PATCH | `/api/pharmacies/{id}/statut` | ADMIN | `/admin/pharmacies` |
+| PATCH | `/api/pharmacies/{id}/statut` | ADMIN | `/admin/pharmacies`, `/admin/tableau-de-bord` |
 | GET | `/api/pharmacies/{id}/horaires` | connecté | `/pharmacies/:id`, `/pharmacien/pharmacie` |
 | PUT | `/api/pharmacies/{id}/horaires` | titulaire de la pharmacie | `/pharmacien/pharmacie` |
 | GET | `/api/pharmacies/{id}/gardes` | connecté | `/pharmacies/:id`, `/pharmacien/pharmacie` |
@@ -117,7 +134,7 @@ Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteu
 
 | Méthode | URL | Rôle requis | Page |
 |---|---|---|---|
-| GET | `/api/medicaments?q=&categorie=&laboratoire=` | connecté | `/medicaments` |
+| GET | `/api/medicaments?q=&categorie=&laboratoire=` | connecté | `/medicaments`, `/admin/tableau-de-bord` (nombre) |
 | GET | `/api/medicaments/{id}` | connecté | `/medicaments/:id` |
 | GET | `/api/medicaments/{id}/equivalents` | connecté | `/medicaments/:id` |
 | POST | `/api/medicaments` | ADMIN (page) | `/admin/medicaments/nouveau` |
@@ -165,7 +182,7 @@ Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteu
 | GET, DELETE | `/api/dons/{id}` | connecté | `/dons/:id` |
 | PUT | `/api/dons/{id}` | connecté | `/dons/:id/modifier`, `/dons/:id` (marquer comme reçu) |
 | PATCH | `/api/dons/{id}/annuler` | connecté | `/dons/:id` |
-| GET | `/api/dons?pharmacieId=&statut=&page=` | PHARMACIEN (page) | `/pharmacien/dons` |
+| GET | `/api/dons?pharmacieId=&statut=&page=` | PHARMACIEN (page) | `/pharmacien/dons`, `/admin/tableau-de-bord` (nombre) |
 | PATCH | `/api/dons/{id}/decision` | PHARMACIEN (page) | `/pharmacien/dons`, `/dons/:id` |
 | POST | `/api/dons/{id}/controle` | PHARMACIEN (page) | `/dons/:id` |
 | POST | `/api/dons/{id}/remises` | PHARMACIEN (page) | `/dons/:id` |
@@ -176,6 +193,8 @@ Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteu
 
 ### Notifications : `notification.service.ts`
 
+L'utilisateur est celui du token : chacun n'accède qu'à ses notifications et à ses préférences.
+
 | Méthode | URL | Rôle requis | Page |
 |---|---|---|---|
 | GET | `/api/notifications?lue=` | connecté | `/notifications` |
@@ -184,3 +203,4 @@ Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteu
 | PUT | `/api/notifications/tout-lu` | connecté | `/notifications` |
 | GET, PUT | `/api/notifications/preferences` | connecté | `/notifications/preferences` |
 | POST | `/api/notifications` | ADMIN | `/admin/notifications` |
+| GET | `/api/notifications/statistiques` | ADMIN | `/admin/tableau-de-bord` |
