@@ -12,9 +12,27 @@
       "directAccessGrantsEnabled": true,
       "fullScopeAllowed": true,
       "rootUrl": "http://localhost:8088",
-      "redirectUris": ["http://localhost:8088/*"],
-      "webOrigins": ["+"],
+      "redirectUris": ["http://localhost:8088/*", "http://localhost:4200/*"],
+      "webOrigins": ["+", "http://localhost:4200"],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
       "protocolMappers": [
+        {
+          "name": "utilisateurId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "utilisateurId",
+            "claim.name": "utilisateurId",
+            "jsonType.label": "long",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
         {
           "name": "audience-pharmacy-service",
           "protocol": "openid-connect",
@@ -85,6 +103,7 @@
       "emailVerified": true,
       "firstName": "Admin",
       "lastName": "DweLink",
+      "attributes": { "utilisateurId": ["1"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
       "clientRoles": { "pharmacy-service": ["ADMIN"], "notification-service": ["ADMIN"] }
     },
@@ -95,6 +114,7 @@
       "emailVerified": true,
       "firstName": "Sami",
       "lastName": "Pharmacien",
+      "attributes": { "utilisateurId": ["2"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
       "clientRoles": { "pharmacy-service": ["PHARMACIEN"] }
     },
@@ -105,6 +125,7 @@
       "emailVerified": true,
       "firstName": "Amira",
       "lastName": "Patient",
+      "attributes": { "utilisateurId": ["3"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }]
     }
   ]
