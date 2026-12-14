@@ -30,7 +30,7 @@ export class ReservationsPharmacie {
   protected motifs: Record<number, string> = {};
   protected codes: Record<number, string> = {};
 
-  protected choisir(pharmacie: Pharmacie | null): void {
+  protected choisir(pharmacie: Pharmacie): void {
     this.pharmacie.set(pharmacie);
     this.charger();
   }
@@ -42,6 +42,7 @@ export class ReservationsPharmacie {
     this.reservations.set([]);
     this.reservationService.listerPourPharmacie(pharmacie.id, this.statut).subscribe({
       next: (reservations) => {
+        if (this.pharmacie()?.id !== pharmacie.id) return;
         this.reservations.set(reservations);
         this.etat.set('pret');
       },

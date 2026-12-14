@@ -1,46 +1,57 @@
 <div class="titre-page">
-  <h1>Ma pharmacie</h1>
+  <h1>Mes pharmacies</h1>
   <a routerLink="/pharmacien/pharmacies/nouvelle" class="bouton">Créer une pharmacie</a>
 </div>
 
 <app-choix-pharmacie (choisie)="choisir($event)" />
 
 @if (pharmacie(); as p) {
+  @if (p.statut === 'EN_ATTENTE') {
+    <p class="alerte">Un administrateur doit encore valider cette pharmacie : elle n'apparaît pas dans les recherches.</p>
+  } @else if (p.statut === 'SUSPENDUE') {
+    <p class="alerte">Cette pharmacie est suspendue par un administrateur : elle n'apparaît plus dans les recherches.</p>
+  }
   <div class="actions">
-    <a class="bouton bouton-secondaire" [routerLink]="['/pharmacien/pharmacies', p.id, 'modifier']">Modifier les informations</a>
+    @if (p.role === 'TITULAIRE') {
+      <a class="bouton bouton-secondaire" [routerLink]="['/pharmacien/pharmacies', p.id, 'modifier']">Modifier les informations</a>
+    }
     <a class="bouton bouton-secondaire" [routerLink]="['/pharmacies', p.id]">Voir la fiche publique</a>
   </div>
-  <p class="aide">Les modifications ci-dessous sont réservées au titulaire de la pharmacie.</p>
+  @if (p.role !== 'TITULAIRE') {
+    <p class="aide">Vous êtes assistant : seul le titulaire peut modifier cette pharmacie.</p>
+  }
 
-  <section class="carte">
-    <h2>Équipe</h2>
-    <app-etat-liste [etat]="etatMembres()" [vide]="membres().length === 0" (reessayer)="chargerMembres(p.id)" />
-    @if (membres().length > 0) {
-      <div class="tableau">
-        <table>
-          <thead><tr><th>Utilisateur</th><th>Rôle</th><th>État</th><th>Actions</th></tr></thead>
-          <tbody>
-            @for (m of membres(); track m.id) {
-              <tr>
-                <td>N° {{ m.utilisateurId }}</td>
-                <td>{{ m.role | libelle }}</td>
-                <td><app-statut [valeur]="m.statut" /></td>
-                <td class="actions">
-                  @if (m.statut === 'EN_ATTENTE') {
-                    <button type="button" class="bouton bouton-petit" (click)="decider(m, 'ACTIF')">Accepter</button>
-                    <button type="button" class="bouton bouton-petit bouton-danger" (click)="decider(m, 'REFUSE')">Refuser</button>
-                  }
-                  @if (m.role !== 'TITULAIRE' && m.statut !== 'EN_ATTENTE') {
-                    <button type="button" class="bouton bouton-petit bouton-danger" (click)="retirer(m)">Retirer</button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </section>
+  @if (p.role === 'TITULAIRE') {
+    <section class="carte">
+      <h2>Équipe</h2>
+      <app-etat-liste [etat]="etatMembres()" [vide]="membres().length === 0" (reessayer)="chargerMembres(p.id)" />
+      @if (membres().length > 0) {
+        <div class="tableau">
+          <table>
+            <thead><tr><th>Utilisateur</th><th>Rôle</th><th>État</th><th>Actions</th></tr></thead>
+            <tbody>
+              @for (m of membres(); track m.id) {
+                <tr>
+                  <td>N° {{ m.utilisateurId }}</td>
+                  <td>{{ m.role | libelle }}</td>
+                  <td><app-statut [valeur]="m.statut" /></td>
+                  <td class="actions">
+                    @if (m.statut === 'EN_ATTENTE') {
+                      <button type="button" class="bouton bouton-petit" (click)="decider(m, 'ACTIF')">Accepter</button>
+                      <button type="button" class="bouton bouton-petit bouton-danger" (click)="decider(m, 'REFUSE')">Refuser</button>
+                    }
+                    @if (m.role !== 'TITULAIRE' && m.statut !== 'EN_ATTENTE') {
+                      <button type="button" class="bouton bouton-petit bouton-danger" (click)="retirer(m)">Retirer</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
 
   <section class="carte">
     <h2>Horaires de la semaine</h2>
@@ -49,23 +60,25 @@
       @if (horaires().length > 0) {
         <app-liste-horaires [horaires]="horaires()" />
       }
-      <h3>Modifier les horaires</h3>
-      <p class="aide">L'enregistrement remplace tous les horaires, avec une seule plage par jour.</p>
-      <form (ngSubmit)="enregistrerHoraires(p.id)">
-        @for (h of lignes(); track h.jour) {
-          <fieldset class="jour">
-            <legend class="masque">{{ h.jour | libelle }}</legend>
-            <label class="case"><input type="checkbox" [name]="'ouvert' + h.jour" [(ngModel)]="h.ouvert"> {{ h.jour | libelle }}</label>
-            @if (h.ouvert) {
-              <label>Ouverture <input type="time" required [name]="'ouverture' + h.jour" [(ngModel)]="h.heureOuverture"></label>
-              <label>Fermeture <input type="time" required [name]="'fermeture' + h.jour" [(ngModel)]="h.heureFermeture"></label>
-            } @else {
-              <span class="discret">Fermé</span>
-            }
-          </fieldset>
-        }
-        <button class="bouton" [disabled]="envoi()">Remplacer les horaires</button>
-      </form>
+      @if (p.role === 'TITULAIRE') {
+        <h3>Modifier les horaires</h3>
+        <p class="aide">L'enregistrement remplace tous les horaires, avec une seule plage par jour.</p>
+        <form (ngSubmit)="enregistrerHoraires(p.id)">
+          @for (h of lignes(); track h.jour) {
+            <fieldset class="jour">
+              <legend class="masque">{{ h.jour | libelle }}</legend>
+              <label class="case"><input type="checkbox" [name]="'ouvert' + h.jour" [(ngModel)]="h.ouvert"> {{ h.jour | libelle }}</label>
+              @if (h.ouvert) {
+                <label>Ouverture <input type="time" required [name]="'ouverture' + h.jour" [(ngModel)]="h.heureOuverture"></label>
+                <label>Fermeture <input type="time" required [name]="'fermeture' + h.jour" [(ngModel)]="h.heureFermeture"></label>
+              } @else {
+                <span class="discret">Fermé</span>
+              }
+            </fieldset>
+          }
+          <button class="bouton" [disabled]="envoi()">Remplacer les horaires</button>
+        </form>
+      }
     }
   </section>
 
@@ -75,11 +88,13 @@
     @if (etatGardes() === 'pret' && gardes().length > 0) {
       <app-liste-gardes [gardes]="gardes()" />
     }
-    <h3>Ajouter une garde</h3>
-    <form #g="ngForm" class="ligne-formulaire" (ngSubmit)="ajouterGarde(p.id)">
-      <label>Début <input type="datetime-local" name="debut" required [(ngModel)]="garde().debut"></label>
-      <label>Fin <input type="datetime-local" name="fin" required [min]="garde().debut" [(ngModel)]="garde().fin"></label>
-      <button class="bouton" [disabled]="g.invalid || envoi()">Ajouter la garde</button>
-    </form>
+    @if (p.role === 'TITULAIRE') {
+      <h3>Ajouter une garde</h3>
+      <form #g="ngForm" class="ligne-formulaire" (ngSubmit)="ajouterGarde(p.id)">
+        <label>Début <input type="datetime-local" name="debut" required [(ngModel)]="garde().debut"></label>
+        <label>Fin <input type="datetime-local" name="fin" required [min]="garde().debut" [(ngModel)]="garde().fin"></label>
+        <button class="bouton" [disabled]="g.invalid || envoi()">Ajouter la garde</button>
+      </form>
+    }
   </section>
 }

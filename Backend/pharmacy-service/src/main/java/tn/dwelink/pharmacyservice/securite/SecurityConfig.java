@@ -37,8 +37,8 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // Consultations liées à un utilisateur ou à un rôle : token obligatoire
-                        .requestMatchers(HttpMethod.GET, "/api/pharmacies/en-attente", "/api/pharmacies/statistiques",
-                                "/api/pharmacies/*/membres").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/pharmacies/mes-pharmacies", "/api/pharmacies/admin",
+                                "/api/pharmacies/en-attente", "/api/pharmacies/statistiques", "/api/pharmacies/*/membres").authenticated()
                         // Autres consultations des pharmacies : publiques
                         .requestMatchers(HttpMethod.GET, "/api/pharmacies/**").permitAll()
                         // Supervision et documentation

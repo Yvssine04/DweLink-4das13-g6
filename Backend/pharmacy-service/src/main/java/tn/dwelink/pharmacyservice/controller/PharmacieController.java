@@ -25,12 +25,14 @@ import tn.dwelink.pharmacyservice.dto.GardeResponse;
 import tn.dwelink.pharmacyservice.dto.HoraireRequest;
 import tn.dwelink.pharmacyservice.dto.HoraireResponse;
 import tn.dwelink.pharmacyservice.dto.MembreResponse;
+import tn.dwelink.pharmacyservice.dto.PharmacieMembreResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieProcheResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieRequest;
 import tn.dwelink.pharmacyservice.dto.PharmacieResponse;
 import tn.dwelink.pharmacyservice.dto.StatistiquesPharmaciesResponse;
 import tn.dwelink.pharmacyservice.dto.StatutRequest;
 import tn.dwelink.pharmacyservice.dto.VerificationMembreResponse;
+import tn.dwelink.pharmacyservice.enums.StatutPharmacie;
 import tn.dwelink.pharmacyservice.securite.UtilisateurCourant;
 import tn.dwelink.pharmacyservice.service.GardeService;
 import tn.dwelink.pharmacyservice.service.HoraireService;
@@ -91,6 +93,24 @@ public class PharmacieController {
     @PreAuthorize("hasRole('ADMIN')")
     public List<PharmacieResponse> enAttente() {
         return pharmacieService.enAttente();
+    }
+
+    @Operation(summary = "Lister mes pharmacies (titulaire ou membre actif), tous statuts confondus")
+    @ApiResponse(responseCode = "200", description = "Mes pharmacies, avec mon role dans chacune")
+    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId, ou en-tete X-Utilisateur-Id different du token")
+    @GetMapping("/mes-pharmacies")
+    public List<PharmacieMembreResponse> mesPharmacies() {
+        return pharmacieService.mesPharmacies(utilisateurCourant.id());
+    }
+
+    @Operation(summary = "Lister toutes les pharmacies, filtrables par statut (administrateur uniquement)")
+    @ApiResponse(responseCode = "200", description = "Liste des pharmacies, sans parametre : tous les statuts")
+    @ApiResponse(responseCode = "400", description = "Statut inconnu")
+    @ApiResponse(responseCode = "403", description = "Role ADMIN requis")
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<PharmacieResponse> listerPourAdmin(@RequestParam(required = false) StatutPharmacie statut) {
+        return pharmacieService.listerPourAdmin(statut);
     }
 
     @Operation(summary = "Statistiques des pharmacies (administrateur uniquement)")

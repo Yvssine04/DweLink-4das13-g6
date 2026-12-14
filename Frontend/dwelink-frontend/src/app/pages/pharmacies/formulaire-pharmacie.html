@@ -1,5 +1,5 @@
 <div class="page-etroite">
-  <a routerLink="/pharmacien/pharmacie" class="retour">Ma pharmacie</a>
+  <a routerLink="/pharmacien/pharmacie" class="retour">Mes pharmacies</a>
   <h1>{{ id() ? 'Modifier la pharmacie' : 'Créer une pharmacie' }}</h1>
   <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
 

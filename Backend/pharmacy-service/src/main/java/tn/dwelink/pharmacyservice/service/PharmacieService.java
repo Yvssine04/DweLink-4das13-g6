@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.dwelink.pharmacyservice.client.UtilisateurClient;
 import tn.dwelink.pharmacyservice.client.UtilisateurResponse;
+import tn.dwelink.pharmacyservice.dto.PharmacieMembreResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieProcheResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieRequest;
 import tn.dwelink.pharmacyservice.dto.PharmacieResponse;
@@ -122,6 +123,23 @@ public class PharmacieService {
         return pharmacieRepository.findByStatut(StatutPharmacie.EN_ATTENTE).stream()
                 .map(PharmacieResponse::from)
                 .toList();
+    }
+
+    /** Pharmacies dont l'utilisateur est titulaire ou membre actif, quel que soit leur statut. */
+    @Transactional(readOnly = true)
+    public List<PharmacieMembreResponse> mesPharmacies(Long utilisateurId) {
+        return membreRepository.findByUtilisateurIdAndStatutOrderByPharmacieId(utilisateurId, StatutMembre.ACTIF).stream()
+                .map(PharmacieMembreResponse::from)
+                .toList();
+    }
+
+    /** Vue administrateur : toutes les pharmacies, ou seulement celles d'un statut. */
+    @Transactional(readOnly = true)
+    public List<PharmacieResponse> listerPourAdmin(StatutPharmacie statut) {
+        List<Pharmacie> pharmacies = statut == null
+                ? pharmacieRepository.findAllByOrderById()
+                : pharmacieRepository.findByStatutOrderById(statut);
+        return pharmacies.stream().map(PharmacieResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

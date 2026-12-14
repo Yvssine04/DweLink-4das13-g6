@@ -1,61 +1,41 @@
-<h1>Valider les pharmacies</h1>
+<h1>Gérer les pharmacies</h1>
 
-<section class="carte">
-  <h2>Pharmacies en attente</h2>
-  <app-etat-liste [etat]="etatEnAttente()" [vide]="enAttente().length === 0" messageVide="Aucune pharmacie en attente." (reessayer)="chargerEnAttente()" />
-  @if (enAttente().length > 0) {
-    <div class="tableau">
-      <table>
-        <thead><tr><th>N°</th><th>Nom</th><th>Autorisation</th><th>Adresse</th><th>Ville</th><th>Téléphone</th><th>Actions</th></tr></thead>
-        <tbody>
-          @for (p of enAttente(); track p.id) {
-            <tr>
-              <td>{{ p.id }}</td><td>{{ p.nom }}</td><td>{{ p.numeroAutorisation }}</td>
-              <td>{{ p.adresse || '-' }}</td><td>{{ p.ville }}</td><td>{{ p.telephone || '-' }}</td>
-              <td class="actions">
-                <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Valider</button>
-                <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="refuser(p)">Refuser</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    <p class="aide">Une pharmacie refusée passe au statut « Suspendue ».</p>
+<div class="onglets" role="group" aria-label="Statut des pharmacies">
+  @for (o of onglets; track o.statut) {
+    <button type="button" [attr.aria-pressed]="o.statut === statut()" (click)="ouvrir(o.statut)">{{ o.titre }}</button>
   }
-</section>
+</div>
 
-<section class="carte">
-  <h2>Pharmacies validées</h2>
-  <app-etat-liste [etat]="etatValidees()" [vide]="validees().length === 0" messageVide="Aucune pharmacie validée." (reessayer)="chargerValidees()" />
-  @if (validees().length > 0) {
-    <div class="tableau">
-      <table>
-        <thead><tr><th>N°</th><th>Nom</th><th>Ville</th><th>Action</th></tr></thead>
-        <tbody>
-          @for (p of validees(); track p.id) {
-            <tr>
-              <td>{{ p.id }}</td><td>{{ p.nom }}</td><td>{{ p.ville }}</td>
-              <td><button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="suspendre(p)">Suspendre</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-</section>
-
-@if (suspendues().length > 0) {
-  <section class="carte">
-    <h2>Refusées ou suspendues à l'instant</h2>
-    <ul class="liste">
-      @for (p of suspendues(); track p.id) {
-        <li>
-          <span>{{ p.nom }}, {{ p.ville }} (n° {{ p.id }})</span>
-          <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Valider</button>
-        </li>
-      }
-    </ul>
-    <p class="aide">Cette liste disparaît quand vous quittez la page.</p>
-  </section>
+<app-etat-liste [etat]="etat()" [vide]="pharmacies().length === 0" messageVide="Aucune pharmacie dans cet onglet." (reessayer)="charger()" />
+@if (pharmacies().length > 0) {
+  <div class="carte tableau">
+    <table>
+      <thead><tr><th>N°</th><th>Nom</th><th>Autorisation</th><th>Adresse</th><th>Ville</th><th>Téléphone</th><th>Actions</th></tr></thead>
+      <tbody>
+        @for (p of pharmacies(); track p.id) {
+          <tr>
+            <td>{{ p.id }}</td><td><a [routerLink]="['/pharmacies', p.id]">{{ p.nom }}</a></td><td>{{ p.numeroAutorisation }}</td>
+            <td>{{ p.adresse || '-' }}</td><td>{{ p.ville }}</td><td>{{ p.telephone || '-' }}</td>
+            <td class="actions">
+              @switch (p.statut) {
+                @case ('EN_ATTENTE') {
+                  <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Valider</button>
+                  <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="refuser(p)">Refuser</button>
+                }
+                @case ('VALIDEE') {
+                  <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="suspendre(p)">Suspendre</button>
+                }
+                @case ('SUSPENDUE') {
+                  <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Revalider</button>
+                }
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+@if (statut() === 'EN_ATTENTE') {
+  <p class="aide">Une pharmacie refusée passe dans l'onglet « Suspendues », d'où elle peut être revalidée.</p>
 }

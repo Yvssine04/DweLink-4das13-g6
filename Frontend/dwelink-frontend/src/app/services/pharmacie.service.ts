@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  Garde, GardeRequete, Horaire, HoraireRequete, Membre, Pharmacie, PharmacieProche,
+  Garde, GardeRequete, Horaire, HoraireRequete, Membre, Pharmacie, PharmacieMembre, PharmacieProche,
   PharmacieRequete, StatistiquesPharmacies, StatutMembre, StatutPharmacie, VerificationMembre,
 } from '../modeles/pharmacie.modele';
 import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
@@ -21,6 +21,16 @@ export class PharmacieService {
 
   rechercherProches(lat: number, lng: number, rayonKm: number): Observable<PharmacieProche[]> {
     return this.http.get<PharmacieProche[]>(`${this.url}/proches`, { params: parametres({ lat, lng, rayonKm }) });
+  }
+
+  /** Pharmacies dont l'utilisateur connecté est titulaire ou membre actif, tous statuts confondus. */
+  listerMesPharmacies(): Observable<PharmacieMembre[]> {
+    return this.http.get<PharmacieMembre[]>(`${this.url}/mes-pharmacies`);
+  }
+
+  /** Réservé au rôle ADMIN. Sans statut : toutes les pharmacies. */
+  listerPourAdmin(statut: StatutPharmacie | '' = ''): Observable<Pharmacie[]> {
+    return this.http.get<Pharmacie[]>(`${this.url}/admin`, { params: parametres({ statut }) });
   }
 
   /** Réservé au rôle ADMIN. */

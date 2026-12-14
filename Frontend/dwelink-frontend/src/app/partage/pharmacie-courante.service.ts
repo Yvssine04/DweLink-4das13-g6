@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { AuthentificationService } from '../securite/authentification.service';
 
 /**
- * Pharmacie sur laquelle travaille le pharmacien. Aucun endpoint ne renvoie « mes pharmacies » :
- * l'identifiant choisi est mémorisé dans le navigateur, séparément pour chaque utilisateur.
+ * Dernière pharmacie ouverte dans l'espace pharmacien. Elle est mémorisée dans le navigateur,
+ * séparément pour chaque utilisateur, et rouverte par défaut à la visite suivante.
  */
 @Injectable({ providedIn: 'root' })
 export class PharmacieCouranteService {

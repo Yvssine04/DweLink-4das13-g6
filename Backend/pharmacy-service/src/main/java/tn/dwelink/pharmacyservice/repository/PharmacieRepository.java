@@ -12,6 +12,10 @@ public interface PharmacieRepository extends JpaRepository<Pharmacie, Long> {
 
     List<Pharmacie> findByStatut(StatutPharmacie statut);
 
+    List<Pharmacie> findByStatutOrderById(StatutPharmacie statut);
+
+    List<Pharmacie> findAllByOrderById();
+
     List<Pharmacie> findByVilleIgnoreCaseAndStatut(String ville, StatutPharmacie statut);
 
     long countByStatut(StatutPharmacie statut);

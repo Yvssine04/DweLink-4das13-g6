@@ -77,8 +77,15 @@ a { color: var(--bleu); }
 .grille-accueil { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .carte { background: var(--blanc); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 1.25rem; margin-bottom: 1rem; overflow-wrap: anywhere; }
 .carte > :last-child { margin-bottom: 0; }
-.choix-pharmacie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; }
-.choix-pharmacie .aide { flex-basis: 100%; }
+.choix-pharmacie { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.choix-pharmacie button { margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.choix-pharmacie button:hover { border-color: var(--bleu); }
+.choix-pharmacie button[aria-pressed='true'] { border-color: var(--bleu); background: var(--bleu-pale); }
+.choix-pharmacie .discret { display: block; margin-top: 0.25rem; }
+.onglets { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.onglets button { padding: 0.6rem 1rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--texte); font: inherit; cursor: pointer; }
+.onglets button:hover { background: var(--bleu-pale); }
+.onglets button[aria-pressed='true'] { border-bottom-color: var(--bleu); color: var(--bleu); font-weight: 600; }
 .discret, .aide, small { color: var(--texte-discret); }
 .aide, small { font-size: 0.9rem; }
 .alerte { padding: 0.75rem 1rem; background: var(--orange-pale); color: var(--orange); border-radius: var(--rayon); }

@@ -37,7 +37,7 @@ export const routes: Routes = [
   { path: 'notifications/preferences', title: 'Préférences | DweLink', canActivate: connecte, loadComponent: () => import('./pages/notifications/preferences').then((m) => m.Preferences) },
 
   // Espace pharmacien
-  { path: 'pharmacien/pharmacie', title: 'Ma pharmacie | DweLink', canActivate: pharmacien, loadComponent: () => import('./pages/pharmacies/ma-pharmacie').then((m) => m.MaPharmacie) },
+  { path: 'pharmacien/pharmacie', title: 'Mes pharmacies | DweLink', canActivate: pharmacien, loadComponent: () => import('./pages/pharmacies/ma-pharmacie').then((m) => m.MaPharmacie) },
   { path: 'pharmacien/pharmacies/nouvelle', title: 'Créer une pharmacie | DweLink', canActivate: pharmacien, loadComponent: () => import('./pages/pharmacies/formulaire-pharmacie').then((m) => m.FormulairePharmacie) },
   { path: 'pharmacien/pharmacies/:id/modifier', title: 'Modifier la pharmacie | DweLink', canActivate: pharmacien, loadComponent: () => import('./pages/pharmacies/formulaire-pharmacie').then((m) => m.FormulairePharmacie) },
   { path: 'pharmacien/stock', title: 'Stock | DweLink', canActivate: pharmacien, loadComponent: () => import('./pages/stock/liste-stock').then((m) => m.ListeStock) },
@@ -53,7 +53,7 @@ export const routes: Routes = [
 
   // Administration
   { path: 'admin/tableau-de-bord', title: 'Tableau de bord | DweLink', canActivate: admin, loadComponent: () => import('./pages/admin/tableau-de-bord').then((m) => m.TableauDeBord) },
-  { path: 'admin/pharmacies', title: 'Valider les pharmacies | DweLink', canActivate: admin, loadComponent: () => import('./pages/admin/validation-pharmacies').then((m) => m.ValidationPharmacies) },
+  { path: 'admin/pharmacies', title: 'Gérer les pharmacies | DweLink', canActivate: admin, loadComponent: () => import('./pages/admin/validation-pharmacies').then((m) => m.ValidationPharmacies) },
   { path: 'admin/medicaments/nouveau', title: 'Ajouter un médicament | DweLink', canActivate: admin, loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },
   { path: 'admin/medicaments/:id/modifier', title: 'Modifier le médicament | DweLink', canActivate: admin, loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },
   { path: 'admin/notifications', title: 'Envoyer une notification | DweLink', canActivate: admin, loadComponent: () => import('./pages/admin/creation-notification').then((m) => m.CreationNotification) },

@@ -33,7 +33,7 @@ export class GestionDons {
     this.referentiel.chargerMedicaments();
   }
 
-  protected choisir(pharmacie: Pharmacie | null): void {
+  protected choisir(pharmacie: Pharmacie): void {
     this.pharmacie.set(pharmacie);
     this.charger(0);
   }
@@ -45,6 +45,7 @@ export class GestionDons {
     this.page.set(null);
     this.donService.rechercher(pharmacie.id, this.statut, numeroPage).subscribe({
       next: (page) => {
+        if (this.pharmacie()?.id !== pharmacie.id) return;
         this.page.set(page);
         this.etat.set('pret');
       },

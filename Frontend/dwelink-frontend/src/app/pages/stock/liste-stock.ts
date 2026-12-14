@@ -43,9 +43,9 @@ export class ListeStock {
     this.referentiel.chargerMedicaments();
   }
 
-  protected choisir(pharmacie: Pharmacie | null): void {
+  protected choisir(pharmacie: Pharmacie): void {
     this.pharmacie.set(pharmacie);
-    if (pharmacie) this.charger(pharmacie.id);
+    this.charger(pharmacie.id);
   }
 
   protected charger(pharmacieId: number): void {
@@ -53,6 +53,7 @@ export class ListeStock {
     this.articles.set([]);
     this.stockService.lister(pharmacieId).subscribe({
       next: (articles) => {
+        if (this.pharmacie()?.id !== pharmacieId) return;
         this.articles.set(articles);
         this.etat.set('pret');
       },

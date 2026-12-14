@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Garde, GardeRequete, Horaire, HoraireRequete, JOURS_SEMAINE, Membre, Pharmacie } from '../../modeles/pharmacie.modele';
+import { Garde, GardeRequete, Horaire, HoraireRequete, JOURS_SEMAINE, Membre, PharmacieMembre } from '../../modeles/pharmacie.modele';
 import { ChoixPharmacie } from '../../partage/choix-pharmacie';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { ListeGardes, ListeHoraires } from '../../partage/horaires-gardes';
@@ -36,7 +36,7 @@ export class MaPharmacie {
   private readonly pharmacieService = inject(PharmacieService);
   private readonly messages = inject(MessageService);
 
-  protected readonly pharmacie = signal<Pharmacie | null>(null);
+  protected readonly pharmacie = signal<PharmacieMembre | null>(null);
   protected readonly etatMembres = signal<Etat>('chargement');
   protected readonly membres = signal<Membre[]>([]);
   protected readonly envoi = signal(false);
@@ -49,10 +49,11 @@ export class MaPharmacie {
   protected readonly gardes = signal<Garde[]>([]);
   protected readonly garde = signal<GardeRequete>({ debut: '', fin: '' });
 
-  protected choisir(pharmacie: Pharmacie | null): void {
+  protected choisir(pharmacie: PharmacieMembre): void {
     this.pharmacie.set(pharmacie);
-    if (!pharmacie) return;
-    this.chargerMembres(pharmacie.id);
+    this.garde.set({ debut: '', fin: '' });
+    // La liste de l'équipe est réservée au titulaire
+    if (pharmacie.role === 'TITULAIRE') this.chargerMembres(pharmacie.id);
     this.chargerHoraires(pharmacie.id);
     this.chargerGardes(pharmacie.id);
   }
@@ -92,6 +93,7 @@ export class MaPharmacie {
     this.membres.set([]);
     this.pharmacieService.listerMembres(id).subscribe({
       next: (membres) => {
+        if (this.pharmacie()?.id !== id) return;
         this.membres.set(membres);
         this.etatMembres.set('pret');
       },
@@ -105,7 +107,7 @@ export class MaPharmacie {
     this.pharmacieService.remplacerHoraires(id, horaires).subscribe({
       next: (enregistres) => {
         this.envoi.set(false);
-        this.afficherHoraires(enregistres);
+        if (this.pharmacie()?.id === id) this.afficherHoraires(enregistres);
         this.messages.succes('Horaires enregistrés.');
       },
       error: () => this.envoi.set(false),
