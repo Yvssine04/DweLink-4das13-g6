@@ -1,0 +1,105 @@
+# DweLink : Eureka, Gateway, user, pharmacy, notification + PostgreSQL, MongoDB, RabbitMQ.
+# Avant "docker compose up --build", générer le jar de chaque service (mvnw.cmd clean package -DskipTests).
+# Dans le compose, "localhost" est remplacé par le NOM du service (postgres, mongo, rabbitmq, eureka-server).
+
+services:
+
+  # Base PostgreSQL partagée : init.sql crée utilisateur_db et pharmacie_db au premier démarrage
+  postgres:
+    image: postgres:16
+    container_name: dwelink-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # Base MongoDB de notification-service
+  mongo:
+    image: mongo:8
+    container_name: dwelink-mongo
+    ports:
+      - "27018:27017"
+
+  # Broker RabbitMQ (console d'administration : http://localhost:15673, guest/guest)
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: dwelink-rabbitmq
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+
+  # Serveur de découverte Eureka
+  eureka-server:
+    build: ./eureka-server
+    container_name: dwelink-eureka-server
+    restart: on-failure
+    ports:
+      - "8761:8761"
+
+  # Utilisateurs (application.yml lit DB_URL, DB_USERNAME, DB_PASSWORD et EUREKA_URI)
+  user-service:
+    build: ./user-service
+    container_name: dwelink-user-service
+    restart: on-failure
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+      - eureka-server
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/utilisateur_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      EUREKA_URI: http://eureka-server:8761/eureka
+
+  # Pharmacies : appelle user-service (Feign) et publie sur RabbitMQ (pharmacieQueue)
+  pharmacy-service:
+    build: ./pharmacy-service
+    container_name: dwelink-pharmacy-service
+    restart: on-failure
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+      - rabbitmq
+      - eureka-server
+      - user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pharmacie_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_RABBITMQ_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+
+  # Notifications : MongoDB + consommateur RabbitMQ (pharmacieQueue)
+  notification-service:
+    build: ./notification-service
+    container_name: dwelink-notification-service
+    restart: on-failure
+    ports:
+      - "8087:8087"
+    depends_on:
+      - mongo
+      - rabbitmq
+      - eureka-server
+    environment:
+      SPRING_MONGODB_URI: mongodb://mongo:27017/notification_db
+      SPRING_RABBITMQ_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+
+  # Point d'entrée unique (routes lb:// résolues via Eureka)
+  gateway:
+    build: ./Gateway
+    container_name: dwelink-gateway
+    restart: on-failure
+    ports:
+      - "8088:8088"
+    depends_on:
+      - eureka-server
+      - user-service
+      - pharmacy-service
+      - notification-service
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka

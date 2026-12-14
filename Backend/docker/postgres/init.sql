@@ -1,0 +1,3 @@
+-- Exécuté une seule fois, au premier démarrage du conteneur PostgreSQL (volume vide)
+CREATE DATABASE utilisateur_db;
+CREATE DATABASE pharmacie_db;
