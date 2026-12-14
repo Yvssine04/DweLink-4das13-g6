@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -55,6 +56,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public PharmacieResponse creer(@Valid @RequestBody PharmacieRequest req,
                                    @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {
         return pharmacieService.creer(req, utilisateurId);
@@ -106,6 +108,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "404", description = "Pharmacie ou utilisateur introuvable")
     @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     @PatchMapping("/{id}/statut")
+    @PreAuthorize("hasRole('ADMIN')")
     public PharmacieResponse changerStatut(@PathVariable Long id,
                                            @Valid @RequestBody StatutRequest req,
                                            @RequestHeader("X-Utilisateur-Id") Long utilisateurId) {

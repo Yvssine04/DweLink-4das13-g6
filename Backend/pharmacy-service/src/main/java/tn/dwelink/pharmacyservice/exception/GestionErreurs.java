@@ -6,6 +6,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -31,6 +32,12 @@ public class GestionErreurs {
     @ExceptionHandler(AccesInterditException.class)
     public ResponseEntity<Map<String, Object>> accesInterdit(AccesInterditException e) {
         return reponse(HttpStatus.FORBIDDEN, e.getMessage(), null);
+    }
+
+    /** Refus d'un @PreAuthorize (rôle Keycloak manquant) : 403 avec le même format JSON que les autres erreurs. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> roleInsuffisant(AccessDeniedException e) {
+        return reponse(HttpStatus.FORBIDDEN, "Accès refusé : rôle insuffisant pour cette opération", null);
     }
 
     @ExceptionHandler(RequeteInvalideException.class)
