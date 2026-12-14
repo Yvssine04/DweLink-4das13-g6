@@ -48,3 +48,8 @@ spring.cloud.openfeign.client.config.default.logger-level=basic
 # Les logs Feign ne s'affichent qu'au niveau DEBUG du package des clients
 logging.level.tn.dwelink.pharmacyservice.client=DEBUG
 
+# Communication AMQP avec RabbitMQ
+spring.rabbitmq.host=localhost
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=guest
+spring.rabbitmq.password=guest

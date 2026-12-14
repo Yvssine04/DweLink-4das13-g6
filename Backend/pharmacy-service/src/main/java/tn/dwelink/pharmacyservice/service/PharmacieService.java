@@ -26,6 +26,7 @@ import tn.dwelink.pharmacyservice.exception.ConflitException;
 import tn.dwelink.pharmacyservice.exception.ReponseDistanteInvalideException;
 import tn.dwelink.pharmacyservice.exception.RessourceIntrouvableException;
 import tn.dwelink.pharmacyservice.exception.ServiceIndisponibleException;
+import tn.dwelink.pharmacyservice.producteur.PharmacieProducteur;
 import tn.dwelink.pharmacyservice.repository.GardeRepository;
 import tn.dwelink.pharmacyservice.repository.MembrePharmacieRepository;
 import tn.dwelink.pharmacyservice.repository.PharmacieRepository;
@@ -45,6 +46,7 @@ public class PharmacieService {
     private final MembrePharmacieRepository membreRepository;
     private final GardeRepository gardeRepository;
     private final UtilisateurClient utilisateurClient;
+    private final PharmacieProducteur pharmacieProducteur;
 
     public PharmacieResponse creer(PharmacieRequest req, Long utilisateurId) {
         verifierPharmacienValide(utilisateurId);
@@ -63,7 +65,9 @@ public class PharmacieService {
                 .build();
         pharmacie.getMembres().add(titulaire);
 
-        return PharmacieResponse.from(pharmacieRepository.save(pharmacie));
+        Pharmacie enregistree = pharmacieRepository.save(pharmacie);
+        pharmacieProducteur.envoyerNotification("Nouvelle pharmacie créée : " + enregistree.getNom());
+        return PharmacieResponse.from(enregistree);
     }
 
     @Transactional(readOnly = true)
