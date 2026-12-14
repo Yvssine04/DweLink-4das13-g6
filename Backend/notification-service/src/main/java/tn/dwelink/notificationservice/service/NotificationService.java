@@ -1,23 +1,34 @@
 package tn.dwelink.notificationservice.service;
 
+import feign.FeignException;
+import feign.codec.DecodeException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tn.dwelink.notificationservice.client.ContactUtilisateurResponse;
+import tn.dwelink.notificationservice.client.UtilisateurClient;
 import tn.dwelink.notificationservice.dto.NotificationRequest;
 import tn.dwelink.notificationservice.dto.NotificationResponse;
 import tn.dwelink.notificationservice.exception.AccesInterditException;
+import tn.dwelink.notificationservice.exception.ReponseDistanteInvalideException;
 import tn.dwelink.notificationservice.exception.RessourceIntrouvableException;
+import tn.dwelink.notificationservice.exception.ServiceIndisponibleException;
 import tn.dwelink.notificationservice.modele.Notification;
 import tn.dwelink.notificationservice.repository.NotificationRepository;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UtilisateurClient utilisateurClient;
 
     // TEMPORAIRE : remplacé par la consommation RabbitMQ.
     public NotificationResponse creer(NotificationRequest req) {
+        ContactUtilisateurResponse destinataire = trouverDestinataire(req.destinataireId());
+        log.info("Email du destinataire : {}", destinataire.email());
         Notification notification = Notification.builder()
                 .destinataireId(req.destinataireId())
                 .type(req.type().trim())
@@ -55,5 +66,49 @@ public class NotificationService {
         List<Notification> nonLues = notificationRepository.findByDestinataireIdAndLueFalse(utilisateurId);
         nonLues.forEach(Notification::marquerCommeLue);
         notificationRepository.saveAll(nonLues);
+    }
+
+    /**
+     * Appelle user-service (GET /api/utilisateurs/{id}/contact).
+     * Destinataire inconnu → 404 ; réponse illisible ou vide → 502 ;
+     * injoignable, trop lent, erreur 5xx ou circuit ouvert → 503.
+     */
+    private ContactUtilisateurResponse trouverDestinataire(Long destinataireId) {
+        ContactUtilisateurResponse destinataire;
+        try {
+            destinataire = utilisateurClient.trouverContact(destinataireId);
+        } catch (RuntimeException e) {
+            if (causeDeType(e, FeignException.NotFound.class)) {
+                throw new RessourceIntrouvableException("Destinataire introuvable");
+            }
+            if (causeDeType(e, DecodeException.class)) {
+                log.error("Réponse illisible de user-service pour le destinataire {} : {}", destinataireId, causeRacine(e));
+                throw new ReponseDistanteInvalideException("Réponse invalide du service Utilisateurs", e);
+            }
+            // Injoignable, trop lent, erreur 5xx ou circuit ouvert.
+            log.warn("Appel à user-service impossible pour le destinataire {} : {}", destinataireId, causeRacine(e));
+            throw new ServiceIndisponibleException("Service Utilisateurs indisponible, réessayez plus tard", e);
+        }
+        if (destinataire == null) {
+            throw new ReponseDistanteInvalideException("Réponse invalide du service Utilisateurs", null);
+        }
+        return destinataire;
+    }
+
+    private static boolean causeDeType(Throwable e, Class<? extends Throwable> type) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (type.isInstance(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String causeRacine(Throwable e) {
+        Throwable t = e;
+        while (t.getCause() != null && t.getCause() != t) {
+            t = t.getCause();
+        }
+        return t.getClass().getSimpleName() + (t.getMessage() != null ? " (" + t.getMessage() + ")" : "");
     }
 }

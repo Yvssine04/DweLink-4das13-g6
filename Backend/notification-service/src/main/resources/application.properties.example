@@ -32,6 +32,17 @@ eureka.client.register-with-eureka=true
 eureka.client.fetch-registry=true
 eureka.instance.prefer-ip-address=true
 
+# user-service (OpenFeign) : résolu par son nom Eureka "user-service"
+spring.cloud.openfeign.client.config.utilisateurService.connect-timeout=2000
+spring.cloud.openfeign.client.config.utilisateurService.read-timeout=3000
+# Circuit breaker Resilience4j "utilisateurService" sur le client Feign (réglages dans ResilienceConfig)
+spring.cloud.openfeign.circuitbreaker.enabled=true
+
+# Logs Feign : BASIC = méthode, URL, code HTTP et durée de chaque appel
+spring.cloud.openfeign.client.config.default.logger-level=basic
+# Les logs Feign ne s'affichent qu'au niveau DEBUG du package des clients
+logging.level.tn.dwelink.notificationservice.client=DEBUG
+
 # Communication AMQP avec RabbitMQ
 spring.rabbitmq.host=localhost
 spring.rabbitmq.port=5672

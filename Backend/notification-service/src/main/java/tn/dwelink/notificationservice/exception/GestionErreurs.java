@@ -28,6 +28,16 @@ public class GestionErreurs {
         return reponse(HttpStatus.FORBIDDEN, e.getMessage(), null);
     }
 
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> serviceIndisponible(ServiceIndisponibleException e) {
+        return reponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), null);
+    }
+
+    @ExceptionHandler(ReponseDistanteInvalideException.class)
+    public ResponseEntity<Map<String, Object>> reponseDistanteInvalide(ReponseDistanteInvalideException e) {
+        return reponse(HttpStatus.BAD_GATEWAY, e.getMessage(), null);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException e) {
         Map<String, String> champs = new LinkedHashMap<>();
