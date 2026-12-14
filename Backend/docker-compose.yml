@@ -1,7 +1,11 @@
 # DweLink : Eureka, Gateway, user, pharmacy, notification, frontend + PostgreSQL, MongoDB, RabbitMQ, Keycloak.
 # Avant "docker compose up --build", générer le jar de chaque service (mvnw.cmd clean package -DskipTests).
-# Les bases sont gardées dans les volumes postgres-data et mongo-data ("docker compose down -v" les efface).
+# Les bases sont gardées dans les volumes dwelink_postgres-data et dwelink_mongo-data ("docker compose down -v" les efface).
+# TZ: Africa/Tunis dans chaque conteneur : dates et heures enregistrées et affichées à l'heure de Tunisie.
 # Dans le compose, "localhost" est remplacé par le NOM du service (postgres, mongo, rabbitmq, eureka-server).
+
+# Nom du projet : images dwelink-*, volumes dwelink_postgres-data et dwelink_mongo-data
+name: dwelink
 
 services:
 
@@ -10,6 +14,7 @@ services:
     image: postgres:16
     container_name: dwelink-postgres
     environment:
+      TZ: Africa/Tunis
       POSTGRES_PASSWORD: postgres
     ports:
       - "5433:5432"
@@ -22,6 +27,7 @@ services:
     image: mongo:8
     container_name: dwelink-mongo
     environment:
+      TZ: Africa/Tunis
       # Base utilisée par défaut par 07-notification.js
       MONGO_INITDB_DATABASE: notification_db
     ports:
@@ -40,6 +46,8 @@ services:
   rabbitmq:
     image: rabbitmq:4-management
     container_name: dwelink-rabbitmq
+    environment:
+      TZ: Africa/Tunis
     ports:
       - "5673:5672"
       - "15673:15672"
@@ -50,6 +58,7 @@ services:
     container_name: dwelink-keycloak
     command: start-dev --http-port=8180 --import-realm
     environment:
+      TZ: Africa/Tunis
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HOSTNAME_STRICT: "false"
@@ -63,6 +72,8 @@ services:
     build: ./eureka-server
     container_name: dwelink-eureka-server
     restart: on-failure
+    environment:
+      TZ: Africa/Tunis
     ports:
       - "8761:8761"
 
@@ -77,6 +88,7 @@ services:
       - postgres
       - eureka-server
     environment:
+      TZ: Africa/Tunis
       DB_URL: jdbc:postgresql://postgres:5432/utilisateur_db
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
@@ -96,6 +108,7 @@ services:
       - user-service
       - keycloak
     environment:
+      TZ: Africa/Tunis
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pharmacie_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
@@ -116,6 +129,7 @@ services:
       - user-service
       - pharmacy-service
     environment:
+      TZ: Africa/Tunis
       PGHOST: postgres
       PGUSER: postgres
       PGPASSWORD: postgres
@@ -165,6 +179,7 @@ services:
       - user-service
       - keycloak
     environment:
+      TZ: Africa/Tunis
       SPRING_MONGODB_URI: mongodb://mongo:27017/notification_db
       # Administrateurs prévenus à la création d'une pharmacie (exemple avec deux admins : "1,9")
       NOTIFICATION_ADMINS_IDS: "1"
@@ -188,6 +203,7 @@ services:
       - notification-service
       - keycloak
     environment:
+      TZ: Africa/Tunis
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       # La Gateway ne définit pas defaultZone dans ses properties : la variable ci-dessus y devient "defaultzone"
       # (minuscules), clé ignorée par Eureka. Le JSON garde la majuscule exacte.
@@ -202,6 +218,8 @@ services:
     build: ../Frontend/dwelink-frontend
     container_name: dwelink-frontend
     restart: on-failure
+    environment:
+      TZ: Africa/Tunis
     ports:
       - "4200:80"
     depends_on:
