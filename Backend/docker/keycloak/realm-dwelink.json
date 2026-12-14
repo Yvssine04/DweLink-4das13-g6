@@ -26,6 +26,18 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience-notification-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "notification-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     },
@@ -40,6 +52,18 @@
       "standardFlowEnabled": false,
       "serviceAccountsEnabled": true,
       "directAccessGrantsEnabled": true
+    },
+    {
+      "clientId": "notification-service",
+      "name": "Microservice Notification",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "notification-service-secret-dev",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true
     }
   ],
   "roles": {
@@ -47,6 +71,9 @@
       "pharmacy-service": [
         { "name": "ADMIN", "description": "Administrateur DweLink : valide ou suspend les pharmacies" },
         { "name": "PHARMACIEN", "description": "Pharmacien : crée et gère sa pharmacie" }
+      ],
+      "notification-service": [
+        { "name": "ADMIN", "description": "Administrateur DweLink : crée manuellement des notifications" }
       ]
     }
   },
@@ -59,7 +86,7 @@
       "firstName": "Admin",
       "lastName": "DweLink",
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
-      "clientRoles": { "pharmacy-service": ["ADMIN"] }
+      "clientRoles": { "pharmacy-service": ["ADMIN"], "notification-service": ["ADMIN"] }
     },
     {
       "username": "sami.pharmacien",

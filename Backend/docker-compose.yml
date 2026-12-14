@@ -91,7 +91,7 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
 
-  # Notifications : MongoDB + consommateur RabbitMQ (pharmacieQueue)
+  # Notifications : MongoDB + consommateur RabbitMQ (pharmacieQueue), appelle user-service (Feign)
   notification-service:
     build: ./notification-service
     container_name: dwelink-notification-service
@@ -102,10 +102,15 @@ services:
       - mongo
       - rabbitmq
       - eureka-server
+      - user-service
+      - keycloak
     environment:
       SPRING_MONGODB_URI: mongodb://mongo:27017/notification_db
       SPRING_RABBITMQ_HOST: rabbitmq
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      # Issuer = localhost (le token est obtenu depuis le PC) ; clés publiques lues via le nom "keycloak"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
 
   # Point d'entrée unique (routes lb:// résolues via Eureka), sécurisé par Keycloak
   gateway:
