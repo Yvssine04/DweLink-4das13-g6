@@ -1,12 +1,15 @@
+import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { KEYCLOAK_EVENT_SIGNAL } from 'keycloak-angular';
-import Keycloak from 'keycloak-js';
+import { Router } from '@angular/router';
+import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export type Role = 'ADMIN' | 'PHARMACIEN';
 
 /** Claims du token Keycloak utilisés par l'interface. */
 interface ClaimsDweLink {
+  /** Date d'expiration du token, en secondes. */
+  exp: number;
   utilisateurId?: number;
   preferred_username?: string;
   given_name?: string;
@@ -15,17 +18,62 @@ interface ClaimsDweLink {
   resource_access?: Record<string, { roles: string[] } | undefined>;
 }
 
+/** Réponse de Keycloak ; les mêmes noms servent de clés dans sessionStorage. */
+interface Tokens {
+  access_token: string;
+  refresh_token: string;
+}
+
 /** Client Keycloak qui porte les rôles ADMIN et PHARMACIEN. */
 const CLIENT_ROLES = 'pharmacy-service';
+const URL_KEYCLOAK = `${environment.keycloak.url}/realms/${environment.keycloak.realm}/protocol/openid-connect`;
+const DELAI_REPONSE_MS = 8000;
+const MARGE_EXPIRATION_MS = 30_000;
 
+/** Lit le contenu du token. La signature est vérifiée par la Gateway et les microservices, pas ici. */
+function lireClaims(token: string): ClaimsDweLink | null {
+  try {
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const octets = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(octets));
+  } catch {
+    return null;
+  }
+}
+
+function lireTokens(): Tokens | null {
+  const access_token = sessionStorage.getItem('access_token');
+  const refresh_token = sessionStorage.getItem('refresh_token');
+  return access_token && refresh_token ? { access_token, refresh_token } : null;
+}
+
+function messageConnexion(erreur: unknown): string {
+  if (!(erreur instanceof HttpErrorResponse) || erreur.status === 0 || erreur.status >= 500) {
+    return "Keycloak est indisponible. Vérifiez qu'il est démarré (port 8180), puis réessayez.";
+  }
+  switch (erreur.error?.error_description) {
+    case 'Invalid user credentials':
+      return 'Identifiant ou mot de passe incorrect.';
+    case 'Account disabled':
+      return 'Ce compte est désactivé. Contactez un administrateur.';
+    default:
+      return 'Keycloak a refusé la connexion. Contactez un administrateur.';
+  }
+}
+
+/** Session Keycloak : connexion par identifiant et mot de passe, renouvellement du token, déconnexion. */
 @Injectable({ providedIn: 'root' })
 export class AuthentificationService {
-  private readonly keycloak = inject(Keycloak);
-  private readonly evenements = inject(KEYCLOAK_EVENT_SIGNAL);
+  /** Sans intercepteurs : ces appels vont à Keycloak et gèrent leurs propres erreurs. */
+  private readonly http = new HttpClient(inject(HttpBackend));
+  private readonly router = inject(Router);
+
+  private readonly tokens = signal<Tokens | null>(lireTokens());
+  private renouvellement: Promise<void> | null = null;
 
   private readonly claims = computed<ClaimsDweLink | null>(() => {
-    this.evenements(); // recalcul à chaque événement Keycloak (connexion, renouvellement, déconnexion)
-    return this.keycloak.authenticated ? (this.keycloak.tokenParsed as ClaimsDweLink) : null;
+    const tokens = this.tokens();
+    return tokens ? lireClaims(tokens.access_token) : null;
   });
 
   readonly estConnecte = computed(() => this.claims() !== null);
@@ -46,38 +94,92 @@ export class AuthentificationService {
     return 'Patient / donateur';
   });
 
-  /** Dernier échec de connexion à Keycloak, affiché sur la page de connexion. */
-  readonly erreurConnexion = signal('');
-
   aUnDesRoles(roles: Role[]): boolean {
     return roles.some((role) => this.roles().includes(role));
   }
 
-  async seConnecter(chemin = '/'): Promise<void> {
-    this.erreurConnexion.set('');
+  /** Ouvre la session. En cas d'échec, l'erreur levée contient un message à afficher. */
+  async connecter(identifiant: string, motDePasse: string): Promise<void> {
     try {
-      // Sans cette vérification, le navigateur quitterait DweLink pour une page d'erreur réseau
-      await fetch(`${environment.keycloak.url}/realms/${environment.keycloak.realm}`, { mode: 'no-cors' });
-      await this.keycloak.login({ redirectUri: window.location.origin + chemin });
-    } catch {
-      this.erreurConnexion.set(
-        "Keycloak est injoignable. Vérifiez qu'il est démarré (port 8180), puis rechargez la page.",
+      this.enregistrer(
+        await this.appeler<Tokens>('token', { grant_type: 'password', username: identifiant, password: motDePasse }),
       );
+    } catch (erreur) {
+      throw new Error(messageConnexion(erreur));
     }
   }
 
-  seDeconnecter(): Promise<void> {
-    return this.keycloak.logout({ redirectUri: window.location.origin + '/' });
+  /** Session refusée par le backend : ouvre la page de connexion, puis revient sur la page demandée. */
+  async seConnecter(chemin = '/'): Promise<void> {
+    this.enregistrer(null);
+    if (!chemin.startsWith('/connexion')) {
+      await this.router.navigate(['/connexion'], { queryParams: { retour: chemin } });
+    }
+  }
+
+  async seDeconnecter(): Promise<void> {
+    const tokens = this.tokens();
+    if (tokens) {
+      try {
+        await this.appeler('logout', { refresh_token: tokens.refresh_token });
+      } catch {
+        // Keycloak injoignable : la session est tout de même fermée dans le navigateur
+      }
+    }
+    this.enregistrer(null);
+    // Rechargement complet : efface les données de l'utilisateur gardées en mémoire
+    window.location.assign('/');
   }
 
   /** Renvoie un token valide, renouvelé s'il expire dans moins de 30 secondes. */
   async obtenirToken(): Promise<string | undefined> {
-    if (!this.keycloak.authenticated) return undefined;
-    try {
-      await this.keycloak.updateToken(30);
-    } catch {
-      // Session Keycloak terminée : la requête recevra un 401, traité par l'intercepteur d'erreurs.
+    const claims = this.claims();
+    if (claims && claims.exp * 1000 - Date.now() < MARGE_EXPIRATION_MS) {
+      // Plusieurs requêtes simultanées partagent le même renouvellement
+      this.renouvellement ??= this.renouveler().finally(() => (this.renouvellement = null));
+      await this.renouvellement;
     }
-    return this.keycloak.token;
+    return this.tokens()?.access_token;
+  }
+
+  private async renouveler(): Promise<void> {
+    const anciens = this.tokens();
+    if (!anciens) return;
+    let nouveaux: Tokens | null;
+    try {
+      nouveaux = await this.appeler<Tokens>('token', {
+        grant_type: 'refresh_token',
+        refresh_token: anciens.refresh_token,
+      });
+    } catch (erreur) {
+      const sessionTerminee = erreur instanceof HttpErrorResponse && erreur.status >= 400 && erreur.status < 500;
+      // Keycloak injoignable : on garde la session, le renouvellement sera retenté à la prochaine requête
+      if (!sessionTerminee) return;
+      nouveaux = null;
+    }
+    // L'utilisateur a pu se déconnecter ou se reconnecter pendant l'appel
+    if (this.tokens() === anciens) this.enregistrer(nouveaux);
+  }
+
+  private enregistrer(tokens: Tokens | null): void {
+    if (tokens) {
+      sessionStorage.setItem('access_token', tokens.access_token);
+      sessionStorage.setItem('refresh_token', tokens.refresh_token);
+    } else {
+      sessionStorage.removeItem('access_token');
+      sessionStorage.removeItem('refresh_token');
+    }
+    this.tokens.set(tokens);
+  }
+
+  private appeler<T>(action: 'token' | 'logout', champs: Record<string, string>): Promise<T> {
+    const corps = new URLSearchParams({ client_id: environment.keycloak.clientId, ...champs });
+    return firstValueFrom(
+      this.http
+        .post<T>(`${URL_KEYCLOAK}/${action}`, corps.toString(), {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        })
+        .pipe(timeout(DELAI_REPONSE_MS)),
+    );
   }
 }

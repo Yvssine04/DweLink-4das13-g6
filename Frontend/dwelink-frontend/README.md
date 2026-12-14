@@ -22,6 +22,9 @@ Les adresses de la Gateway (5000) et de Keycloak (8180) sont dans `src/environme
 ## Connexion Keycloak
 
 - Realm `dwelink`, client `gateway`.
+- La page `/connexion` est un formulaire DweLink. `securite/authentification.service.ts` envoie l'identifiant et le mot de passe à Keycloak (`grant_type=password`) et reçoit les tokens.
+- Les tokens sont gardés dans `sessionStorage` : la session reste ouverte après un rechargement, mais chaque onglet a la sienne.
+- Le token est renouvelé (`grant_type=refresh_token`) avant une requête s'il expire dans moins de 30 secondes.
 - Utilisateurs de test, mot de passe `Test1234!` :
 
 | Identifiant | Rôle | Accès |
@@ -36,7 +39,7 @@ Les adresses de la Gateway (5000) et de Keycloak (8180) sont dans `src/environme
 - `X-Utilisateur-Id`, lu dans le claim `utilisateurId` du token ;
 - `X-User-Id` pour `/api/reservations`, car `reservation-service` attend ce nom.
 
-Si la connexion échoue avec « Invalid parameter: redirect_uri », ou si le profil n'affiche aucun numéro d'utilisateur, Keycloak utilise un ancien realm. Il faut recréer son conteneur : voir [Backend/README.md](../../Backend/README.md#keycloak).
+Si le profil n'affiche aucun numéro d'utilisateur, Keycloak utilise un ancien realm. Il faut recréer son conteneur : voir [Backend/README.md](../../Backend/README.md#keycloak).
 
 ## Organisation du code
 
@@ -49,7 +52,7 @@ src/app/
 └── pages/        une page par fonctionnalité, classées par domaine
 ```
 
-Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteur.ts` : il affiche le message du backend et renvoie vers Keycloak quand la session a expiré (401).
+Les erreurs HTTP sont traitées à un seul endroit, `securite/erreur.intercepteur.ts` : il affiche le message du backend et renvoie vers la page de connexion quand la session a expiré (401).
 
 ## Limites connues
 

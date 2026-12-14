@@ -13,7 +13,7 @@
       "fullScopeAllowed": true,
       "rootUrl": "http://localhost:5000",
       "redirectUris": ["http://localhost:5000/*", "http://localhost:4200/*"],
-      "webOrigins": ["+", "http://localhost:4200"],
+      "webOrigins": ["http://localhost:4200"],
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:4200/*"
       },

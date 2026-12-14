@@ -46,7 +46,7 @@ Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale
 ## Architecture
 
 ```
- Navigateur ── Frontend Angular (4200) ── connexion ──> Keycloak (8180)
+ Navigateur ── Frontend Angular (4200) ── formulaire de connexion ──> Keycloak (8180)
                         │
                         │ token Keycloak
                         ▼
@@ -62,7 +62,7 @@ Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale
 - **Eureka** : chaque microservice s'y enregistre sous son nom.
 - **OpenFeign** (appels synchrones) : `pharmacy-service` et `notification-service` appellent `user-service` ; `inventory-service` appelle `pharmacy-service`.
 - **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie la création d'une pharmacie dans `pharmacieQueue`, `notification-service` la reçoit.
-- **Keycloak** : realm `dwelink`. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN).
+- **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN).
 - **Docker** : `Backend/docker-compose.yml` lance une partie du backend (voir ci-dessous).
 
 ## Technologies
@@ -104,7 +104,7 @@ L'application s'ouvre sur http://localhost:4200. Détails : [Frontend/dwelink-fr
 
 ### 3. Utilisateurs de test
 
-Ils sont créés dans Keycloak au premier démarrage, avec le mot de passe `Test1234!`.
+Ils se connectent avec le formulaire de la page `/connexion`, mot de passe `Test1234!`.
 
 | Identifiant | Rôle | Numéro d'utilisateur DweLink |
 |---|---|---|

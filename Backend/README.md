@@ -98,13 +98,15 @@ Puis, depuis `Backend/` :
 
 | Client | Rôles | Usage |
 |---|---|---|
-| `gateway` | – | Connexion du frontend et de Postman (client public) |
+| `gateway` | – | Connexion du formulaire Angular et de Postman (client public) |
 | `pharmacy-service` | `ADMIN`, `PHARMACIEN` | Rôles vérifiés par `pharmacy-service` |
 | `notification-service` | `ADMIN` | Rôle vérifié par `notification-service` |
 
 Le token contient aussi `utilisateurId`, le numéro de l'utilisateur dans `user-service`. Le frontend l'envoie dans l'en-tête `X-Utilisateur-Id` (`X-User-Id` pour `reservation-service`).
 
-### Obtenir un token (Postman)
+### Obtenir un token
+
+Le formulaire de connexion du frontend et Postman utilisent la même requête.
 
 `POST http://localhost:8180/realms/dwelink/protocol/openid-connect/token`, en `x-www-form-urlencoded` :
 

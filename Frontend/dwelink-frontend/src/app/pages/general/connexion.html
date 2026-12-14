@@ -6,12 +6,21 @@
       <p>Vous êtes connecté en tant que <strong>{{ authentification.nomComplet() }}</strong>.</p>
       <a routerLink="/" class="bouton">Aller à l'accueil</a>
     } @else {
-      <p>La connexion se fait sur la page sécurisée Keycloak de DweLink. Vous reviendrez ici ensuite.</p>
-      <button type="button" class="bouton" (click)="seConnecter()">Se connecter</button>
-      @if (authentification.erreurConnexion(); as erreur) {
-        <p class="alerte" role="alert">{{ erreur }}</p>
-      }
-      <p class="aide">Pas encore de compte ? <a routerLink="/inscription">Inscrivez-vous</a>.</p>
+      <form #c="ngForm" (ngSubmit)="seConnecter()">
+        <label>Identifiant
+          <input name="identifiant" required autocomplete="username" autocapitalize="none" [(ngModel)]="identifiants.identifiant">
+        </label>
+        <label>Mot de passe
+          <input type="password" name="motDePasse" required autocomplete="current-password" [(ngModel)]="identifiants.motDePasse">
+        </label>
+        @if (erreur()) {
+          <p class="alerte" role="alert">{{ erreur() }}</p>
+        }
+        <button class="bouton" [disabled]="c.invalid || connexionEnCours()">
+          {{ connexionEnCours() ? 'Connexion…' : 'Se connecter' }}
+        </button>
+        <p class="aide">Pas encore de compte ? <a routerLink="/inscription">Inscrivez-vous</a>.</p>
+      </form>
     }
   </section>
 

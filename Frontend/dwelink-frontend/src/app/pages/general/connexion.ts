@@ -1,6 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthReponse } from '../../modeles/utilisateur.modele';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { Statut } from '../../partage/statut';
@@ -14,20 +14,36 @@ import { UtilisateurService } from '../../services/utilisateur.service';
 })
 export class Connexion {
   private readonly utilisateurService = inject(UtilisateurService);
+  private readonly router = inject(Router);
   protected readonly authentification = inject(AuthentificationService);
 
   /** Page demandée avant la connexion (paramètre d'URL « retour »). */
   readonly retour = input<string>();
 
+  protected readonly identifiants = { identifiant: '', motDePasse: '' };
+  protected readonly connexionEnCours = signal(false);
+  protected readonly erreur = signal('');
+
   protected readonly requete = { email: '', motDePasse: '' };
   protected readonly compte = signal<AuthReponse | null>(null);
   protected readonly envoi = signal(false);
 
-  protected seConnecter(): void {
+  protected async seConnecter(): Promise<void> {
+    this.erreur.set('');
+    this.connexionEnCours.set(true);
+    try {
+      await this.authentification.connecter(this.identifiants.identifiant.trim(), this.identifiants.motDePasse);
+    } catch (erreur) {
+      this.erreur.set((erreur as Error).message);
+      return;
+    } finally {
+      this.identifiants.motDePasse = '';
+      this.connexionEnCours.set(false);
+    }
     const retour = this.retour();
     // Uniquement un chemin interne : « //site » ou une URL complète mènerait hors de DweLink
     const chemin = retour && /^\/(?!\/)/.test(retour) ? retour : '/';
-    void this.authentification.seConnecter(chemin);
+    await this.router.navigateByUrl(chemin);
   }
 
   protected verifierCompte(): void {

@@ -67,7 +67,7 @@ function reconnexionPossible(): boolean {
   return true;
 }
 
-/** Affiche toutes les erreurs HTTP ; une session expirée (401) renvoie vers Keycloak. */
+/** Affiche toutes les erreurs HTTP ; une session expirée (401) renvoie vers la page de connexion. */
 export const erreurIntercepteur: HttpInterceptorFn = (requete, suivant) => {
   const messages = inject(MessageService);
   const authentification = inject(AuthentificationService);
