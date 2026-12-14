@@ -43,6 +43,9 @@ La liste des endpoints, avec la page qui les utilise, est dans le [README du fro
 | RabbitMQ 4 | 5673, console 15673 | 5672, 15672 |
 | Keycloak 26.3.1 | 8180 | 8180 |
 | Eureka, Gateway, user, pharmacy, notification | voir « Modules » | identique |
+| `donnees-test` | – | – |
+
+`donnees-test` charge les données de test, puis s'arrête : son état `Exited (0)` est normal.
 
 ### Étapes
 
@@ -63,7 +66,42 @@ La liste des endpoints, avec la page qui les utilise, est dans le [README du fro
 
 4. Vérifier sur http://localhost:8761 que les services sont enregistrés.
 
-Après une modification du code, il faut régénérer le jar du service avant `docker compose up -d --build`.
+### Ordre de démarrage
+
+| Ordre | Composant | Conteneurs |
+|---|---|---|
+| 1 | Eureka | `eureka-server` |
+| 2 | Bases de données | `postgres`, `mongo` (avec `rabbitmq` et `keycloak`) |
+| 3 | Microservices | `user-service`, `pharmacy-service`, `notification-service`, puis `donnees-test` |
+| 4 | Gateway (port 5000) | `gateway` |
+| 5 | Angular (port 4200) | `npm start` |
+
+Docker lance les étapes 1 et 2 ensemble, et n'attend pas qu'un service soit prêt avant de lancer le suivant. Un service qui démarre trop tôt s'arrête et redémarre seul. Sans Docker, il faut suivre cet ordre à la main.
+
+### Données de test
+
+| Fichier de `docker/donnees/` | Base | Chargé par |
+|---|---|---|
+| `01-user.sql` | PostgreSQL `utilisateur_db` | `donnees-test` |
+| `02-pharmacy.sql` | PostgreSQL `pharmacie_db` | `donnees-test` |
+| `07-notification.js` | MongoDB `notification_db` | `mongo`, à la création de sa base |
+
+`donnees-test` attend que `user-service` et `pharmacy-service` aient créé leurs tables. Il ne charge une base que si elle est vide, sinon il affiche « Données déjà présentes, rien à faire ». Pour voir le résultat :
+
+```powershell
+docker compose logs donnees-test
+```
+
+**Les données sont gardées** dans les volumes `postgres-data` et `mongo-data`, même après `docker compose down`. Pour **tout remettre à zéro** :
+
+```powershell
+docker compose down -v   # supprime les volumes, donc toutes les données
+docker compose up -d
+```
+
+Ne pas exécuter les fichiers SQL à la main sur une base utilisée : ils commencent par un `TRUNCATE` qui la vide.
+
+Après une modification du code Java, il faut régénérer le jar du service avant `docker compose up -d --build`.
 
 ## Lancer les autres services
 
@@ -119,25 +157,15 @@ Le formulaire de connexion du frontend et Postman utilisent la même requête.
 
 ### Utilisateurs de test
 
-`admin.dwelink` (n° 1), `sami.pharmacien` (n° 2) et `amira.patient` (n° 3) existent dans Keycloak, mais pas dans `utilisateur_db`. `pharmacy-service` vérifie pourtant auprès de `user-service` que l'utilisateur est un pharmacien ou un administrateur actif.
+Mot de passe `Test1234!`. L'attribut `utilisateurId` de Keycloak correspond aux ids de `01-user.sql`.
 
-Sur une base vide, créer les trois comptes **dans cet ordre** pour obtenir les numéros 1, 2 et 3 :
+| Identifiant Keycloak | `utilisateurId` | Email | Rôle |
+|---|---|---|---|
+| `admin.dwelink` | 1 | admin@dwelink.tn | ADMIN |
+| `sami.pharmacien` | 2 | sami.trabelsi@dwelink.tn | PHARMACIEN, titulaire des pharmacies 1 et 5 |
+| `amira.patient` | 6 | amira.haddad@gmail.com | aucun (patient ou donateur) |
 
-```powershell
-$url = 'http://localhost:5000/api/auth/register'
-$comptes = @(
-  @{ email = 'admin.dwelink@dwelink.test';   prenom = 'Admin'; nom = 'DweLink';    role = 'ADMINISTRATEUR' },
-  @{ email = 'sami.pharmacien@dwelink.test'; prenom = 'Sami';  nom = 'Pharmacien'; role = 'PHARMACIEN' },
-  @{ email = 'amira.patient@dwelink.test';   prenom = 'Amira'; nom = 'Patient';    role = 'PATIENT' }
-)
-foreach ($compte in $comptes) {
-  $compte.motDePasse = 'Test1234!'
-  Invoke-RestMethod $url -Method Post -ContentType 'application/json' -Body ($compte | ConvertTo-Json) | Select-Object id, email, statut
-}
-
-# Un compte pharmacien est créé « en attente » : on l'active
-docker exec dwelink-postgres psql -U postgres -d utilisateur_db -c "UPDATE profil_utilisateur SET statut = 'ACTIF' WHERE id = 2;"
-```
+Les autres utilisateurs de `01-user.sql` n'ont pas de compte Keycloak : ils ne peuvent pas se connecter au site.
 
 ## Sécurité : état actuel
 

@@ -1,5 +1,6 @@
 # DweLink : Eureka, Gateway, user, pharmacy, notification + PostgreSQL, MongoDB, RabbitMQ, Keycloak.
 # Avant "docker compose up --build", générer le jar de chaque service (mvnw.cmd clean package -DskipTests).
+# Les bases sont gardées dans les volumes postgres-data et mongo-data ("docker compose down -v" les efface).
 # Dans le compose, "localhost" est remplacé par le NOM du service (postgres, mongo, rabbitmq, eureka-server).
 
 services:
@@ -13,14 +14,27 @@ services:
     ports:
       - "5433:5432"
     volumes:
+      - postgres-data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
 
-  # Base MongoDB de notification-service
+  # Base MongoDB de notification-service : 07-notification.js est exécuté une seule fois, quand le volume est vide
   mongo:
     image: mongo:8
     container_name: dwelink-mongo
+    environment:
+      # Base utilisée par défaut par 07-notification.js
+      MONGO_INITDB_DATABASE: notification_db
     ports:
       - "27018:27017"
+    volumes:
+      - mongo-data:/data/db
+      - type: bind
+        source: ./docker/donnees/07-notification.js
+        target: /docker-entrypoint-initdb.d/07-notification.js
+        read_only: true
+        bind:
+          # Fichier absent : erreur claire au démarrage (sinon Docker crée un dossier à sa place)
+          create_host_path: false
 
   # Broker RabbitMQ (console d'administration : http://localhost:15673, guest/guest)
   rabbitmq:
@@ -91,6 +105,52 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
 
+  # Données de test PostgreSQL : attend que user-service et pharmacy-service aient créé leurs tables,
+  # charge chaque base seulement si elle est vide, puis s'arrête.
+  donnees-test:
+    image: postgres:16
+    container_name: dwelink-donnees-test
+    restart: "no"
+    depends_on:
+      - postgres
+      - user-service
+      - pharmacy-service
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGCLIENTENCODING: UTF8
+    volumes:
+      - ./docker/donnees:/donnees:ro
+    command:
+      - bash
+      - -ec
+      - |
+        # attendre <base> <table>...
+        attendre() {
+          base=$$1; shift
+          for table in "$$@"; do
+            until [ "$$(psql -d $$base -tAc "SELECT to_regclass('$$table') IS NOT NULL" 2>/dev/null)" = t ]; do
+              echo "En attente de la table $$table ($$base)..."
+              sleep 3
+            done
+          done
+        }
+        # charger <base> <table> <fichier> : tout le fichier est chargé, ou rien en cas d'erreur
+        charger() {
+          nombre=$$(psql -d $$1 -tAc "SELECT count(*) FROM $$2")
+          if [ "$$nombre" = 0 ]; then
+            echo "$$1 : chargement de $$3"
+            psql -d $$1 -v ON_ERROR_STOP=1 --single-transaction -f /donnees/$$3
+          else
+            echo "$$1 : Données déjà présentes, rien à faire"
+          fi
+        }
+        attendre utilisateur_db profil_utilisateur
+        attendre pharmacie_db pharmacie membre_pharmacie horaire garde
+        charger utilisateur_db profil_utilisateur 01-user.sql
+        charger pharmacie_db pharmacie 02-pharmacy.sql
+
   # Notifications : MongoDB + consommateur RabbitMQ (pharmacieQueue), appelle user-service (Feign)
   notification-service:
     build: ./notification-service
@@ -133,3 +193,8 @@ services:
       # Issuer = localhost (le token est obtenu depuis le PC) ; clés publiques lues via le nom "keycloak"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
+
+# Données gardées entre deux démarrages
+volumes:
+  postgres-data:
+  mongo-data:

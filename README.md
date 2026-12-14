@@ -71,11 +71,11 @@ Angular 22 · Java 17 · Spring Boot · Spring Cloud (Gateway, Eureka, OpenFeign
 
 ## Lancement
 
-### 1. Backend
+### 1. Avec Docker
 
 Prérequis : Docker Desktop et un JDK 17 ou plus récent.
 
-Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MongoDB, `user-service`, `pharmacy-service` et `notification-service`. Il faut d'abord générer leurs jars (PowerShell, depuis la racine du dépôt) :
+Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MongoDB, `user-service`, `pharmacy-service`, `notification-service`. Il faut d'abord générer les jars des services Java (PowerShell, depuis la racine du dépôt) :
 
 ```powershell
 # Une seule fois : fichiers de configuration locaux, non versionnés
@@ -88,6 +88,25 @@ foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-servi
 }
 
 docker compose -f Backend/docker-compose.yml up -d --build
+```
+
+Les composants démarrent dans cet ordre :
+
+| Ordre | Composant | Conteneurs |
+|---|---|---|
+| 1 | Eureka | `eureka-server` |
+| 2 | Bases de données | `postgres`, `mongo` (avec `rabbitmq` et `keycloak`) |
+| 3 | Microservices | `user-service`, `pharmacy-service`, `notification-service`, puis `donnees-test` |
+| 4 | Gateway (port 5000) | `gateway` |
+| 5 | Angular (port 4200) | `npm start` |
+
+Docker lance les étapes 1 et 2 ensemble. Au premier démarrage, il faut attendre une à deux minutes que les services soient enregistrés dans Eureka.
+
+**Données** : au premier démarrage, les données de test sont chargées automatiquement. Elles sont ensuite **gardées** d'un démarrage à l'autre, même après `docker compose down`. Pour tout remettre à zéro :
+
+```powershell
+docker compose -f Backend/docker-compose.yml down -v   # supprime aussi les volumes, donc toutes les données
+docker compose -f Backend/docker-compose.yml up -d
 ```
 
 `catalog-service`, `inventory-service`, `reservation-service` et `donation-service` ne sont pas dans le docker-compose. Ils se lancent à part : voir [Backend/README.md](Backend/README.md).
@@ -110,9 +129,9 @@ Ils se connectent avec le formulaire de la page `/connexion`, mot de passe `Test
 |---|---|---|
 | `admin.dwelink` | ADMIN | 1 |
 | `sami.pharmacien` | PHARMACIEN | 2 |
-| `amira.patient` | aucun (patient ou donateur) | 3 |
+| `amira.patient` | aucun (patient ou donateur) | 6 |
 
-Keycloak ne crée pas les comptes correspondants dans `user-service`. Pour valider une pharmacie ou en créer une, les utilisateurs 1 et 2 doivent aussi exister dans `utilisateur_db` : voir [Backend/README.md](Backend/README.md#utilisateurs-de-test).
+Ces numéros correspondent aux utilisateurs chargés dans `utilisateur_db` : voir [Backend/README.md](Backend/README.md#données-de-test).
 
 ## Structure du dépôt
 
@@ -128,7 +147,7 @@ DweLink-4das13-g6/
 │   ├── reservation-service/
 │   ├── donation-service/
 │   ├── notification-service/
-│   ├── docker/                   script PostgreSQL et realm Keycloak
+│   ├── docker/                   script PostgreSQL, realm Keycloak et données de test
 │   ├── docker-compose.yml
 │   └── README.md
 ├── Frontend/

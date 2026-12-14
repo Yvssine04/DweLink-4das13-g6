@@ -99,7 +99,7 @@
     {
       "username": "admin.dwelink",
       "enabled": true,
-      "email": "admin.dwelink@dwelink.test",
+      "email": "admin@dwelink.tn",
       "emailVerified": true,
       "firstName": "Admin",
       "lastName": "DweLink",
@@ -110,7 +110,7 @@
     {
       "username": "sami.pharmacien",
       "enabled": true,
-      "email": "sami.pharmacien@dwelink.test",
+      "email": "sami.trabelsi@dwelink.tn",
       "emailVerified": true,
       "firstName": "Sami",
       "lastName": "Pharmacien",
@@ -121,11 +121,11 @@
     {
       "username": "amira.patient",
       "enabled": true,
-      "email": "amira.patient@dwelink.test",
+      "email": "amira.haddad@gmail.com",
       "emailVerified": true,
       "firstName": "Amira",
       "lastName": "Patient",
-      "attributes": { "utilisateurId": ["3"] },
+      "attributes": { "utilisateurId": ["6"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }]
     }
   ]

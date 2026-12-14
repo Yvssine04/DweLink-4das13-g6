@@ -39,7 +39,7 @@ Les adresses de la Gateway (5000) et de Keycloak (8180) sont dans `src/environme
 - `X-Utilisateur-Id`, lu dans le claim `utilisateurId` du token ;
 - `X-User-Id` pour `/api/reservations`, car `reservation-service` attend ce nom.
 
-Si le profil n'affiche aucun numéro d'utilisateur, Keycloak utilise un ancien realm. Il faut recréer son conteneur : voir [Backend/README.md](../../Backend/README.md#keycloak).
+Si le profil n'affiche aucun numéro d'utilisateur, ou le numéro 3 pour `amira.patient` (6 attendu), Keycloak utilise un ancien realm. Il faut recréer son conteneur : voir [Backend/README.md](../../Backend/README.md#keycloak).
 
 ## Organisation du code
 
