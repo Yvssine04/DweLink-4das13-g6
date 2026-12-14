@@ -1,122 +1,147 @@
-# DweLink Microservices Architecture
+# Backend DweLink
 
-Plateforme de gestion de santé connectée DweLink - Implémentation du backend Spring Boot en architecture microservices.
+Sept microservices Spring Boot, une Gateway et un serveur Eureka. Présentation générale, équipe et architecture : [README principal](../README.md).
 
-> 📘 **Guide détaillé des endpoints avec exemples JSON complets** : Consultez [API_ENDPOINTS_GUIDE.md](file:///c:/Users/funpa/DweLink-4das13-g6/Backend/API_ENDPOINTS_GUIDE.md) pour les exemples de requêtes et réponses JSON de chaque endpoint.
+## Modules
 
----
+| Module | Port | Nom Eureka | Base de données | Spring Boot | Dans docker-compose |
+|---|---|---|---|---|---|
+| `eureka-server` | 8761 | – | – | 3.2.5 | oui |
+| `Gateway` | 8088 | `Gateway` | – | 4.2.0 | oui |
+| `user-service` | 8081 | `USER-SERVICE` | PostgreSQL `utilisateur_db` | 3.2.5 | oui |
+| `pharmacy-service` | 8082 | `pharmacy-service` | PostgreSQL `pharmacie_db` | 4.1.2 | oui |
+| `catalog-service` | 8083 | `catalog-service` | PostgreSQL `catalogue_db` | 4.1.2 | non |
+| `inventory-service` | 8084 | `inventory-service` | MongoDB `stock_db` | 4.1.3 | non |
+| `reservation-service` | 8085 | `reservation-service` | MySQL `reservation_db` | 3.2.5 | non |
+| `donation-service` | 8086 | `donation-service` | PostgreSQL `don_db` | 3.2.5 | non |
+| `notification-service` | 8087 | `notification-service` | MongoDB `notification_db` | 4.1.2 | oui |
 
-## 1. Vue d'ensemble de l'architecture
+Tous les modules sont en Java 17.
 
-Le système backend DweLink repose sur une architecture orientée microservices moderne basée sur **Spring Boot 3 (v3.2.5)** et **Spring Cloud (2023.0.1)**.
+## Routes de la Gateway
 
+| Chemin | Microservice |
+|---|---|
+| `/api/auth/**`, `/api/utilisateurs/**`, `/api/demandes-pharmacien/**` | `user-service` |
+| `/api/pharmacies/**` | `pharmacy-service` |
+| `/api/medicaments/**`, `/api/principes-actifs/**` | `catalog-service` |
+| `/api/articles-stock/**`, `/api/lots/**`, `/api/stock/**`, `/api/disponibilite/**` | `inventory-service` |
+| `/api/reservations/**` | `reservation-service` |
+| `/api/dons/**`, `/api/controles-dons/**`, `/api/remises-solidaires/**` | `donation-service` |
+| `/api/notifications/**` | `notification-service` |
+
+La liste des endpoints, avec la page qui les utilise, est dans le [README du frontend](../Frontend/dwelink-frontend/README.md#endpoints-et-pages). Swagger regroupe leur documentation : http://localhost:8088/swagger-ui.html.
+
+## Lancer avec Docker
+
+### Conteneurs
+
+| Conteneur | Port sur le PC | Port dans Docker |
+|---|---|---|
+| PostgreSQL 16 | 5433 | 5432 |
+| MongoDB 8 | 27018 | 27017 |
+| RabbitMQ 4 | 5673, console 15673 | 5672, 15672 |
+| Keycloak 26.3.1 | 8180 | 8180 |
+| Eureka, Gateway, user, pharmacy, notification | voir « Modules » | identique |
+
+### Étapes
+
+1. Copier `application.properties.example` en `application.properties` dans `pharmacy-service` et `notification-service` (`src/main/resources/`). Ces fichiers ne sont pas versionnés.
+2. Générer les jars, car les Dockerfile copient `target/*.jar`. Depuis `Backend/`, en PowerShell :
+
+   ```powershell
+   foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'notification-service') {
+     .\pharmacy-service\mvnw.cmd -f "$service/pom.xml" clean package -DskipTests
+   }
+   ```
+
+3. Démarrer :
+
+   ```powershell
+   docker compose up -d --build
+   ```
+
+4. Vérifier sur http://localhost:8761 que les services sont enregistrés.
+
+Après une modification du code, il faut régénérer le jar du service avant `docker compose up -d --build`.
+
+## Lancer les autres services
+
+`catalog-service`, `inventory-service`, `reservation-service` et `donation-service` se lancent sur le PC, avec Eureka démarré.
+
+| Service | À préparer |
+|---|---|
+| `catalog-service` | Base `catalogue_db`, copier `application.properties.example` et y mettre le mot de passe PostgreSQL |
+| `inventory-service` | MongoDB sur 27017, copier `application.properties.example` |
+| `reservation-service` | MySQL sur 3306 (la base est créée automatiquement), variables `DB_USERNAME` et `DB_PASSWORD` |
+| `donation-service` | Base `don_db`, copier `application.properties.example`, variables `DB_URL` et `DB_PASSWORD` |
+
+Pour utiliser les bases du docker-compose, remplacer le port PostgreSQL par 5433 et le port MongoDB par 27018.
+
+Puis, depuis `Backend/` :
+
+```powershell
+.\pharmacy-service\mvnw.cmd -f catalog-service/pom.xml spring-boot:run
 ```
-                    +-------------------+
-                    |   EUREKA SERVER   |
-                    |    (Port 8761)    |
-                    +---------+---------+
-                              ^
-             enregistre et    |
-             découvre         |
-          +--------------------+
-          |
-+--------+---------+
-|   USER-SERVICE   |
-|   (Port 8081)    |
-+--------+---------+
-         |
-  PostgreSQL (5432)
-   utilisateur_db
+
+`eureka-server`, `user-service` et `reservation-service` n'ont pas leur propre `mvnw.cmd`, c'est pourquoi les commandes utilisent celui de `pharmacy-service`.
+
+## Keycloak
+
+- Console : http://localhost:8180 (`admin` / `admin`).
+- Le realm `dwelink` est importé depuis `docker/keycloak/realm-dwelink.json` au premier démarrage du conteneur.
+- **Après une modification de ce fichier**, il faut recréer le conteneur. Les changements faits à la main dans la console sont alors perdus :
+
+  ```powershell
+  docker compose up -d --force-recreate keycloak
+  ```
+
+| Client | Rôles | Usage |
+|---|---|---|
+| `gateway` | – | Connexion du frontend et de Postman (client public) |
+| `pharmacy-service` | `ADMIN`, `PHARMACIEN` | Rôles vérifiés par `pharmacy-service` |
+| `notification-service` | `ADMIN` | Rôle vérifié par `notification-service` |
+
+Le token contient aussi `utilisateurId`, le numéro de l'utilisateur dans `user-service`. Le frontend l'envoie dans l'en-tête `X-Utilisateur-Id` (`X-User-Id` pour `reservation-service`).
+
+### Obtenir un token (Postman)
+
+`POST http://localhost:8180/realms/dwelink/protocol/openid-connect/token`, en `x-www-form-urlencoded` :
+
+| Clé | Valeur |
+|---|---|
+| `grant_type` | `password` |
+| `client_id` | `gateway` |
+| `username` | `sami.pharmacien` |
+| `password` | `Test1234!` |
+
+### Utilisateurs de test
+
+`admin.dwelink` (n° 1), `sami.pharmacien` (n° 2) et `amira.patient` (n° 3) existent dans Keycloak, mais pas dans `utilisateur_db`. `pharmacy-service` vérifie pourtant auprès de `user-service` que l'utilisateur est un pharmacien ou un administrateur actif.
+
+Sur une base vide, créer les trois comptes **dans cet ordre** pour obtenir les numéros 1, 2 et 3 :
+
+```powershell
+$url = 'http://localhost:8088/api/auth/register'
+$comptes = @(
+  @{ email = 'admin.dwelink@dwelink.test';   prenom = 'Admin'; nom = 'DweLink';    role = 'ADMINISTRATEUR' },
+  @{ email = 'sami.pharmacien@dwelink.test'; prenom = 'Sami';  nom = 'Pharmacien'; role = 'PHARMACIEN' },
+  @{ email = 'amira.patient@dwelink.test';   prenom = 'Amira'; nom = 'Patient';    role = 'PATIENT' }
+)
+foreach ($compte in $comptes) {
+  $compte.motDePasse = 'Test1234!'
+  Invoke-RestMethod $url -Method Post -ContentType 'application/json' -Body ($compte | ConvertTo-Json) | Select-Object id, email, statut
+}
+
+# Un compte pharmacien est créé « en attente » : on l'active
+docker exec dwelink-postgres psql -U postgres -d utilisateur_db -c "UPDATE profil_utilisateur SET statut = 'ACTIF' WHERE id = 2;"
 ```
 
-### Synthèse des composants
+## Sécurité : état actuel
 
-| Composant | Rôle | Port | Base de données | Découverte & Communication |
-|---|---|---|---|---|
-| **eureka-server** | Serveur d'enregistrement & découverte | 8761 | Aucune | Eureka Server |
-| **user-service** | Gestion des profils, auth JWT, validation pharmaciens | 8081 | `utilisateur_db` (PostgreSQL) | Client Eureka |
+- La **Gateway** exige un token Keycloak, sauf pour `/api/auth/**` et Swagger. Elle n'accepte les appels d'un navigateur que depuis http://localhost:4200 (CORS).
+- `pharmacy-service` et `notification-service` vérifient aussi le token et les rôles.
+- `user-service` utilise son **propre JWT**, que la Gateway refuse. `/api/utilisateurs/moi`, `/api/utilisateurs/{id}/statut` et `/api/demandes-pharmacien/**` ne sont donc utilisables qu'en direct, sur le port 8081.
+- `catalog-service`, `inventory-service`, `reservation-service` et `donation-service` ne vérifient pas les rôles.
 
----
-
-## 2. Configuration des bases de données PostgreSQL
-
-Chaque microservice dispose de sa propre base de données isolée.
-
-### 2.1 Création des bases de données
-Connectez-vous à votre instance PostgreSQL locale (par défaut sur le port 5432) :
-```sql
-CREATE DATABASE utilisateur_db;
-```
-
-### 2.2 Migrations Flyway
-Les scripts de migration Flyway s'exécutent automatiquement au démarrage de chaque microservice :
-- `user-service` : `src/main/resources/db/migration/V1__init_user_schema.sql` (Tables `profil_utilisateur`, `demande_pharmacien`, `justificatif_demande`).
-
----
-
-## 3. Ordre et commandes de démarrage
-
-Démarrez les services dans l'ordre suivant :
-
-### Étape 1 : PostgreSQL
-Assurez-vous que le service PostgreSQL est en cours d'exécution.
-
-### Étape 2 : Eureka Server
-```bash
-cd Backend/eureka-server
-mvn spring-boot:run
-```
-*Accédez au Dashboard Eureka :* [http://localhost:8761](http://localhost:8761)
-
-### Étape 3 : User Service
-```bash
-cd Backend/user-service
-mvn spring-boot:run
-```
-*Accédez à la documentation Swagger :* [http://localhost:8081/swagger-ui/index.html](http://localhost:8081/swagger-ui/index.html)
-
----
-
-## 4. Documentation des API et Endpoints
-
-### 4.1 user-service (`http://localhost:8081`)
-
-| Méthode | URL | Rôle | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | Public | Inscription patient ou pharmacien (crée compte et JWT) |
-| POST | `/api/auth/login` | Public | Authentification email/mot de passe (retourne JWT) |
-| GET | `/api/utilisateurs/moi` | Authentifié | Profil de l'utilisateur connecté |
-| PATCH | `/api/utilisateurs/moi` | Authentifié | Modification du profil et préférences |
-| POST | `/api/demandes-pharmacien` | Authentifié | Dépôt d'une demande d'inscription pharmacien |
-| POST | `/api/demandes-pharmacien/{id}/justificatifs` | Authentifié | Ajout d'un justificatif (DIPLOME, CARTE_ORDRE, PIECE_IDENTITE) |
-| GET | `/api/demandes-pharmacien` | ADMIN | Consultation des demandes (filtre optionnel `?statut=`) |
-| PATCH | `/api/demandes-pharmacien/{id}/decision` | ADMIN | Décision (APPROUVEE / REFUSEE) et activation du rôle pharmacien |
-| PATCH | `/api/utilisateurs/{id}/statut` | ADMIN | Modification du statut (ACTIF, SUSPENDU, DESACTIVE) |
-| GET | `/api/utilisateurs/{id}` | Interne | Statut, nom et rôle (utilisé par d'autres microservices via Feign) |
-| GET | `/api/utilisateurs/{id}/contact` | Interne | Coordonnées et email |
-
----
-
-## 5. Exemples JSON par Endpoint
-
-Pour consulter l'ensemble des payloads de requêtes et de réponses avec des exemples détaillés (cas nominaux et erreurs), reportez-vous au fichier dédié :
-👉 [API_ENDPOINTS_GUIDE.md](file:///c:/Users/funpa/DweLink-4das13-g6/Backend/API_ENDPOINTS_GUIDE.md)
-
----
-
-## 6. Authentification et Sécurité JWT
-
-- **Algorithme & Signature** : HMAC SHA-256 avec clé sécurisée.
-- **En-tête HTTP** : `Authorization: Bearer <token>`
-- **Utilisation dans Swagger UI** : Cliquez sur le bouton vert **Authorize** en haut à droite et saisissez votre token sous la forme `Bearer <token>`.
-
----
-
-## 7. Exécution des tests
-
-Pour exécuter la suite de tests automatisée (unitaires, mockito, validation d'intégration et Feign) :
-
-```bash
-cd Backend
-mvn test
-```
+Exemples de requêtes pour `user-service` : [API_ENDPOINTS_GUIDE.md](API_ENDPOINTS_GUIDE.md).

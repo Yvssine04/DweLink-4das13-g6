@@ -17,46 +17,126 @@ Projet du module <b>Architecture Web Distribuée (AWD)</b> – classe 4DAS13, gr
 DweLink est une plateforme qui permet :
 
 - aux **patients** de rechercher un médicament, de trouver une pharmacie qui l'a et de le réserver ;
-- aux **pharmaciens** de gérer leur pharmacie, leur stock et leurs réservations ;
-- aux **donateurs** de donner leurs médicaments inutilisés à des pharmacies partenaires ;
-- aux **administrateurs** de valider les pharmaciens et les pharmacies, et de gérer le catalogue.
+- aux **pharmaciens** de gérer leur pharmacie, leur stock, leurs réservations et les dons reçus ;
+- aux **donateurs** de donner leurs médicaments inutilisés à des pharmacies ;
+- aux **administrateurs** de valider les pharmacies, de gérer le catalogue et d'envoyer des notifications.
 
 ## Équipe et microservices
 
-| # | Microservice | Responsable |
+| Microservice | Dossier | Responsable | Port | Base de données |
+|---|---|---|---|---|
+| Gestion des utilisateurs et des inscriptions | `user-service` | Hichem Jemaiel | 8081 | PostgreSQL `utilisateur_db` |
+| Gestion des pharmacies | `pharmacy-service` | Mohamed Yassine Ben Aïssa | 8082 | PostgreSQL `pharmacie_db` |
+| Catalogue des médicaments | `catalog-service` | Wejdene Bouali | 8083 | PostgreSQL `catalogue_db` |
+| Gestion du stock et des alertes | `inventory-service` | Rayen Sassi | 8084 | MongoDB `stock_db` |
+| Gestion des réservations | `reservation-service` | Roua Selmi | 8085 | MySQL `reservation_db` |
+| Dons et solidarité | `donation-service` | Mohamed Yassine Azzouz | 8086 | PostgreSQL `don_db` |
+| Gestion des notifications | `notification-service` | Toute l'équipe | 8087 | MongoDB `notification_db` |
+
+| Composant technique | Port | Rôle |
 |---|---|---|
-| 01 | Gestion des utilisateurs et des inscriptions | Hichem Jemaiel |
-| 02 | Gestion des pharmacies | Mohamed Yassine Ben Aïssa |
-| 03 | Catalogue des médicaments | Wejdene Bouali |
-| 04 | Gestion du stock et des alertes | Rayen Sassi |
-| 05 | Gestion des réservations | Roua Selmi |
-| 06 | Dons et solidarité | Mohamed Yassine Azzouz |
-| 07 | Gestion des notifications (microservice commun) | Toute l'équipe |
+| Gateway | 8088 | Point d'entrée unique de l'API |
+| Eureka | 8761 | Annuaire des microservices |
+| Keycloak | 8180 | Connexion des utilisateurs et rôles |
+| RabbitMQ | 5673 (AMQP), 15673 (console) | Messages entre microservices |
+| Frontend Angular | 4200 | Interface web |
+
+Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale utilise 5672 et 15672.
+
+## Architecture
+
+```
+ Navigateur ── Frontend Angular (4200) ── connexion ──> Keycloak (8180)
+                        │
+                        │ token Keycloak
+                        ▼
+                 Gateway (8088) ──────── Eureka (8761)
+                        │
+   ┌───────┬────────┬───┴─────┬───────────┬──────────┬────────────┐
+   ▼       ▼        ▼         ▼           ▼          ▼            ▼
+ user   pharmacy  catalog  inventory  reservation  donation  notification
+ 8081     8082     8083      8084        8085        8086        8087
+```
+
+- **Gateway** (Spring Cloud Gateway) : redirige `/api/**` vers le bon microservice, trouvé dans Eureka. Elle exige un token Keycloak, sauf pour `/api/auth/**` et la documentation Swagger.
+- **Eureka** : chaque microservice s'y enregistre sous son nom.
+- **OpenFeign** (appels synchrones) : `pharmacy-service` et `notification-service` appellent `user-service` ; `inventory-service` appelle `pharmacy-service`.
+- **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie la création d'une pharmacie dans `pharmacieQueue`, `notification-service` la reçoit.
+- **Keycloak** : realm `dwelink`. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN).
+- **Docker** : `Backend/docker-compose.yml` lance une partie du backend (voir ci-dessous).
 
 ## Technologies
 
-Angular · Spring Boot · Spring Cloud (Gateway, Eureka, Config Server) · Keycloak · RabbitMQ · PostgreSQL · MongoDB · Docker
+Angular 22 · Java 17 · Spring Boot · Spring Cloud (Gateway, Eureka, OpenFeign) · Keycloak 26 · RabbitMQ · PostgreSQL · MongoDB · MySQL · Docker
+
+## Lancement
+
+### 1. Backend
+
+Prérequis : Docker Desktop et un JDK 17 ou plus récent.
+
+Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MongoDB, `user-service`, `pharmacy-service` et `notification-service`. Il faut d'abord générer leurs jars (PowerShell, depuis la racine du dépôt) :
+
+```powershell
+# Une seule fois : fichiers de configuration locaux, non versionnés
+Copy-Item Backend/pharmacy-service/src/main/resources/application.properties.example Backend/pharmacy-service/src/main/resources/application.properties
+Copy-Item Backend/notification-service/src/main/resources/application.properties.example Backend/notification-service/src/main/resources/application.properties
+
+# Génération des jars
+foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'notification-service') {
+  .\Backend\pharmacy-service\mvnw.cmd -f "Backend/$service/pom.xml" clean package -DskipTests
+}
+
+docker compose -f Backend/docker-compose.yml up -d --build
+```
+
+`catalog-service`, `inventory-service`, `reservation-service` et `donation-service` ne sont pas dans le docker-compose. Ils se lancent à part : voir [Backend/README.md](Backend/README.md).
+
+### 2. Frontend
+
+```powershell
+cd Frontend/dwelink-frontend
+npm install
+npm start
+```
+
+L'application s'ouvre sur http://localhost:4200. Détails : [Frontend/dwelink-frontend/README.md](Frontend/dwelink-frontend/README.md).
+
+### 3. Utilisateurs de test
+
+Ils sont créés dans Keycloak au premier démarrage, avec le mot de passe `Test1234!`.
+
+| Identifiant | Rôle | Numéro d'utilisateur DweLink |
+|---|---|---|
+| `admin.dwelink` | ADMIN | 1 |
+| `sami.pharmacien` | PHARMACIEN | 2 |
+| `amira.patient` | aucun (patient ou donateur) | 3 |
+
+Keycloak ne crée pas les comptes correspondants dans `user-service`. Pour valider une pharmacie ou en créer une, les utilisateurs 1 et 2 doivent aussi exister dans `utilisateur_db` : voir [Backend/README.md](Backend/README.md#utilisateurs-de-test).
 
 ## Structure du dépôt
 
 ```
 DweLink-4das13-g6/
-├── Backend/                      un dossier par microservice Spring Boot
+├── Backend/
+│   ├── eureka-server/            annuaire des services
+│   ├── Gateway/                  point d'entrée de l'API
 │   ├── user-service/
 │   ├── pharmacy-service/
 │   ├── catalog-service/
 │   ├── inventory-service/
 │   ├── reservation-service/
 │   ├── donation-service/
-│   └── notification-service/
-├── Frontend/                     application Angular
+│   ├── notification-service/
+│   ├── docker/                   script PostgreSQL et realm Keycloak
+│   ├── docker-compose.yml
+│   └── README.md
+├── Frontend/
+│   └── dwelink-frontend/         application Angular
 ├── Documentation/
-│   ├── Presentation/
-│   │   ├── DweLink_Presentation.pdf
-│   │   └── DweLink_Rapport.pdf
+│   ├── Presentation/             rapport et présentation (PDF)
 │   ├── Diagrams/                 diagrammes de classes (01 à 07)
 │   └── logo.png
-├── .gitignore
 └── README.md
 ```
 
@@ -68,16 +148,8 @@ DweLink-4das13-g6/
 
 ## Organisation
 
-- Une branche par microservice : `feature/<nom>-service` (exemple : `feature/pharmacy-service`).
+- Une branche par fonctionnalité : `feature/<nom>` (exemple : `feature/pharmacy-service`).
 - Fusion dans `main` par pull request, après relecture.
 - Messages de commit clairs, en français (exemple : `feat(pharmacy): ajout de l'entité Pharmacie`).
-- Les fichiers d'IDE (`.idea/`, `.vscode/`), les dossiers `target/` et `node_modules/` ne sont pas envoyés (voir `.gitignore`).
+- Les fichiers d'IDE, les dossiers `target/`, `node_modules/` et `dist/` ne sont pas envoyés (voir `.gitignore`).
 - Suivi des tâches avec GitHub Projects.
-
-## Lancement
-
-À venir : le projet est en phase de conception. Commande prévue :
-
-```bash
-docker compose up
-```
