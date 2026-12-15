@@ -1,0 +1,48 @@
+<h1>Dons proposés</h1>
+<app-choix-pharmacie (choisie)="choisir($event)" />
+
+@if (pharmacie()) {
+  <div class="ligne-formulaire">
+    <label>Statut
+      <select [(ngModel)]="statut" (ngModelChange)="charger(0)">
+        <option value="">Tous</option>
+        @for (s of statuts; track s) { <option [value]="s">{{ s | libelle }}</option> }
+      </select>
+    </label>
+  </div>
+  <app-etat-liste [etat]="etat()" [vide]="page()?.content?.length === 0" messageVide="Aucun don avec ce statut." (reessayer)="charger(0)" />
+
+  @if (page(); as p) {
+    @if (p.content.length > 0) {
+      <div class="carte tableau">
+        <table>
+          <thead><tr><th>Don</th><th>Médicament</th><th class="nombre">Boîtes</th><th>Péremption</th><th>État</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (d of p.content; track d.id) {
+              <tr>
+                <td><a [routerLink]="['/dons', d.id]">N° {{ d.id }}</a></td>
+                <td>{{ referentiel.nomMedicament(d.medicamentId) }}</td>
+                <td class="nombre">{{ d.quantite }}</td>
+                <td>{{ d.datePeremption | date: 'dd/MM/y' }}</td>
+                <td><app-statut [valeur]="d.statut" /></td>
+                <td class="actions">
+                  @if (d.statut === 'EN_ATTENTE') {
+                    <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="decider(d, 'ACCEPTE')">Accepter</button>
+                    <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="decider(d, 'REFUSE')">Refuser</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (p.totalPages > 1) {
+      <nav class="pagination" aria-label="Pages de dons">
+        <button type="button" class="bouton bouton-secondaire" [disabled]="p.number === 0" (click)="charger(p.number - 1)">Précédent</button>
+        <span>Page {{ p.number + 1 }} sur {{ p.totalPages }}</span>
+        <button type="button" class="bouton bouton-secondaire" [disabled]="p.number + 1 >= p.totalPages" (click)="charger(p.number + 1)">Suivant</button>
+      </nav>
+    }
+  }
+}

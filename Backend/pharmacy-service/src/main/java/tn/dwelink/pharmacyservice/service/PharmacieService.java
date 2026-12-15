@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import feign.FeignException;
+import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.dwelink.pharmacyservice.client.UtilisateurClient;
 import tn.dwelink.pharmacyservice.client.UtilisateurResponse;
+import tn.dwelink.pharmacyservice.dto.PharmacieMembreResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieProcheResponse;
 import tn.dwelink.pharmacyservice.dto.PharmacieRequest;
 import tn.dwelink.pharmacyservice.dto.PharmacieResponse;
@@ -22,8 +25,11 @@ import tn.dwelink.pharmacyservice.enums.StatutMembre;
 import tn.dwelink.pharmacyservice.enums.StatutPharmacie;
 import tn.dwelink.pharmacyservice.exception.AccesInterditException;
 import tn.dwelink.pharmacyservice.exception.ConflitException;
+import tn.dwelink.pharmacyservice.exception.ReponseDistanteInvalideException;
 import tn.dwelink.pharmacyservice.exception.RessourceIntrouvableException;
 import tn.dwelink.pharmacyservice.exception.ServiceIndisponibleException;
+import tn.dwelink.pharmacyservice.producteur.EvenementPharmacie;
+import tn.dwelink.pharmacyservice.producteur.TypeEvenement;
 import tn.dwelink.pharmacyservice.repository.GardeRepository;
 import tn.dwelink.pharmacyservice.repository.MembrePharmacieRepository;
 import tn.dwelink.pharmacyservice.repository.PharmacieRepository;
@@ -43,6 +49,7 @@ public class PharmacieService {
     private final MembrePharmacieRepository membreRepository;
     private final GardeRepository gardeRepository;
     private final UtilisateurClient utilisateurClient;
+    private final ApplicationEventPublisher evenements;
 
     public PharmacieResponse creer(PharmacieRequest req, Long utilisateurId) {
         verifierPharmacienValide(utilisateurId);
@@ -61,7 +68,9 @@ public class PharmacieService {
                 .build();
         pharmacie.getMembres().add(titulaire);
 
-        return PharmacieResponse.from(pharmacieRepository.save(pharmacie));
+        Pharmacie enregistree = pharmacieRepository.save(pharmacie);
+        evenements.publishEvent(EvenementPharmacie.de(TypeEvenement.PHARMACIE_CREEE, enregistree));
+        return PharmacieResponse.from(enregistree);
     }
 
     @Transactional(readOnly = true)
@@ -90,8 +99,13 @@ public class PharmacieService {
     /** Changement de statut interne (ex. suspension automatique d'un titulaire), sans contrôle d'accès. */
     PharmacieResponse changerStatut(Long id, StatutPharmacie statut) {
         Pharmacie pharmacie = charger(id);
-        pharmacie.setStatut(statut);
-        return PharmacieResponse.from(pharmacieRepository.save(pharmacie));
+        // Même statut : rien à annoncer au titulaire
+        if (pharmacie.getStatut() != statut) {
+            pharmacie.setStatut(statut);
+            pharmacieRepository.save(pharmacie);
+            evenements.publishEvent(EvenementPharmacie.de(TypeEvenement.STATUT_PHARMACIE_MODIFIE, pharmacie));
+        }
+        return PharmacieResponse.from(pharmacie);
     }
 
     @Transactional(readOnly = true)
@@ -108,6 +122,30 @@ public class PharmacieService {
                     .collect(Collectors.toSet());
             pharmacies = pharmacies.stream().filter(p -> idsDeGarde.contains(p.getId())).toList();
         }
+        return pharmacies.stream().map(PharmacieResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PharmacieResponse> enAttente() {
+        return pharmacieRepository.findByStatut(StatutPharmacie.EN_ATTENTE).stream()
+                .map(PharmacieResponse::from)
+                .toList();
+    }
+
+    /** Pharmacies dont l'utilisateur est titulaire ou membre actif, quel que soit leur statut. */
+    @Transactional(readOnly = true)
+    public List<PharmacieMembreResponse> mesPharmacies(Long utilisateurId) {
+        return membreRepository.findByUtilisateurIdAndStatutOrderByPharmacieId(utilisateurId, StatutMembre.ACTIF).stream()
+                .map(PharmacieMembreResponse::from)
+                .toList();
+    }
+
+    /** Vue administrateur : toutes les pharmacies, ou seulement celles d'un statut. */
+    @Transactional(readOnly = true)
+    public List<PharmacieResponse> listerPourAdmin(StatutPharmacie statut) {
+        List<Pharmacie> pharmacies = statut == null
+                ? pharmacieRepository.findAllByOrderById()
+                : pharmacieRepository.findByStatutOrderById(statut);
         return pharmacies.stream().map(PharmacieResponse::from).toList();
     }
 
@@ -155,7 +193,8 @@ public class PharmacieService {
 
     /**
      * Appelle user-service (GET /api/utilisateurs/{id}).
-     * Utilisateur inconnu → 404 ; injoignable, trop lent, erreur 5xx ou circuit ouvert → 503.
+     * Utilisateur inconnu → 404 ; réponse illisible → 502 ;
+     * injoignable, trop lent, erreur 5xx ou circuit ouvert → 503.
      */
     private UtilisateurResponse trouverUtilisateur(Long utilisateurId) {
         try {
@@ -163,6 +202,10 @@ public class PharmacieService {
         } catch (RuntimeException e) {
             if (causeDeType(e, FeignException.NotFound.class)) {
                 throw new RessourceIntrouvableException("Utilisateur introuvable : " + utilisateurId);
+            }
+            if (causeDeType(e, DecodeException.class)) {
+                log.error("Réponse illisible de user-service pour l'utilisateur {} : {}", utilisateurId, causeRacine(e));
+                throw new ReponseDistanteInvalideException("Réponse invalide du service Utilisateurs", e);
             }
             // Injoignable, trop lent, erreur 5xx ou circuit ouvert.
             log.warn("Appel à user-service impossible pour l'utilisateur {} : {}", utilisateurId, causeRacine(e));

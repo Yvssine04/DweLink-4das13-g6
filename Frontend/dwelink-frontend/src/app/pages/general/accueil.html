@@ -1,0 +1,33 @@
+<section class="presentation">
+  <div>
+    <h1>Trouvez votre médicament, réservez-le, donnez ce qui ne vous sert plus.</h1>
+    <p>DweLink relie les patients, les donateurs et les pharmacies.</p>
+    @if (authentification.estConnecte()) {
+      <div class="actions">
+        @if (authentification.estAdmin()) {
+          <a routerLink="/admin/tableau-de-bord" class="bouton">Tableau de bord</a>
+        } @else if (authentification.estPharmacien()) {
+          <a routerLink="/pharmacien/pharmacie" class="bouton">Mes pharmacies</a>
+        } @else {
+          <a routerLink="/disponibilite" class="bouton">Rechercher un médicament</a>
+        }
+      </div>
+    }
+  </div>
+  <img src="logo.png" alt="Logo DweLink" width="621" height="584">
+</section>
+
+<section class="grille grille-accueil" aria-label="Ce que vous pouvez faire">
+  <article class="carte">
+    <h2>Patients</h2>
+    <p>Voyez quelles pharmacies proches ont votre médicament, puis réservez-le. Un code de retrait vous est donné quand la pharmacie confirme.</p>
+  </article>
+  <article class="carte">
+    <h2>Donateurs</h2>
+    <p>Proposez vos médicaments inutilisés et non périmés à une pharmacie, qui les contrôle et les remet à des personnes dans le besoin.</p>
+  </article>
+  <article class="carte">
+    <h2>Pharmaciens</h2>
+    <p>Gérez votre pharmacie, ses horaires et ses gardes, votre stock, vos réservations et les dons reçus.</p>
+  </article>
+</section>

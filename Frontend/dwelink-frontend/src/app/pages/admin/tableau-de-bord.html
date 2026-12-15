@@ -1,0 +1,68 @@
+<h1>Tableau de bord</h1>
+
+<section class="grille grille-chiffres" aria-label="Chiffres clés">
+  <app-carte-chiffre titre="Pharmacies" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.total" />
+  <app-carte-chiffre titre="Pharmacies en attente" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.parStatut?.EN_ATTENTE" />
+  <app-carte-chiffre titre="Gardes en cours" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.gardesEnCours" />
+  <app-carte-chiffre titre="Membres en attente" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.membresEnAttente" />
+  <app-carte-chiffre titre="Notifications" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.total" />
+  <app-carte-chiffre titre="Notifications non lues" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.nonLues" />
+  <app-carte-chiffre titre="Médicaments" [etat]="medicaments.etat()" [valeur]="medicaments.donnees()" />
+  <app-carte-chiffre titre="Dons en attente" [etat]="dons.etat()" [valeur]="dons.donnees()" />
+</section>
+
+<section class="carte">
+  <div class="titre-page">
+    <h2>Pharmacies à valider</h2>
+    @if (nombreEnAttente() > premieresEnAttente().length) {
+      <span class="discret">{{ premieresEnAttente().length }} affichées sur {{ nombreEnAttente() }}</span>
+    }
+  </div>
+  <app-etat-liste [etat]="enAttente.etat()" [vide]="nombreEnAttente() === 0" messageVide="Aucune pharmacie en attente." (reessayer)="chargerEnAttente()" />
+  @if (premieresEnAttente().length > 0) {
+    <ul class="liste">
+      @for (p of premieresEnAttente(); track p.id) {
+        <li>
+          <span><a [routerLink]="['/pharmacies', p.id]">{{ p.nom }}</a>, {{ p.ville }} <span class="discret">(autorisation {{ p.numeroAutorisation }})</span></span>
+          <button type="button" class="bouton bouton-petit" [disabled]="envoi()" [attr.aria-label]="'Valider ' + p.nom" (click)="valider(p)">Valider</button>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<div class="deux-blocs">
+  <section class="carte">
+    <h2>Pharmacies</h2>
+    <app-etat-liste [etat]="pharmacies.etat()" (reessayer)="chargerPharmacies()" />
+    @if (pharmacies.etat() === 'pret') {
+      <h3>Par statut</h3>
+      <app-barres [lignes]="parStatut()" />
+      <h3>Par ville</h3>
+      <app-barres [lignes]="parVille()" />
+    }
+  </section>
+
+  <section class="carte">
+    <h2>Notifications</h2>
+    <app-etat-liste [etat]="notifications.etat()" (reessayer)="chargerNotifications()" />
+    @if (notifications.etat() === 'pret') {
+      <h3>7 derniers jours</h3>
+      <app-barres [lignes]="parJour()" />
+      <h3>Par type</h3>
+      <app-barres [lignes]="parType()" />
+      <h3>Par statut d'envoi</h3>
+      <app-barres [lignes]="parStatutEnvoi()" />
+    }
+  </section>
+</div>
+
+<section class="carte">
+  <h2>Raccourcis</h2>
+  <div class="actions">
+    <a class="bouton bouton-secondaire" routerLink="/admin/pharmacies">Valider les pharmacies</a>
+    <a class="bouton bouton-secondaire" routerLink="/admin/notifications">Envoyer une notification</a>
+    <a class="bouton bouton-secondaire" routerLink="/admin/medicaments/nouveau">Ajouter un médicament</a>
+    <a class="bouton bouton-secondaire" routerLink="/principes-actifs">Principes actifs</a>
+  </div>
+</section>

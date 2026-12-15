@@ -1,0 +1,58 @@
+<a routerLink="/pharmacies" class="retour">Toutes les pharmacies</a>
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+@if (pharmacie(); as p) {
+  <div class="titre-page">
+    <h1>{{ p.nom }}</h1>
+    <app-statut [valeur]="p.statut" />
+  </div>
+
+  <section class="carte">
+    <dl class="fiche">
+      <dt>Numéro DweLink</dt><dd>{{ p.id }}</dd>
+      <dt>Autorisation</dt><dd>{{ p.numeroAutorisation }}</dd>
+      <dt>Adresse</dt><dd>{{ p.adresse || 'Non renseignée' }}</dd>
+      <dt>Ville</dt><dd>{{ p.ville }}</dd>
+      <dt>Téléphone</dt>
+      <dd>@if (p.telephone) { <a [href]="'tel:' + p.telephone">{{ p.telephone }}</a> } @else { Non renseigné }</dd>
+    </dl>
+    <div class="actions">
+      @if (p.statut === 'VALIDEE') {
+        <a class="bouton" routerLink="/reservations/nouvelle" [queryParams]="{ pharmacieId: p.id }">Réserver ici</a>
+        <a class="bouton bouton-secondaire" routerLink="/dons/nouveau" [queryParams]="{ pharmacieId: p.id }">Proposer un don</a>
+      }
+      @if (p.latitude !== null && p.longitude !== null) {
+        <a class="bouton bouton-secondaire" target="_blank" rel="noopener noreferrer"
+           [href]="'https://www.openstreetmap.org/?mlat=' + p.latitude + '&mlon=' + p.longitude + '#map=17/' + p.latitude + '/' + p.longitude">Voir sur la carte</a>
+      }
+    </div>
+  </section>
+
+  <section class="carte">
+    <h2>Horaires d'ouverture</h2>
+    <app-etat-liste [etat]="etatHoraires()" [vide]="horaires().length === 0" messageVide="Horaires non renseignés." (reessayer)="chargerHoraires()" />
+    @if (etatHoraires() === 'pret' && horaires().length > 0) {
+      <app-liste-horaires [horaires]="horaires()" />
+    }
+  </section>
+
+  <section class="carte">
+    <h2>Gardes en cours et à venir</h2>
+    <app-etat-liste [etat]="etatGardes()" [vide]="gardes().length === 0" messageVide="Aucune garde prévue." (reessayer)="chargerGardes()" />
+    @if (etatGardes() === 'pret' && gardes().length > 0) {
+      <app-liste-gardes [gardes]="gardes()" />
+    }
+  </section>
+
+  @if (adhesion(); as a) {
+    <section class="carte">
+      <h2>Équipe de la pharmacie</h2>
+      @if (a.membreActif) {
+        <p>Vous êtes membre de cette pharmacie : {{ a.role | libelle }}.</p>
+      } @else {
+        <p>Vous travaillez ici ? Demandez au titulaire de vous ajouter comme assistant.</p>
+        <button type="button" class="bouton bouton-secondaire" [disabled]="envoi()" (click)="demanderAdhesion()">Demander à rejoindre l'équipe</button>
+      }
+    </section>
+  }
+}

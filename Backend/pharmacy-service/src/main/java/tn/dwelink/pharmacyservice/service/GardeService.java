@@ -1,5 +1,6 @@
 package tn.dwelink.pharmacyservice.service;
 
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,12 @@ public class GardeService {
 
     private final PharmacieService pharmacieService;
     private final GardeRepository gardeRepository;
+
+    @Transactional(readOnly = true)
+    public List<GardeResponse> lister(Long pharmacieId) {
+        pharmacieService.charger(pharmacieId);
+        return gardeRepository.findByPharmacieIdOrderByDebut(pharmacieId).stream().map(GardeResponse::from).toList();
+    }
 
     public GardeResponse ajouter(Long pharmacieId, GardeRequest req, Long utilisateurId) {
         Pharmacie pharmacie = pharmacieService.charger(pharmacieId);

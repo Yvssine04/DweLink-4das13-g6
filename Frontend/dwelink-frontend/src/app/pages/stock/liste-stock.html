@@ -1,0 +1,45 @@
+<h1>Stock</h1>
+<app-choix-pharmacie (choisie)="choisir($event)" />
+
+@if (pharmacie(); as p) {
+  <section class="carte">
+    <h2>Ajouter un médicament au stock</h2>
+    <form #f="ngForm" class="ligne-formulaire" (ngSubmit)="creer(p.id)">
+      <label>Médicament
+        <select name="medicament" required [(ngModel)]="formulaire().medicamentId">
+          <option [ngValue]="null" disabled>Choisir…</option>
+          @for (m of referentiel.medicamentsActifs(); track m.id) { <option [ngValue]="m.id">{{ m.nomCommercial }}</option> }
+        </select>
+      </label>
+      <label>Prix de vente (DT) <input type="number" name="prix" step="0.001" min="0" required [(ngModel)]="formulaire().prixVente"></label>
+      <label>Seuil d'alerte <input type="number" name="seuil" step="1" min="0" required [(ngModel)]="formulaire().seuilMinimal"></label>
+      <button class="bouton" [disabled]="f.invalid || envoi()">Ajouter</button>
+    </form>
+  </section>
+
+  @if (nombreFaibles() > 0) {
+    <p class="alerte">Stock faible pour {{ nombreFaibles() }} médicament(s).
+      <button type="button" class="lien" (click)="faiblesSeulement.set(!faiblesSeulement())">{{ faiblesSeulement() ? 'Tout afficher' : 'Les afficher' }}</button>
+    </p>
+  }
+
+  <app-etat-liste [etat]="etat()" [vide]="articles().length === 0" messageVide="Le stock est vide." (reessayer)="charger(p.id)" />
+  @if (articlesAffiches().length > 0) {
+    <div class="carte tableau">
+      <table>
+        <thead><tr><th>Médicament</th><th class="nombre">Disponible</th><th class="nombre">Seuil</th><th class="nombre">Prix</th><th>Lots</th></tr></thead>
+        <tbody>
+          @for (a of articlesAffiches(); track a.id) {
+            <tr>
+              <td><a [routerLink]="['/pharmacien/stock', a.id]">{{ referentiel.nomMedicament(a.medicamentId) }}</a></td>
+              <td class="nombre">{{ a.quantiteDisponible }} @if (a.estFaible) { <span class="statut statut-negatif">Stock faible</span> }</td>
+              <td class="nombre">{{ a.seuilMinimal }}</td>
+              <td class="nombre">{{ a.prixVente | number: '1.3-3' }} DT</td>
+              <td>{{ a.lots.length }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

@@ -43,3 +43,17 @@ spring.cloud.openfeign.client.config.utilisateurService.read-timeout=3000
 # Circuit breaker Resilience4j "utilisateurService" sur le client Feign (réglages dans ResilienceConfig)
 spring.cloud.openfeign.circuitbreaker.enabled=true
 
+# Logs Feign : BASIC = méthode, URL, code HTTP et durée de chaque appel
+spring.cloud.openfeign.client.config.default.logger-level=basic
+# Les logs Feign ne s'affichent qu'au niveau DEBUG du package des clients
+logging.level.tn.dwelink.pharmacyservice.client=DEBUG
+
+# Communication AMQP avec RabbitMQ
+spring.rabbitmq.host=localhost
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=guest
+spring.rabbitmq.password=guest
+
+# Keycloak (OAuth2 Resource Server) : validation des tokens JWT du realm dwelink
+spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8180/realms/dwelink
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8180/realms/dwelink/protocol/openid-connect/certs

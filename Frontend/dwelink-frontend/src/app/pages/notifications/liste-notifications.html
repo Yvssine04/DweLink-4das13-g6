@@ -1,0 +1,30 @@
+<div class="titre-page">
+  <h1>Notifications</h1>
+  <button type="button" class="bouton bouton-secondaire" [disabled]="notificationService.nonLues() === 0" (click)="toutMarquerLu()">Tout marquer comme lu</button>
+</div>
+
+<div class="ligne-formulaire">
+  <label>Afficher
+    <select [(ngModel)]="filtre" (ngModelChange)="charger()">
+      <option [ngValue]="null">Toutes</option>
+      <option [ngValue]="false">Non lues</option>
+      <option [ngValue]="true">Lues</option>
+    </select>
+  </label>
+  <a routerLink="/notifications/preferences">Préférences</a>
+</div>
+
+<app-etat-liste [etat]="etat()" [vide]="notifications().length === 0" messageVide="Aucune notification." (reessayer)="charger()" />
+
+@for (n of notifications(); track n.id) {
+  <article class="carte notification" [class.non-lue]="!n.lue">
+    <div>
+      <h2>{{ n.titre }}</h2>
+      <p>{{ n.message }}</p>
+      <p class="discret">{{ n.type | libelle }}, {{ n.dateCreation | date: 'd MMMM y à HH:mm' }}. Envoi : {{ n.statutEnvoi | libelle }}</p>
+    </div>
+    @if (!n.lue) {
+      <button type="button" class="bouton bouton-petit bouton-secondaire" (click)="marquerLue(n)">Marquer comme lue</button>
+    }
+  </article>
+}

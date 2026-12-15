@@ -17,7 +17,7 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
-                .servers(List.of(new Server().url("http://localhost:8088").description("API Gateway")))
+                .servers(List.of(new Server().url("http://localhost:5000").description("API Gateway")))
                 .info(new Info()
                         .title("DweLink Identity & User API")
                         .description("REST API for account management, authentication and verification")

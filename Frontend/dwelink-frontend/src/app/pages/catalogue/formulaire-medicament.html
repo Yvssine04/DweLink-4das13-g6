@@ -1,0 +1,52 @@
+<div class="page-etroite">
+  <a routerLink="/medicaments" class="retour">Catalogue</a>
+  <h1>{{ id() ? 'Modifier le médicament' : 'Ajouter un médicament' }}</h1>
+  <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+  @if (etat() === 'pret') {
+    <form #f="ngForm" class="carte" (ngSubmit)="enregistrer()">
+      <label>Nom commercial <input name="nomCommercial" required [(ngModel)]="formulaire().nomCommercial"></label>
+      <label>Code-barres <input name="codeBarres" required [(ngModel)]="formulaire().codeBarres"></label>
+      <label>Forme
+        <select name="forme" required [(ngModel)]="formulaire().forme">
+          @for (forme of formes; track forme) { <option [value]="forme">{{ forme | libelle }}</option> }
+        </select>
+      </label>
+      <label>Conservation
+        <select name="conservation" [(ngModel)]="formulaire().conditionConservation">
+          @for (c of conservations; track c) { <option [value]="c">{{ c | libelle }}</option> }
+        </select>
+      </label>
+      <label>Catégorie (facultatif) <input name="categorie" [(ngModel)]="formulaire().categorie"></label>
+      <label>Laboratoire (facultatif) <input name="laboratoire" [(ngModel)]="formulaire().laboratoire"></label>
+      <label class="case"><input type="checkbox" name="ordonnance" [(ngModel)]="formulaire().ordonnanceRequise"> Ordonnance obligatoire</label>
+      <label class="case"><input type="checkbox" name="stupefiant" [(ngModel)]="formulaire().stupefiant"> Stupéfiant</label>
+
+      @if (id()) {
+        <p class="aide">La composition se modifie depuis la fiche du médicament.</p>
+      } @else {
+        <h2>Composition</h2>
+        @if (principes().length === 0) {
+          <p class="alerte">Aucun principe actif n'existe encore. <a routerLink="/principes-actifs">Créez-en un</a> d'abord.</p>
+        }
+        @for (ligne of lignes(); track ligne; let i = $index) {
+          <div class="ligne-formulaire">
+            <label>Principe actif
+              <select [name]="'principe' + i" required [(ngModel)]="ligne.principeActifId">
+                <option [ngValue]="null" disabled>Choisir…</option>
+                @for (p of principes(); track p.id) { <option [ngValue]="p.id">{{ p.nomDci }}</option> }
+              </select>
+            </label>
+            <label>Dosage <input type="number" [name]="'dosage' + i" step="any" min="0.0001" required [(ngModel)]="ligne.dosage"></label>
+            <label>Unité <input [name]="'unite' + i" required [(ngModel)]="ligne.unite"></label>
+            @if (lignes().length > 1) {
+              <button type="button" class="bouton bouton-petit bouton-danger" (click)="retirerLigne(ligne)">Retirer</button>
+            }
+          </div>
+        }
+        <button type="button" class="bouton bouton-secondaire" (click)="ajouterLigne()">Ajouter un principe actif</button>
+      }
+      <button class="bouton" [disabled]="f.invalid || envoi()">{{ id() ? 'Enregistrer' : 'Ajouter au catalogue' }}</button>
+    </form>
+  }
+</div>

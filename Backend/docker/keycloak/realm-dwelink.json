@@ -1,0 +1,132 @@
+{
+  "realm": "dwelink",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "gateway",
+      "name": "API Gateway DweLink",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": true,
+      "rootUrl": "http://localhost:5000",
+      "redirectUris": ["http://localhost:5000/*", "http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "utilisateurId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "utilisateurId",
+            "claim.name": "utilisateurId",
+            "jsonType.label": "long",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-pharmacy-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "pharmacy-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience-notification-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "notification-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "pharmacy-service",
+      "name": "Microservice Pharmacie",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "pharmacy-service-secret-dev",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true
+    },
+    {
+      "clientId": "notification-service",
+      "name": "Microservice Notification",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "notification-service-secret-dev",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "roles": {
+    "client": {
+      "pharmacy-service": [
+        { "name": "ADMIN", "description": "Administrateur DweLink : valide ou suspend les pharmacies" },
+        { "name": "PHARMACIEN", "description": "Pharmacien : crée et gère sa pharmacie" }
+      ],
+      "notification-service": [
+        { "name": "ADMIN", "description": "Administrateur DweLink : crée manuellement des notifications" }
+      ]
+    }
+  },
+  "users": [
+    {
+      "username": "admin.dwelink",
+      "enabled": true,
+      "email": "admin@dwelink.tn",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "DweLink",
+      "attributes": { "utilisateurId": ["1"] },
+      "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
+      "clientRoles": { "pharmacy-service": ["ADMIN"], "notification-service": ["ADMIN"] }
+    },
+    {
+      "username": "sami.pharmacien",
+      "enabled": true,
+      "email": "sami.trabelsi@dwelink.tn",
+      "emailVerified": true,
+      "firstName": "Sami",
+      "lastName": "Pharmacien",
+      "attributes": { "utilisateurId": ["2"] },
+      "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
+      "clientRoles": { "pharmacy-service": ["PHARMACIEN"] }
+    },
+    {
+      "username": "amira.patient",
+      "enabled": true,
+      "email": "amira.haddad@gmail.com",
+      "emailVerified": true,
+      "firstName": "Amira",
+      "lastName": "Patient",
+      "attributes": { "utilisateurId": ["6"] },
+      "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }]
+    }
+  ]
+}

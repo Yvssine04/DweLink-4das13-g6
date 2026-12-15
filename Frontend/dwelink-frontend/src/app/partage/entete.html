@@ -1,0 +1,101 @@
+<header class="entete">
+  <div class="entete-contenu">
+    <a routerLink="/" class="marque" aria-label="DweLink, accueil">
+      <img src="symbole.png" alt="" width="40" height="40">
+      <span><span class="marque-bleu">Dwe</span><span class="marque-vert">Link</span></span>
+    </a>
+
+    @if (authentification.estConnecte()) {
+      <button type="button" class="bouton bouton-secondaire bouton-menu" [attr.aria-expanded]="menuOuvert()"
+              aria-controls="menu-principal" (click)="menuOuvert.set(!menuOuvert())">Menu</button>
+
+      <nav id="menu-principal" aria-label="Menu principal" [class.ouvert]="menuOuvert()">
+        <details name="menu">
+          <summary>Pharmacies</summary>
+          <div class="sous-menu">
+            <a routerLink="/pharmacies" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Toutes les pharmacies</a>
+            <a routerLink="/pharmacies/proches" routerLinkActive="actif">Près de moi</a>
+          </div>
+        </details>
+        <details name="menu">
+          <summary>Médicaments</summary>
+          <div class="sous-menu">
+            <a routerLink="/medicaments" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Catalogue</a>
+            <a routerLink="/disponibilite" routerLinkActive="actif">Où trouver un médicament</a>
+            <a routerLink="/principes-actifs" routerLinkActive="actif">Principes actifs</a>
+          </div>
+        </details>
+        <details name="menu">
+          <summary>Réservations</summary>
+          <div class="sous-menu">
+            <a routerLink="/reservations" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Mes réservations</a>
+            <a routerLink="/reservations/nouvelle" routerLinkActive="actif">Réserver</a>
+          </div>
+        </details>
+        <details name="menu">
+          <summary>Dons</summary>
+          <div class="sous-menu">
+            <a routerLink="/dons" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Mes dons</a>
+            <a routerLink="/dons/nouveau" routerLinkActive="actif">Proposer un don</a>
+          </div>
+        </details>
+        @if (authentification.estPharmacien()) {
+          <details name="menu">
+            <summary>Espace pharmacien</summary>
+            <div class="sous-menu">
+              <a routerLink="/pharmacien/pharmacie" routerLinkActive="actif">Mes pharmacies</a>
+              <a routerLink="/pharmacien/stock" routerLinkActive="actif">Stock</a>
+              <a routerLink="/pharmacien/reservations" routerLinkActive="actif">Réservations reçues</a>
+              <a routerLink="/pharmacien/dons" routerLinkActive="actif">Dons proposés</a>
+              <a routerLink="/pharmacien/controles" routerLinkActive="actif">Contrôles des dons</a>
+              <a routerLink="/pharmacien/remises" routerLinkActive="actif">Remises solidaires</a>
+            </div>
+          </details>
+        }
+        @if (authentification.estAdmin()) {
+          <details name="menu">
+            <summary>Administration</summary>
+            <div class="sous-menu">
+              <a routerLink="/admin/tableau-de-bord" routerLinkActive="actif">Tableau de bord</a>
+              <a routerLink="/admin/pharmacies" routerLinkActive="actif">Pharmacies</a>
+              <a routerLink="/admin/medicaments/nouveau" routerLinkActive="actif">Ajouter un médicament</a>
+              <a routerLink="/admin/notifications" routerLinkActive="actif">Envoyer une notification</a>
+            </div>
+          </details>
+        }
+      </nav>
+    }
+
+    <div class="compte">
+      @if (authentification.estConnecte()) {
+        <a routerLink="/notifications" class="cloche"
+           [attr.aria-label]="'Notifications, ' + notifications.nonLues() + ' non lues'">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 0 0 4 0" />
+          </svg>
+          @if (notifications.nonLues() > 0) {
+            <span class="badge">{{ notifications.nonLues() > 99 ? '99+' : notifications.nonLues() }}</span>
+          }
+        </a>
+        <details name="menu">
+          <summary>{{ authentification.nomComplet() }}</summary>
+          <div class="sous-menu sous-menu-droite">
+            <span class="discret">{{ authentification.libelleRole() }}</span>
+            <a routerLink="/mon-profil" routerLinkActive="actif">Mon profil</a>
+            <a routerLink="/notifications/preferences" routerLinkActive="actif">Préférences</a>
+            <button type="button" (click)="authentification.seDeconnecter()">Se déconnecter</button>
+          </div>
+        </details>
+      } @else {
+        <!-- Pas de lien vers la page déjà ouverte ; /connexion propose elle-même de s'inscrire -->
+        @if (page() !== '/connexion') {
+          @if (page() !== '/inscription') {
+            <a routerLink="/inscription" class="bouton bouton-secondaire">S'inscrire</a>
+          }
+          <a routerLink="/connexion" class="bouton">Se connecter</a>
+        }
+      }
+    </div>
+  </div>
+</header>

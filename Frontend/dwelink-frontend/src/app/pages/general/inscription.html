@@ -1,0 +1,33 @@
+<div class="page-etroite">
+  <h1>Inscription</h1>
+
+  @if (compte(); as c) {
+    <section class="carte" role="status">
+      <h2>Compte créé</h2>
+      <p>{{ c.prenom }} {{ c.nom }}, votre numéro d'utilisateur est le <strong>{{ c.id }}</strong>. <app-statut [valeur]="c.statut" /></p>
+      <p class="alerte">Vous ne pouvez pas encore vous connecter. Un administrateur doit d'abord créer votre accès dans Keycloak, avec ce numéro.</p>
+    </section>
+  } @else {
+    <p class="alerte">Après l'inscription, un administrateur doit créer votre accès dans Keycloak avant votre première connexion.</p>
+    <form #f="ngForm" class="carte" (ngSubmit)="inscrire()">
+      <label>Prénom <input name="prenom" required autocomplete="given-name" [(ngModel)]="formulaire.prenom"></label>
+      <label>Nom <input name="nom" required autocomplete="family-name" [(ngModel)]="formulaire.nom"></label>
+      <label>Email <input type="email" name="email" required email autocomplete="email" [(ngModel)]="formulaire.email"></label>
+      <label>Mot de passe
+        <input type="password" name="motDePasse" required minlength="6" autocomplete="new-password"
+               aria-describedby="aide-mot-de-passe" [(ngModel)]="formulaire.motDePasse">
+        <small id="aide-mot-de-passe">Au moins 6 caractères</small>
+      </label>
+      <label>Téléphone (facultatif)
+        <input type="tel" name="telephone" autocomplete="tel" [(ngModel)]="formulaire.telephone">
+      </label>
+      <label>Vous êtes
+        <select name="role" [(ngModel)]="formulaire.role">
+          <option value="PATIENT">Patient ou donateur</option>
+          <option value="PHARMACIEN">Pharmacien (compte à valider)</option>
+        </select>
+      </label>
+      <button class="bouton" [disabled]="f.invalid || envoi()">Créer mon compte</button>
+    </form>
+  }
+</div>

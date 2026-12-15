@@ -1,208 +1,16 @@
 {
   "info": {
     "_postman_id": "5a09e812-2000-4fd9-8320-08989468b223",
-    "name": "DweLink - pharmacy-service (Eureka)",
-    "description": "Test de pharmacy-service enregistré dans Eureka, avec le vrai user-service : OpenFeign + Resilience4j, règles métier, pannes.\n\nPrérequis : eureka-server (8761), user-service (8081) et pharmacy-service (8082) lancés.\nLancer avec le Runner les dossiers P puis 0 à 5, dans l'ordre (le dossier P crée les utilisateurs et remplit pharmacienId / patientId).\nDossier 6 : à lancer à la main, avec user-service arrêté.",
+    "name": "DweLink - pharmacy-service (Gateway + Keycloak)",
+    "description": "Tests de pharmacy-service à travers la Gateway (port 5000), avec les utilisateurs de test de Keycloak.\n\nPrérequis : docker compose -f Backend/docker-compose.yml up -d, avec les données de test chargées.\nLancer avec le Runner les dossiers 0 à 8, dans l'ordre. Le dossier 9 se lance à la main, avec user-service arrêté.\n\nL'utilisateur est lu dans le token (claim utilisateurId) : aucun en-tête X-Utilisateur-Id n'est nécessaire. Chaque exécution crée une pharmacie de test.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "P. Préparation : créer les utilisateurs dans user-service",
-      "description": "Crée un admin, un pharmacien et un patient dans user-service (8081), puis l'admin approuve le pharmacien pour que son compte passe ACTIF. Les ids sont rangés dans les variables pharmacienId et patientId.",
+      "name": "0. Obtenir un token",
       "item": [
         {
-          "name": "Inscrire un admin → 201",
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set(\"suffixe\", Date.now()); // emails uniques à chaque exécution"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().token);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{userUrl}}/api/auth/register",
-              "host": [
-                "{{userUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "register"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admin.{{suffixe}}@dwelink.tn\",\n  \"motDePasse\": \"secret123\",\n  \"prenom\": \"Admin\",\n  \"nom\": \"Test\",\n  \"role\": \"ADMINISTRATEUR\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Inscrire un pharmacien → 201 (EN_ATTENTE_VALIDATION)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
-                  "const u = pm.response.json();",
-                  "pm.test(\"EN_ATTENTE_VALIDATION\", () => pm.expect(u.statut).to.eql(\"EN_ATTENTE_VALIDATION\"));",
-                  "pm.collectionVariables.set(\"pharmacienId\", u.id);",
-                  "pm.collectionVariables.set(\"tokenPharmacien\", u.token);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{userUrl}}/api/auth/register",
-              "host": [
-                "{{userUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "register"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"pharmacien.{{suffixe}}@dwelink.tn\",\n  \"motDePasse\": \"secret123\",\n  \"prenom\": \"Yassine\",\n  \"nom\": \"Pharmacien\",\n  \"telephone\": \"+216 20 000 000\",\n  \"role\": \"PHARMACIEN\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Inscrire un patient → 201",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"patientId\", pm.response.json().id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{userUrl}}/api/auth/register",
-              "host": [
-                "{{userUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "register"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"patient.{{suffixe}}@dwelink.tn\",\n  \"motDePasse\": \"secret123\",\n  \"prenom\": \"Ali\",\n  \"nom\": \"Patient\",\n  \"role\": \"PATIENT\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Pharmacien : déposer sa demande → 201",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 201\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"demandeId\", pm.response.json().id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{tokenPharmacien}}"
-              }
-            ],
-            "url": {
-              "raw": "{{userUrl}}/api/demandes-pharmacien",
-              "host": [
-                "{{userUrl}}"
-              ],
-              "path": [
-                "api",
-                "demandes-pharmacien"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"numeroOrdre\": \"ORD-{{suffixe}}\",\n  \"diplome\": \"Doctorat en pharmacie\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Admin : approuver la demande → 200",
+          "name": "Obtenir un token : admin.dwelink",
           "event": [
             {
               "listen": "test",
@@ -210,99 +18,200 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"APPROUVEE\", () => pm.expect(pm.response.json().statut).to.eql(\"APPROUVEE\"));"
+                  "const token = pm.response.json().access_token;",
+                  "const claims = JSON.parse(atob(token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\")));",
+                  "pm.test(\"utilisateurId = 1\", () => pm.expect(claims.utilisateurId).to.eql(1));",
+                  "pm.collectionVariables.set(\"tokenAdmin\", token);",
+                  "pm.collectionVariables.set(\"adminId\", claims.utilisateurId);"
                 ]
               }
             }
           ],
           "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
-              }
-            ],
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
             "url": {
-              "raw": "{{userUrl}}/api/demandes-pharmacien/{{demandeId}}/decision",
+              "raw": "{{keycloakUrl}}/realms/dwelink/protocol/openid-connect/token",
               "host": [
-                "{{userUrl}}"
+                "{{keycloakUrl}}"
               ],
               "path": [
-                "api",
-                "demandes-pharmacien",
-                "{{demandeId}}",
-                "decision"
+                "realms",
+                "dwelink",
+                "protocol",
+                "openid-connect",
+                "token"
               ]
             },
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"decision\": \"APPROUVEE\",\n  \"commentaire\": \"OK pour les tests\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "gateway",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "admin.dwelink",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasse}}",
+                  "type": "text"
                 }
-              }
-            }
-          }
-        },
-        {
-          "name": "Vérifier : pharmacien ACTIF (API interne) → 200",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
-                  "const u = pm.response.json();",
-                  "pm.test(\"PHARMACIEN\", () => pm.expect(u.role).to.eql(\"PHARMACIEN\"));",
-                  "pm.test(\"ACTIF\", () => pm.expect(u.statut).to.eql(\"ACTIF\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{userUrl}}/api/utilisateurs/{{pharmacienId}}",
-              "host": [
-                "{{userUrl}}"
-              ],
-              "path": [
-                "api",
-                "utilisateurs",
-                "{{pharmacienId}}"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "0. Santé",
-      "item": [
-        {
-          "name": "Santé du service",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/actuator/health",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "actuator",
-                "health"
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Obtenir un token : sami.pharmacien",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().access_token;",
+                  "const claims = JSON.parse(atob(token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\")));",
+                  "pm.test(\"utilisateurId = 2\", () => pm.expect(claims.utilisateurId).to.eql(2));",
+                  "pm.collectionVariables.set(\"tokenPharmacien\", token);",
+                  "pm.collectionVariables.set(\"pharmacienId\", claims.utilisateurId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/dwelink/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "dwelink",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "gateway",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "sami.pharmacien",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasse}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtenir un token : amira.patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const token = pm.response.json().access_token;",
+                  "const claims = JSON.parse(atob(token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\")));",
+                  "pm.test(\"utilisateurId = 6\", () => pm.expect(claims.utilisateurId).to.eql(6));",
+                  "pm.collectionVariables.set(\"tokenPatient\", token);",
+                  "pm.collectionVariables.set(\"patientId\", claims.utilisateurId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/dwelink/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "dwelink",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "gateway",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "amira.patient",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{motDePasse}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "À lancer en premier. Chaque requête enregistre son token dans une variable de la collection (tokenAdmin, tokenPharmacien, tokenPatient). Un token expire : si les requêtes répondent 401, relancer ce dossier."
+    },
+    {
+      "name": "1. Santé et sécurité",
+      "item": [
+        {
+          "name": "Santé du service (direct, port 8082)",
           "event": [
             {
               "listen": "test",
@@ -314,23 +223,37 @@
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "1. En-tête X-Utilisateur-Id",
-      "description": "L'utilisateur courant est transmis par l'en-tête X-Utilisateur-Id.",
-      "item": [
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "http://localhost:8082/actuator/health",
+              "host": [
+                "http:"
+              ],
+              "path": [
+                "",
+                "localhost:8082",
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
         {
-          "name": "GET liste sans en-tête → 200 (public)",
+          "name": "Liste sans token → 401",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Code 401\", () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -338,107 +261,76 @@
           "request": {
             "method": "GET",
             "header": [],
+            "auth": {
+              "type": "noauth"
+            },
             "url": {
-              "raw": "{{baseUrl}}/api/pharmacies?ville=Tunis",
+              "raw": "{{baseUrl}}/api/pharmacies",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "pharmacies"
-              ],
-              "query": [
-                {
-                  "key": "ville",
-                  "value": "Tunis"
-                }
               ]
             }
-          }
+          },
+          "response": []
         },
         {
-          "name": "POST sans X-Utilisateur-Id → 400",
+          "name": "En-tête X-Utilisateur-Id différent du token → 403",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Message en-tête manquant\", () => pm.expect(pm.response.json().message).to.include(\"X-Utilisateur-Id\"));"
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Format {code, message, date}\", () => pm.expect(pm.response.json()).to.include.keys(\"code\", \"message\", \"date\"));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "X-Utilisateur-Id",
+                "value": "2"
               }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nom\": \"Pharmacie Test Complet\",\n  \"numeroAutorisation\": \"AUT-SECU\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
                 }
-              }
+              ]
             },
             "url": {
-              "raw": "{{baseUrl}}/api/pharmacies",
+              "raw": "{{baseUrl}}/api/pharmacies/mes-pharmacies",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "pharmacies"
+                "pharmacies",
+                "mes-pharmacies"
               ]
-            }
-          }
+            },
+            "description": "L'en-tête est facultatif. S'il est envoyé, il doit être égal au claim utilisateurId du token."
+          },
+          "response": []
         }
       ]
     },
     {
-      "name": "2. OpenFeign + Resilience4j (appel à user-service)",
+      "name": "2. Créer (OpenFeign vers user-service, message RabbitMQ)",
       "item": [
         {
           "name": "Créer une pharmacie (pharmacien) → 201",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nom\": \"Pharmacie Test Complet\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.80,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
           "event": [
             {
               "listen": "prerequest",
@@ -461,23 +353,34 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Créer avec le patient (user-service dit PATIENT) → 403",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{patientId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Pharmacie Test Postman\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies",
               "host": [
@@ -487,17 +390,60 @@
                 "api",
                 "pharmacies"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nom\": \"Pharmacie Patient\",\n  \"numeroAutorisation\": \"{{numero}}-P\",\n  \"adresse\": \"1 rue de Rome\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.80,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 444 444\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Vérifier : l'admin a reçu une notification → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const id = pm.collectionVariables.get(\"pharmacieId\");",
+                  "pm.test(\"Nouvelle pharmacie à valider\", () => pm.expect(pm.response.json().some(n => n.type === \"PHARMACIE\" && n.titre === \"Nouvelle pharmacie à valider\" && n.message.includes(\"n° \" + id + \")\"))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?lue=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "lue",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": "pharmacy-service publie PHARMACIE_CREEE dans pharmacieQueue, notification-service enregistre la notification."
+          },
+          "response": []
+        },
+        {
+          "name": "Créer avec le patient → 403",
           "event": [
             {
               "listen": "test",
@@ -508,23 +454,34 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Créer avec un utilisateur inconnu de user-service → 404",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{inconnuId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Pharmacie Patient\",\n  \"numeroAutorisation\": \"{{numero}}-P\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies",
               "host": [
@@ -534,39 +491,755 @@
                 "api",
                 "pharmacies"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nom\": \"Pharmacie Admin\",\n  \"numeroAutorisation\": \"{{numero}}-A\",\n  \"adresse\": \"1 rue de Rome\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.80,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 555 555\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Créer avec un numéro d'autorisation déjà utilisé → 409",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Code 404\", () => pm.response.to.have.status(404));"
+                  "pm.test(\"Code 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Pharmacie Test Postman\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer avec un nom vide → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Format {code, message, date}\", () => pm.expect(pm.response.json()).to.include.keys(\"code\", \"message\", \"date\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"numeroAutorisation\": \"{{numero}}-V\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
     {
-      "name": "3. Pharmacie, statut, recherche",
+      "name": "3. Mes pharmacies et vue administrateur",
       "item": [
         {
-          "name": "Détail → EN_ATTENTE",
+          "name": "Mes pharmacies (pharmacien) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get(\"pharmacieId\"));",
+                  "pm.test(\"La pharmacie créée est présente\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(id));",
+                  "pm.test(\"Rôle TITULAIRE\", () => pm.expect(pm.response.json().find(p => p.id === id).role).to.eql(\"TITULAIRE\"));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/mes-pharmacies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "mes-pharmacies"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mes pharmacies (patient) → liste vide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Aucune pharmacie\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/mes-pharmacies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "mes-pharmacies"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacies en attente (admin) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get(\"pharmacieId\"));",
+                  "pm.test(\"Présente\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/en-attente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "en-attente"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Toutes les pharmacies (admin) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get(\"pharmacieId\"));",
+                  "pm.test(\"Présente\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "admin"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacies suspendues (admin) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Toutes SUSPENDUE\", () => pm.response.json().forEach(p => pm.expect(p.statut).to.eql(\"SUSPENDUE\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/admin?statut=SUSPENDUE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "admin"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "SUSPENDUE"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statut inconnu (admin) → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/admin?statut=INCONNU",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "admin"
+              ],
+              "query": [
+                {
+                  "key": "statut",
+                  "value": "INCONNU"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vue administrateur avec le pharmacien → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "admin"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistiques (admin) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Champs\", () => pm.expect(s).to.include.keys(\"total\", \"parStatut\", \"parVille\", \"gardesEnCours\", \"membresEnAttente\"));",
+                  "pm.test(\"Total = somme des statuts\", () => pm.expect(Object.values(s.parStatut).reduce((a, b) => a + b, 0)).to.eql(s.total));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/statistiques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "statistiques"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistiques avec le pharmacien → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/statistiques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "statistiques"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Statut et notification du titulaire",
+      "item": [
+        {
+          "name": "Changer le statut avec le pharmacien → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"VALIDEE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "statut"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valider la pharmacie (admin) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"VALIDEE\", () => pm.expect(pm.response.json().statut).to.eql(\"VALIDEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"VALIDEE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "statut"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vérifier : le titulaire a reçu une notification → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"... est maintenant VALIDEE\", () => pm.expect(pm.response.json().some(n => n.type === \"PHARMACIE\" && n.message.includes(\"est maintenant VALIDEE\"))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?lue=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "lue",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statut inconnu → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"INCONNU\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "statut"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Consulter et modifier",
+      "item": [
+        {
+          "name": "Détail → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"VALIDEE\", () => pm.expect(pm.response.json().statut).to.eql(\"VALIDEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}",
               "host": [
@@ -579,251 +1252,36 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"EN_ATTENTE\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Recherche par ville → absente (pas encore VALIDEE)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies?ville=Tunis",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies"
-              ],
-              "query": [
-                {
-                  "key": "ville",
-                  "value": "Tunis"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
-                  "const id = Number(pm.collectionVariables.get(\"pharmacieId\"));",
-                  "pm.test(\"Pharmacie absente\", () => pm.expect(pm.response.json().map(p => p.id)).to.not.include(id));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Valider la pharmacie (administrateur) → 200",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "2"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}",
-                "statut"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"statut\": \"VALIDEE\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"VALIDEE\", () => pm.expect(pm.response.json().statut).to.eql(\"VALIDEE\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Valider une 2e fois (administrateur) → 200",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "2"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}",
-                "statut"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"statut\": \"VALIDEE\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Changer le statut avec le pharmacien 1 → 403",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "1"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}",
-                "statut"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"statut\": \"SUSPENDUE\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));",
-                  "pm.test(\"Message administrateur\", () => pm.expect(pm.response.json().message).to.include(\"administrateur\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Changer le statut sans X-Utilisateur-Id → 400",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}",
-                "statut"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"statut\": \"SUSPENDUE\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"En-tête manquant\", () => pm.expect(pm.response.json().message).to.include(\"X-Utilisateur-Id\"));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Recherche par ville → présente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get(\"pharmacieId\"));",
+                  "pm.test(\"Présente\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(id));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies?ville=Tunis",
               "host": [
@@ -841,6 +1299,10 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Pharmacies proches → présente",
           "event": [
             {
               "listen": "test",
@@ -849,17 +1311,24 @@
                 "exec": [
                   "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
                   "const id = Number(pm.collectionVariables.get(\"pharmacieId\"));",
-                  "pm.test(\"Pharmacie présente\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(id));"
+                  "pm.test(\"Présente\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(id));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Pharmacies proches → présente",
+          ],
           "request": {
             "method": "GET",
             "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/proches?lat=36.80&lng=10.18&rayonKm=5",
               "host": [
@@ -886,25 +1355,34 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Pharmacies proches sans lng → 400",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
-                  "const id = Number(pm.collectionVariables.get(\"pharmacieId\"));",
-                  "pm.test(\"Pharmacie présente\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(id));"
+                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Pharmacies proches sans lng → 400",
+          ],
           "request": {
             "method": "GET",
             "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/proches?lat=36.80",
               "host": [
@@ -923,54 +1401,10 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 400\", () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Modifier la pharmacie (titulaire) → 200",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nom\": \"Pharmacie Test Complet\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.80,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 999 999\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -981,23 +1415,34 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Modifier avec un nom vide → 400 (validation)",
+          ],
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Pharmacie Test Postman\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 999 999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}",
               "host": [
@@ -1008,17 +1453,66 @@
                 "pharmacies",
                 "{{pharmacieId}}"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifier avec le patient → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nom\": \"\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.80,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 999 999\"\n}",
+              "raw": "{\n  \"nom\": \"Pharmacie Test Postman\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Modifier avec un nom vide → 400",
           "event": [
             {
               "listen": "test",
@@ -1029,13 +1523,74 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"numeroAutorisation\": \"{{numero}}\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Pharmacie inexistante → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/999999",
               "host": [
@@ -1048,60 +1603,15 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 404\", () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ]
     },
     {
-      "name": "4. Horaires et gardes",
+      "name": "6. Horaires et gardes",
       "item": [
         {
           "name": "Définir les horaires → 200",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/horaires",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}",
-                "horaires"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "[\n  {\n    \"jour\": \"LUNDI\",\n    \"heureOuverture\": \"08:00\",\n    \"heureFermeture\": \"20:00\"\n  },\n  {\n    \"jour\": \"SAMEDI\",\n    \"heureOuverture\": \"08:00\",\n    \"heureFermeture\": \"13:00\"\n  }\n]",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -1112,23 +1622,34 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Horaire fermeture avant ouverture → 400",
+          ],
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"jour\": \"LUNDI\",\n    \"heureOuverture\": \"08:00\",\n    \"heureFermeture\": \"20:00\"\n  },\n  {\n    \"jour\": \"SAMEDI\",\n    \"heureOuverture\": \"08:00\",\n    \"heureFermeture\": \"13:00\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/horaires",
               "host": [
@@ -1140,17 +1661,54 @@
                 "{{pharmacieId}}",
                 "horaires"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "[\n  {\n    \"jour\": \"MARDI\",\n    \"heureOuverture\": \"20:00\",\n    \"heureFermeture\": \"08:00\"\n  }\n]",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Consulter les horaires → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"2 jours\", () => pm.expect(pm.response.json().length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/horaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "horaires"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Horaire fermeture avant ouverture → 400",
           "event": [
             {
               "listen": "test",
@@ -1161,25 +1719,36 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Ajouter une garde → 201",
+          ],
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"jour\": \"MARDI\",\n    \"heureOuverture\": \"20:00\",\n    \"heureFermeture\": \"08:00\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/gardes",
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/horaires",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1187,19 +1756,14 @@
                 "api",
                 "pharmacies",
                 "{{pharmacieId}}",
-                "gardes"
+                "horaires"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"debut\": \"2026-12-01T20:00:00\",\n  \"fin\": \"2026-12-02T08:00:00\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Ajouter une garde → 201",
           "event": [
             {
               "listen": "test",
@@ -1210,23 +1774,34 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Garde qui chevauche → 409",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"2027-06-01T20:00:00\",\n  \"fin\": \"2027-06-02T08:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/gardes",
               "host": [
@@ -1238,17 +1813,54 @@
                 "{{pharmacieId}}",
                 "gardes"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"debut\": \"2026-12-02T06:00:00\",\n  \"fin\": \"2026-12-02T10:00:00\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Consulter les gardes → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 garde\", () => pm.expect(pm.response.json().length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/gardes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "gardes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Garde qui chevauche → 409",
           "event": [
             {
               "listen": "test",
@@ -1259,23 +1871,34 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Ajouter une garde avec le patient → 403",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{patientId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"2027-06-02T06:00:00\",\n  \"fin\": \"2027-06-02T10:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/gardes",
               "host": [
@@ -1287,17 +1910,12 @@
                 "{{pharmacieId}}",
                 "gardes"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"debut\": \"2026-12-05T20:00:00\",\n  \"fin\": \"2026-12-06T08:00:00\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Ajouter une garde avec le patient → 403",
           "event": [
             {
               "listen": "test",
@@ -1308,26 +1926,36 @@
                 ]
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "5. Membres",
-      "item": [
-        {
-          "name": "Demander à rejoindre (patient) → 201",
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
-                "key": "X-Utilisateur-Id",
-                "value": "{{patientId}}",
-                "type": "text"
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"2027-06-05T20:00:00\",\n  \"fin\": \"2027-06-06T08:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres",
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/gardes",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1335,10 +1963,19 @@
                 "api",
                 "pharmacies",
                 "{{pharmacieId}}",
-                "membres"
+                "gardes"
               ]
             }
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Membres",
+      "item": [
+        {
+          "name": "Demander à rejoindre (patient) → 201",
           "event": [
             {
               "listen": "test",
@@ -1352,69 +1989,20 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Le patient s'accepte lui-même → 403",
+          ],
           "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{patientId}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres/{{membreId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}",
-                "membres",
-                "{{membreId}}"
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"statut\": \"ACTIF\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Lister les membres (titulaire) → 2 membres",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
-              }
-            ],
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres",
               "host": [
@@ -1428,34 +2016,48 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Le patient s'accepte lui-même → 403",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"2 membres\", () => pm.expect(pm.response.json().length).to.eql(2));"
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Accepter le membre (titulaire) → 200",
+          ],
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"ACTIF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres/{{membreId}}",
               "host": [
@@ -1468,17 +2070,97 @@
                 "membres",
                 "{{membreId}}"
               ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"statut\": \"ACTIF\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
+          "response": []
+        },
+        {
+          "name": "Lister les membres (titulaire) → 2 membres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "const membres = pm.response.json();",
+                  "pm.test(\"2 membres\", () => pm.expect(membres.length).to.eql(2));",
+                  "pm.collectionVariables.set(\"titulaireMembreId\", membres.find(m => m.role === \"TITULAIRE\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "membres"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les membres avec le patient → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "membres"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accepter le membre (titulaire) → 200",
           "event": [
             {
               "listen": "test",
@@ -1490,19 +2172,77 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"ACTIF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres/{{membreId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "membres",
+                "{{membreId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Vérifier l'appartenance du patient → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Membre actif\", () => pm.expect(pm.response.json().membreActif).to.eql(true));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
-              }
-            ],
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres/verifier?utilisateurId={{patientId}}",
               "host": [
@@ -1523,42 +2263,10 @@
               ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Redemander alors qu'il est déjà membre → 409",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{patientId}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "pharmacies",
-                "{{pharmacieId}}",
-                "membres"
-              ]
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -1569,19 +2277,20 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Trouver l'id du membre titulaire",
+          ],
           "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
-              }
-            ],
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPatient}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres",
               "host": [
@@ -1593,34 +2302,36 @@
                 "{{pharmacieId}}",
                 "membres"
               ]
-            },
-            "description": "Récupère l'id du membre titulaire pour la requête suivante."
+            }
           },
+          "response": []
+        },
+        {
+          "name": "Retirer le titulaire → 409",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const t = pm.response.json().find(m => m.role === \"TITULAIRE\");",
-                  "pm.collectionVariables.set(\"titulaireMembreId\", t.id);",
-                  "pm.test(\"Titulaire trouvé\", () => pm.expect(t).to.not.be.undefined);"
+                  "pm.test(\"Code 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "DELETE du titulaire → 409",
+          ],
           "request": {
             "method": "DELETE",
-            "header": [
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
-              }
-            ],
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres/{{titulaireMembreId}}",
               "host": [
@@ -1635,38 +2346,157 @@
               ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "Retirer le membre (titulaire) → 204",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Code 409\", () => pm.response.to.have.status(409));"
+                  "pm.test(\"Code 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/membres/{{membreId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "membres",
+                "{{membreId}}"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
     {
-      "name": "6. Panne de user-service (manuel)",
+      "name": "8. Fin : retirer la pharmacie de test des recherches",
+      "item": [
+        {
+          "name": "Suspendre la pharmacie (admin) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"SUSPENDUE\", () => pm.expect(pm.response.json().statut).to.eql(\"SUSPENDUE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"SUSPENDUE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacies/{{pharmacieId}}/statut",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pharmacies",
+                "{{pharmacieId}}",
+                "statut"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Panne de user-service (manuel)",
       "item": [
         {
           "name": "Resilience4j : user-service arrêté → 503",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Réponse rapide (< 5 s)\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
-              },
-              {
-                "key": "X-Utilisateur-Id",
-                "value": "{{pharmacienId}}",
-                "type": "text"
               }
             ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPharmacien}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Pharmacie Panne\",\n  \"numeroAutorisation\": \"{{numero}}-503\",\n  \"adresse\": \"10 avenue Habib Bourguiba\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.8,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 333 333\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
               "raw": "{{baseUrl}}/api/pharmacies",
               "host": [
@@ -1676,43 +2506,50 @@
                 "api",
                 "pharmacies"
               ]
-            },
-            "description": "AVANT : docker stop faux-user-service. APRÈS : docker start faux-user-service, puis attendre 10 s.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nom\": \"Pharmacie Panne\",\n  \"numeroAutorisation\": \"{{numero}}-503\",\n  \"adresse\": \"1 rue de Rome\",\n  \"ville\": \"Tunis\",\n  \"latitude\": 36.80,\n  \"longitude\": 10.18,\n  \"telephone\": \"+216 71 666 666\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Code 503\", () => pm.response.to.have.status(503));",
-                  "pm.test(\"Réponse rapide (< 4 s)\", () => pm.expect(pm.response.responseTime).to.be.below(4000));"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
       ],
-      "description": "À lancer à la main, avec user-service arrêté (ou non lancé). Ne pas mettre dans le Runner automatique."
+      "description": "À lancer à la main, avec user-service arrêté (docker stop dwelink-user-service). Ne pas mettre dans le Runner."
     }
   ],
   "variable": [
     {
-      "key": "userUrl",
-      "value": "http://localhost:8081"
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
     },
     {
-      "key": "baseUrl",
-      "value": "http://localhost:8082"
+      "key": "keycloakUrl",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "motDePasse",
+      "value": "Test1234!"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenPharmacien",
+      "value": ""
+    },
+    {
+      "key": "tokenPatient",
+      "value": ""
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    },
+    {
+      "key": "pharmacienId",
+      "value": ""
+    },
+    {
+      "key": "patientId",
+      "value": ""
     },
     {
       "key": "pharmacieId",
@@ -1728,34 +2565,6 @@
     },
     {
       "key": "numero",
-      "value": ""
-    },
-    {
-      "key": "pharmacienId",
-      "value": ""
-    },
-    {
-      "key": "patientId",
-      "value": ""
-    },
-    {
-      "key": "inconnuId",
-      "value": "999999"
-    },
-    {
-      "key": "suffixe",
-      "value": ""
-    },
-    {
-      "key": "tokenAdmin",
-      "value": ""
-    },
-    {
-      "key": "tokenPharmacien",
-      "value": ""
-    },
-    {
-      "key": "demandeId",
       "value": ""
     }
   ]

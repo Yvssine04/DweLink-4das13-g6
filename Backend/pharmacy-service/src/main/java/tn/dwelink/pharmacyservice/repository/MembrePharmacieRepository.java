@@ -2,6 +2,7 @@ package tn.dwelink.pharmacyservice.repository;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import tn.dwelink.pharmacyservice.entity.MembrePharmacie;
 import tn.dwelink.pharmacyservice.enums.RoleMembre;
@@ -16,4 +17,10 @@ public interface MembrePharmacieRepository extends JpaRepository<MembrePharmacie
     boolean existsByPharmacieIdAndUtilisateurIdAndRoleAndStatut(Long pharmacieId, Long utilisateurId, RoleMembre role, StatutMembre statut);
 
     List<MembrePharmacie> findByUtilisateurId(Long utilisateurId);
+
+    /** Triés par pharmacie, chargée dans la même requête. */
+    @EntityGraph(attributePaths = "pharmacie")
+    List<MembrePharmacie> findByUtilisateurIdAndStatutOrderByPharmacieId(Long utilisateurId, StatutMembre statut);
+
+    long countByStatut(StatutMembre statut);
 }

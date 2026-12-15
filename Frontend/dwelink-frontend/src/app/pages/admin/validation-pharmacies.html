@@ -1,0 +1,41 @@
+<h1>Gérer les pharmacies</h1>
+
+<div class="onglets" role="group" aria-label="Statut des pharmacies">
+  @for (o of onglets; track o.statut) {
+    <button type="button" [attr.aria-pressed]="o.statut === statut()" (click)="ouvrir(o.statut)">{{ o.titre }}</button>
+  }
+</div>
+
+<app-etat-liste [etat]="etat()" [vide]="pharmacies().length === 0" messageVide="Aucune pharmacie dans cet onglet." (reessayer)="charger()" />
+@if (pharmacies().length > 0) {
+  <div class="carte tableau">
+    <table>
+      <thead><tr><th>N°</th><th>Nom</th><th>Autorisation</th><th>Adresse</th><th>Ville</th><th>Téléphone</th><th>Actions</th></tr></thead>
+      <tbody>
+        @for (p of pharmacies(); track p.id) {
+          <tr>
+            <td>{{ p.id }}</td><td><a [routerLink]="['/pharmacies', p.id]">{{ p.nom }}</a></td><td>{{ p.numeroAutorisation }}</td>
+            <td>{{ p.adresse || '-' }}</td><td>{{ p.ville }}</td><td>{{ p.telephone || '-' }}</td>
+            <td class="actions">
+              @switch (p.statut) {
+                @case ('EN_ATTENTE') {
+                  <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Valider</button>
+                  <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="refuser(p)">Refuser</button>
+                }
+                @case ('VALIDEE') {
+                  <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="suspendre(p)">Suspendre</button>
+                }
+                @case ('SUSPENDUE') {
+                  <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="valider(p)">Revalider</button>
+                }
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+@if (statut() === 'EN_ATTENTE') {
+  <p class="aide">Une pharmacie refusée passe dans l'onglet « Suspendues », d'où elle peut être revalidée.</p>
+}

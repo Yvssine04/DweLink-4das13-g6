@@ -1,0 +1,28 @@
+<div class="page-etroite">
+  <a routerLink="/dons" class="retour">Mes dons</a>
+  <h1>{{ id() ? 'Modifier le don' : 'Proposer un don' }}</h1>
+  <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+  @if (etat() === 'pret') {
+    <form #f="ngForm" class="carte" (ngSubmit)="enregistrer()">
+      <label>Médicament
+        <select name="medicament" required [(ngModel)]="formulaire().medicamentId">
+          <option [ngValue]="null" disabled>Choisir…</option>
+          @for (m of referentiel.medicamentsActifs(); track m.id) { <option [ngValue]="m.id">{{ m.nomCommercial }}</option> }
+        </select>
+      </label>
+      <label>Pharmacie
+        <select name="pharmacie" required [(ngModel)]="formulaire().pharmacieId">
+          <option [ngValue]="null" disabled>Choisir…</option>
+          @for (p of referentiel.pharmacies(); track p.id) { <option [ngValue]="p.id">{{ p.nom }}, {{ p.ville }}</option> }
+        </select>
+      </label>
+      <label>Nombre de boîtes <input type="number" name="quantite" step="1" min="1" required [(ngModel)]="formulaire().quantite"></label>
+      <label>Date de péremption
+        <input type="date" name="datePeremption" required [min]="aujourdhui" [(ngModel)]="formulaire().datePeremption">
+      </label>
+      <p class="aide">Les médicaments périmés ne sont pas acceptés. La pharmacie contrôlera les boîtes.</p>
+      <button class="bouton" [disabled]="f.invalid || envoi()">{{ id() ? 'Enregistrer' : 'Proposer le don' }}</button>
+    </form>
+  }
+</div>

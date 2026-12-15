@@ -14,7 +14,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
                 description = "Microservice de gestion des dons solidaires"),
         servers = {
                 @Server(url = "/", description = "Serveur courant"),
-                @Server(url = "http://localhost:8088", description = "Gateway (8088)"),
+                @Server(url = "http://localhost:5000", description = "Gateway (5000)"),
                 @Server(url = "http://localhost:8086", description = "Donation Microservice (8086)")
         })
 public class DonationServiceApplication {

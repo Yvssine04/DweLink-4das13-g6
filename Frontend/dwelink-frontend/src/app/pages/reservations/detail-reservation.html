@@ -1,0 +1,58 @@
+<a routerLink="/reservations" class="retour">Mes réservations</a>
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+@if (reservation(); as r) {
+  <div class="titre-page">
+    <h1>Réservation {{ r.reference }}</h1>
+    <app-statut [valeur]="r.statut" />
+  </div>
+
+  @if (r.statut === 'CONFIRMEE' && r.codeRetrait) {
+    <section class="carte code-retrait">
+      <h2>Code de retrait</h2>
+      <p class="code">{{ r.codeRetrait }}</p>
+      <p>Présentez ce code à la pharmacie avant le {{ r.dateLimiteRetrait | date: "d MMMM y 'à' HH:mm" }}.</p>
+    </section>
+  }
+
+  <section class="carte">
+    <dl class="fiche">
+      <dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', r.pharmacieId]">{{ referentiel.nomPharmacie(r.pharmacieId) }}</a></dd>
+      <dt>Créée le</dt><dd>{{ r.dateCreation | date: "d MMMM y 'à' HH:mm" }}</dd>
+      @if (r.statut === 'EN_ATTENTE') {
+        <dt>Réponse avant le</dt><dd>{{ r.dateLimiteReponse | date: "d MMMM y 'à' HH:mm" }}</dd>
+      }
+    </dl>
+    <div class="tableau">
+      <table>
+        <thead><tr><th>Médicament</th><th class="nombre">Quantité</th><th class="nombre">Prix unitaire</th><th>Ordonnance</th></tr></thead>
+        <tbody>
+          @for (l of r.lignes; track l.id) {
+            <tr>
+              <td>{{ l.nomMedicament }}</td>
+              <td class="nombre">{{ l.quantite }}</td>
+              <td class="nombre">{{ l.prixUnitaire | number: '1.3-3' }} DT</td>
+              <td>{{ l.ordonnanceRequise ? 'À présenter' : 'Non' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Total : {{ total(r) | number: '1.3-3' }} DT</strong></p>
+    @if (r.statut === 'EN_ATTENTE' || r.statut === 'CONFIRMEE') {
+      <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="annuler()">Annuler la réservation</button>
+    }
+  </section>
+
+  <section class="carte">
+    <h2>Historique</h2>
+    <ul class="liste">
+      @for (h of historique(); track h.id) {
+        <li>
+          <span><app-statut [valeur]="h.nouveauStatut" /> {{ h.motif }}</span>
+          <span class="discret">{{ h.typeActeur | libelle }}, {{ h.dateChangement | date: 'dd/MM/y HH:mm' }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
