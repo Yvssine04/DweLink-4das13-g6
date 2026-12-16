@@ -7,6 +7,7 @@ import { LibellePipe } from '../../partage/libelle.pipe';
 import { Statut } from '../../partage/statut';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { CatalogueService } from '../../services/catalogue.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-liste-medicaments',
@@ -17,6 +18,7 @@ export class ListeMedicaments implements OnInit {
   private readonly catalogueService = inject(CatalogueService);
   protected readonly authentification = inject(AuthentificationService);
 
+  protected readonly imagesUrl = environment.imagesUrl;
   protected readonly filtres = { q: '', categorie: '', laboratoire: '' };
   protected readonly etat = signal<Etat>('chargement');
   protected readonly medicaments = signal<Medicament[]>([]);

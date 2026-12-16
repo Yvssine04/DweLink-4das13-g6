@@ -46,50 +46,60 @@
   @for (m of medicaments(); track m.id) {
     <article class="carte carte-medicament" [class.carte-retiree]="m.statut === 'RETIRE'">
 
-      <!-- Badge statut retiré -->
+      <!-- Badge retiré -->
       @if (m.statut === 'RETIRE') {
         <div class="badge-retire">
           <i class="bi bi-slash-circle"></i> Retiré du marché
         </div>
       }
 
-      <!-- En-tête de la carte -->
-      <div class="medicament-entete">
-        <div class="medicament-icone">
-          <i class="bi bi-capsule"></i>
-        </div>
+      <!-- Image ou icône (même emplacement) -->
+      <div class="medicament-image-wrapper">
+        @if (m.imageUrl) {
+          <img [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial" class="medicament-image">
+        } @else {
+          <div class="medicament-icone-placeholder">
+            <i class="bi bi-capsule"></i>
+          </div>
+        }
+      </div>
+
+      <!-- Corps de la carte -->
+      <div class="medicament-corps">
+
+        <!-- Titre -->
         <div class="medicament-titre">
           <h2><a [routerLink]="['/medicaments', m.id]">{{ m.nomCommercial }}</a></h2>
           <span class="medicament-forme">{{ m.forme | libelle }}</span>
         </div>
+
+        <!-- Tags -->
+        <div class="medicament-infos">
+          @if (m.laboratoire) {
+            <span class="medicament-tag medicament-tag-lab">
+              <i class="bi bi-building"></i> {{ m.laboratoire }}
+            </span>
+          }
+          @if (m.ordonnanceRequise) {
+            <span class="medicament-tag medicament-tag-ordo">
+              <i class="bi bi-file-medical"></i> Ordonnance requise
+            </span>
+          }
+        </div>
+
+        <!-- Compositions -->
+        <p class="medicament-composition discret">
+          @for (c of m.compositions; track c.id; let dernier = $last) {
+            {{ c.nomDci }} {{ c.dosage }} {{ c.unite }}{{ dernier ? '' : ' · ' }}
+          }
+        </p>
+
+        <!-- Lien détail -->
+        <a [routerLink]="['/medicaments', m.id]" class="carte-medicament-lien">
+          Voir la fiche <i class="bi bi-arrow-right"></i>
+        </a>
+
       </div>
-
-      <!-- Tags -->
-      <div class="medicament-infos">
-        @if (m.laboratoire) {
-          <span class="medicament-tag medicament-tag-lab">
-            <i class="bi bi-building"></i> {{ m.laboratoire }}
-          </span>
-        }
-        @if (m.ordonnanceRequise) {
-          <span class="medicament-tag medicament-tag-ordo">
-            <i class="bi bi-file-medical"></i> Ordonnance requise
-          </span>
-        }
-      </div>
-
-      <!-- Compositions -->
-      <p class="medicament-composition discret">
-        @for (c of m.compositions; track c.id; let dernier = $last) {
-          {{ c.nomDci }} {{ c.dosage }} {{ c.unite }}{{ dernier ? '' : ' · ' }}
-        }
-      </p>
-
-      <!-- Lien détail -->
-      <a [routerLink]="['/medicaments', m.id]" class="carte-medicament-lien">
-        Voir la fiche <i class="bi bi-arrow-right"></i>
-      </a>
-
     </article>
   }
 </div>

@@ -254,8 +254,8 @@ strong + app-statut, h2 > app-statut { margin-left: 0.5rem; }
 .carte-medicament {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
+  gap: 0;
+  padding: 0;
   border-radius: 12px;
   transition: box-shadow 0.2s, transform 0.2s;
   position: relative;
@@ -281,25 +281,51 @@ strong + app-statut, h2 > app-statut { margin-left: 0.5rem; }
   font-weight: 700;
   padding: 0.2rem 0.75rem;
   border-radius: 0 12px 0 8px;
+  z-index: 1;
 }
 
-/* En-tête carte médicament */
-.medicament-entete { display: flex; align-items: flex-start; gap: 0.75rem; }
-.medicament-icone {
-  font-size: 1.4rem;
-  width: 2.75rem;
-  height: 2.75rem;
+/* Image pleine largeur en haut de la carte */
+.medicament-image-wrapper {
+  width: 100%;
+  height: 10rem;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: var(--fond);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--bordure);
+}
+.medicament-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.5rem;
+}
+/* Icône placeholder : même zone, même hauteur */
+.medicament-icone-placeholder {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bleu-pale);
-  border-radius: 10px;
-  flex-shrink: 0;
+  font-size: 3rem;
   color: var(--bleu);
+  background: var(--bleu-pale);
 }
+
+/* Corps de la carte (sous l'image ou tout seul) */
+.medicament-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem 1.1rem 1.1rem;
+  flex: 1;
+}
+
+/* Titre */
+.medicament-entete { display: flex; flex-direction: column; gap: 0.65rem; }
 .medicament-titre { flex: 1; min-width: 0; }
 .medicament-titre h2 {
-  margin: 0 0 0.2rem;
+  margin: 0 0 0.15rem;
   font-size: 1rem;
   white-space: nowrap;
   overflow: hidden;
