@@ -31,7 +31,7 @@
       </div>
     </div>
     @if (m.imageUrl) {
-      <img class="detail-hero-image" [src]="'/images/' + m.imageUrl" [alt]="m.nomCommercial">
+      <img class="detail-hero-image" [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial">
     }
   </div>
 
@@ -159,7 +159,7 @@
       </h2>
       @if (m.imageUrl) {
         <div class="detail-image-preview">
-          <img [src]="'/images/' + m.imageUrl" [alt]="m.nomCommercial">
+          <img [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial">
         </div>
       } @else {
         <p class="discret">
