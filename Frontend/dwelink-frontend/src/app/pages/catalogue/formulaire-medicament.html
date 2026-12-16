@@ -1,52 +1,160 @@
-<div class="page-etroite">
-  <a routerLink="/medicaments" class="retour">Catalogue</a>
-  <h1>{{ id() ? 'Modifier le médicament' : 'Ajouter un médicament' }}</h1>
-  <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+<a routerLink="/medicaments" class="retour">
+  <i class="bi bi-arrow-left"></i> Catalogue
+</a>
+<h1>{{ id() ? 'Modifier le médicament' : 'Ajouter un médicament' }}</h1>
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
 
-  @if (etat() === 'pret') {
-    <form #f="ngForm" class="carte" (ngSubmit)="enregistrer()">
-      <label>Nom commercial <input name="nomCommercial" required [(ngModel)]="formulaire().nomCommercial"></label>
-      <label>Code-barres <input name="codeBarres" required [(ngModel)]="formulaire().codeBarres"></label>
-      <label>Forme
+@if (etat() === 'pret') {
+  <form #f="ngForm" class="carte form-med" (ngSubmit)="enregistrer()">
+
+    <!-- Groupe 1 : infos principales -->
+    <div class="form-med-section-titre">
+      <i class="bi bi-clipboard2-pulse"></i> Informations générales
+    </div>
+
+    <div class="form-med-grille">
+
+      <!-- Nom commercial pleine largeur -->
+      <label class="form-med-col-2">Nom commercial
+        <input name="nomCommercial" required [(ngModel)]="formulaire().nomCommercial"
+               placeholder="Ex : Doliprane 1000">
+      </label>
+
+      <!-- Code-barres -->
+      <label>Code-barres
+        <input name="codeBarres" required [(ngModel)]="formulaire().codeBarres"
+               placeholder="Ex : 3400930000011">
+      </label>
+
+      <!-- Forme -->
+      <label>Forme pharmaceutique
         <select name="forme" required [(ngModel)]="formulaire().forme">
-          @for (forme of formes; track forme) { <option [value]="forme">{{ forme | libelle }}</option> }
+          @for (forme of formes; track forme) {
+            <option [value]="forme">{{ forme | libelle }}</option>
+          }
         </select>
       </label>
+
+      <!-- Conservation -->
       <label>Conservation
         <select name="conservation" [(ngModel)]="formulaire().conditionConservation">
-          @for (c of conservations; track c) { <option [value]="c">{{ c | libelle }}</option> }
+          @for (c of conservations; track c) {
+            <option [value]="c">{{ c | libelle }}</option>
+          }
         </select>
       </label>
-      <label>Catégorie (facultatif) <input name="categorie" [(ngModel)]="formulaire().categorie"></label>
-      <label>Laboratoire (facultatif) <input name="laboratoire" [(ngModel)]="formulaire().laboratoire"></label>
-      <label class="case"><input type="checkbox" name="ordonnance" [(ngModel)]="formulaire().ordonnanceRequise"> Ordonnance obligatoire</label>
-      <label class="case"><input type="checkbox" name="stupefiant" [(ngModel)]="formulaire().stupefiant"> Stupéfiant</label>
 
-      @if (id()) {
-        <p class="aide">La composition se modifie depuis la fiche du médicament.</p>
-      } @else {
-        <h2>Composition</h2>
-        @if (principes().length === 0) {
-          <p class="alerte">Aucun principe actif n'existe encore. <a routerLink="/principes-actifs">Créez-en un</a> d'abord.</p>
-        }
-        @for (ligne of lignes(); track ligne; let i = $index) {
-          <div class="ligne-formulaire">
-            <label>Principe actif
-              <select [name]="'principe' + i" required [(ngModel)]="ligne.principeActifId">
-                <option [ngValue]="null" disabled>Choisir…</option>
-                @for (p of principes(); track p.id) { <option [ngValue]="p.id">{{ p.nomDci }}</option> }
-              </select>
-            </label>
-            <label>Dosage <input type="number" [name]="'dosage' + i" step="any" min="0.0001" required [(ngModel)]="ligne.dosage"></label>
-            <label>Unité <input [name]="'unite' + i" required [(ngModel)]="ligne.unite"></label>
-            @if (lignes().length > 1) {
-              <button type="button" class="bouton bouton-petit bouton-danger" (click)="retirerLigne(ligne)">Retirer</button>
-            }
+      <!-- Catégorie -->
+      <label>Catégorie <small>(facultatif)</small>
+        <input name="categorie" [(ngModel)]="formulaire().categorie"
+               placeholder="Ex : Antibiotique">
+      </label>
+
+      <!-- Laboratoire -->
+      <label>Laboratoire <small>(facultatif)</small>
+        <input name="laboratoire" [(ngModel)]="formulaire().laboratoire"
+               placeholder="Ex : Sanofi">
+      </label>
+
+      <!-- Cases à cocher -->
+      <div class="form-med-cases">
+        <label class="case">
+          <input type="checkbox" name="ordonnance" [(ngModel)]="formulaire().ordonnanceRequise">
+          <i class="bi bi-file-medical"></i> Ordonnance obligatoire
+        </label>
+        <label class="case">
+          <input type="checkbox" name="stupefiant" [(ngModel)]="formulaire().stupefiant">
+          <i class="bi bi-exclamation-triangle"></i> Stupéfiant
+        </label>
+      </div>
+
+    </div>
+
+    <!-- Groupe 2 : image -->
+    <div class="form-med-section-titre">
+      <i class="bi bi-image"></i> Image
+      <span class="form-med-aide">facultatif · JPG, PNG, WEBP · 2 Mo max</span>
+    </div>
+
+    <div class="form-med-image">
+      <!-- Aperçu -->
+      <div class="form-med-apercu">
+        @if (imageApercuUrl) {
+          <img [src]="imageApercuUrl" alt="Aperçu de l'image">
+        } @else {
+          <div class="form-med-placeholder">
+            <i class="bi bi-image-alt"></i>
+            <span>Aucune image sélectionnée</span>
           </div>
         }
-        <button type="button" class="bouton bouton-secondaire" (click)="ajouterLigne()">Ajouter un principe actif</button>
+      </div>
+      <!-- Boutons image -->
+      <div class="form-med-image-actions">
+        <label class="bouton bouton-secondaire bouton-fichier">
+          <i class="bi bi-upload"></i>
+          {{ imageApercuUrl ? "Changer l'image" : 'Choisir une image' }}
+          <input type="file" accept="image/jpeg,image/png,image/webp"
+                 (change)="selectionnerImage($any($event.target))">
+        </label>
+        @if (imageApercuUrl) {
+          <button type="button" class="bouton bouton-danger" (click)="effacerImage()">
+            <i class="bi bi-trash3"></i> Retirer
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Groupe 3 : composition (création uniquement) -->
+    @if (id()) {
+      <p class="aide">
+        <i class="bi bi-info-circle"></i>
+        La composition se modifie depuis la fiche du médicament.
+      </p>
+    } @else {
+      <div class="form-med-section-titre">
+        <i class="bi bi-eyedropper"></i> Composition
+      </div>
+      @if (principes().length === 0) {
+        <p class="alerte">
+          Aucun principe actif n'existe encore.
+          <a routerLink="/principes-actifs">Créez-en un</a> d'abord.
+        </p>
       }
-      <button class="bouton" [disabled]="f.invalid || envoi()">{{ id() ? 'Enregistrer' : 'Ajouter au catalogue' }}</button>
-    </form>
-  }
-</div>
+      @for (ligne of lignes(); track ligne; let i = $index) {
+        <div class="ligne-formulaire">
+          <label>Principe actif
+            <select [name]="'principe' + i" required [(ngModel)]="ligne.principeActifId">
+              <option [ngValue]="null" disabled>Choisir…</option>
+              @for (p of principes(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nomDci }}</option>
+              }
+            </select>
+          </label>
+          <label>Dosage
+            <input type="number" [name]="'dosage' + i" step="any"
+                   min="0.0001" required [(ngModel)]="ligne.dosage">
+          </label>
+          <label>Unité
+            <input [name]="'unite' + i" required [(ngModel)]="ligne.unite" placeholder="mg">
+          </label>
+          @if (lignes().length > 1) {
+            <button type="button" class="bouton bouton-petit bouton-danger"
+                    (click)="retirerLigne(ligne)">
+              <i class="bi bi-trash3"></i>
+            </button>
+          }
+        </div>
+      }
+      <button type="button" class="bouton bouton-secondaire bouton-petit" (click)="ajouterLigne()">
+        <i class="bi bi-plus-circle"></i> Ajouter un principe actif
+      </button>
+    }
+
+    <!-- Bouton soumettre -->
+    <button class="bouton form-med-soumettre" [disabled]="f.invalid || envoi()">
+      <i class="bi bi-check-circle"></i>
+      {{ id() ? 'Enregistrer les modifications' : 'Ajouter au catalogue' }}
+    </button>
+
+  </form>
+}

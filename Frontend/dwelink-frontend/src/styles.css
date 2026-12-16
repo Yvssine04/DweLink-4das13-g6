@@ -480,6 +480,40 @@ strong + app-statut, h2 > app-statut { margin-left: 0.5rem; }
   padding: 0.5rem;
 }
 
+/* Formulaire – section image */
+.form-image-section { width: 100%; }
+.form-image-section h2 { display: flex; align-items: center; gap: 0.4rem; }
+.form-image-apercu {
+  width: 100%;
+  height: 12rem;
+  border: 2px dashed var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+  background: var(--fond);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.form-image-apercu img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.5rem;
+}
+.form-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texte-discret);
+  font-size: 0.9rem;
+}
+.form-image-placeholder .bi {
+  font-size: 2.5rem;
+  color: var(--bordure);
+}
+
 /* Responsive catalogue */
 @media (max-width: 900px) {
   .recherche-grille { grid-template-columns: 1fr 1fr; }
@@ -493,4 +527,205 @@ strong + app-statut, h2 > app-statut { margin-left: 0.5rem; }
   .detail-hero-icone { width: 3.5rem; height: 3.5rem; font-size: 2rem; }
   .detail-hero-info h1 { font-size: 1.5rem; }
   .grille-medicaments { grid-template-columns: 1fr; }
+}
+
+/* =====================================================
+   FORMULAIRE MEDICAMENT - layout 2 colonnes
+   ===================================================== */
+.form-medicament {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 1.25rem;
+  align-items: start;
+}
+.form-medicament-champs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.form-medicament-image {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  position: sticky;
+  top: 5rem;
+}
+.form-section-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--texte-discret);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--bleu-pale);
+  width: 100%;
+}
+.form-section-titre small { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: auto; }
+.form-ligne-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1rem;
+  width: 100%;
+}
+.form-ligne-cases {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.form-btn-soumettre { width: 100%; justify-content: center; margin-top: 0.5rem; }
+.form-image-apercu {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px dashed var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  background: var(--fond);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s;
+}
+.form-image-apercu img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.5rem;
+}
+.form-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texte-discret);
+  font-size: 0.85rem;
+}
+.form-image-placeholder .bi { font-size: 2.5rem; color: var(--bordure); }
+@media (max-width: 800px) {
+  .form-medicament { grid-template-columns: 1fr; }
+  .form-medicament-image { position: static; }
+}
+@media (max-width: 600px) {
+  .form-ligne-2 { grid-template-columns: 1fr; }
+}
+
+/* =====================================================
+   FORMULAIRE MEDICAMENT - une carte large
+   ===================================================== */
+
+/* Annule les regles globales form sur .form-med */
+.form-med {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 1.25rem;
+  max-width: 100%;
+}
+
+/* Les labels dans la grille ne prennent pas width:100% force */
+.form-med-grille label {
+  width: auto;
+  min-width: 0;
+}
+
+/* Titre de section */
+.form-med-section-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--texte-discret);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--bleu-pale);
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.form-med-aide {
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--texte-discret);
+  margin-left: auto;
+}
+
+/* Grille 3 colonnes */
+.form-med-grille {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem 1.25rem;
+  width: 100%;
+  align-items: start;
+}
+.form-med-col-2 { grid-column: span 2; }
+.form-med-cases {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Section image */
+.form-med-image {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+  width: 100%;
+}
+.form-med-apercu {
+  width: 11rem;
+  height: 11rem;
+  flex-shrink: 0;
+  border: 2px dashed var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  background: var(--fond);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s;
+}
+.form-med-apercu img { width: 100%; height: 100%; object-fit: contain; padding: 0.4rem; }
+.form-med-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texte-discret);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.form-med-placeholder .bi { font-size: 2.5rem; color: var(--bordure); }
+.form-med-image-actions { display: flex; flex-direction: column; gap: 0.6rem; padding-top: 0.25rem; }
+
+/* Bouton soumettre */
+.form-med-soumettre { width: 100%; justify-content: center; padding: 0.75rem; font-size: 1rem; }
+
+/* Responsive */
+@media (max-width: 860px) {
+  .form-med-grille { grid-template-columns: 1fr 1fr; }
+  .form-med-col-2 { grid-column: 1 / -1; }
+}
+@media (max-width: 550px) {
+  .form-med-grille { grid-template-columns: 1fr; }
+  .form-med-col-2 { grid-column: 1; }
+  .form-med-image { flex-direction: column; align-items: stretch; }
+  .form-med-apercu { width: 100%; height: 10rem; }
+}
+
+/* Aligne input et select dans la grille du formulaire medicament */
+.form-med-grille input,
+.form-med-grille select {
+  height: 2.7rem;
+}
+
+/* Corrige l alignement vertical des cellules dans la grille medicament */
+.form-med-grille {
+  align-items: end;
 }

@@ -151,38 +151,6 @@
     }
   </section>
 
-  <!-- Image (admin) -->
-  @if (authentification.estAdmin()) {
-    <section class="carte detail-section">
-      <h2 class="detail-section-titre">
-        <i class="bi bi-image"></i> Image du médicament
-      </h2>
-      @if (m.imageUrl) {
-        <div class="detail-image-preview">
-          <img [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial">
-        </div>
-      } @else {
-        <p class="discret">
-          <i class="bi bi-image-alt"></i> Aucune image enregistrée.
-        </p>
-      }
-      <p class="aide">JPG, PNG ou WEBP · 2 Mo maximum</p>
-      <div class="actions">
-        <label class="bouton bouton-secondaire bouton-fichier">
-          <i class="bi bi-upload"></i>
-          {{ m.imageUrl ? "Remplacer l'image" : 'Ajouter une image' }}
-          <input #image type="file" accept="image/jpeg,image/png,image/webp"
-                 [disabled]="envoi()" (change)="envoyerImage(m, image)">
-        </label>
-        @if (m.imageUrl) {
-          <button type="button" class="bouton bouton-danger" (click)="supprimerImage(m)">
-            <i class="bi bi-trash3"></i> Supprimer
-          </button>
-        }
-      </div>
-    </section>
-  }
-
   <!-- Équivalents -->
   <section class="carte detail-section">
     <h2 class="detail-section-titre">

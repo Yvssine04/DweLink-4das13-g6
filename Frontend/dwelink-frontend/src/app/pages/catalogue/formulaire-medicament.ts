@@ -6,6 +6,7 @@ import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { CatalogueService } from '../../services/catalogue.service';
+import { environment } from '../../../environments/environment';
 
 interface LigneComposition {
   principeActifId: number | null;
@@ -15,7 +16,9 @@ interface LigneComposition {
 
 const nouvelleLigne = (): LigneComposition => ({ principeActifId: null, dosage: null, unite: 'mg' });
 
-/** Création (avec composition) ou modification (la composition se gère depuis la fiche). */
+const TAILLE_MAX_IMAGE = 2 * 1024 * 1024;
+
+
 @Component({
   selector: 'app-formulaire-medicament',
   imports: [FormsModule, RouterLink, EtatListe, LibellePipe],
@@ -38,6 +41,13 @@ export class FormulaireMedicament implements OnInit {
     nomCommercial: '', codeBarres: '', forme: 'COMPRIME', ordonnanceRequise: false,
     conditionConservation: 'AMBIANTE', stupefiant: false, categorie: '', laboratoire: '',
   });
+
+
+  protected imageFichier: File | null = null;
+  
+  protected imageApercuUrl: string | null = null;
+  
+  protected readonly imagesUrl = environment.imagesUrl;
 
   ngOnInit(): void {
     this.charger();
@@ -69,6 +79,26 @@ export class FormulaireMedicament implements OnInit {
     });
   }
 
+  protected selectionnerImage(champ: HTMLInputElement): void {
+    const fichier = champ.files?.[0];
+    if (!fichier) return;
+    champ.value = '';
+    if (fichier.size > TAILLE_MAX_IMAGE) {
+      this.messages.erreur("L'image dépasse 2 Mo. Choisissez un fichier plus léger.");
+      return;
+    }
+    this.imageFichier = fichier;
+    this.imageApercuUrl = URL.createObjectURL(fichier);
+  }
+
+  protected effacerImage(): void {
+    this.imageFichier = null;
+    if (this.imageApercuUrl) {
+      URL.revokeObjectURL(this.imageApercuUrl);
+      this.imageApercuUrl = null;
+    }
+  }
+
   protected ajouterLigne(): void {
     this.lignes.update((lignes) => [...lignes, nouvelleLigne()]);
   }
@@ -84,17 +114,33 @@ export class FormulaireMedicament implements OnInit {
     };
     const id = this.id();
     const compositions = this.lignes().map((l) => ({
-      // Le formulaire est invalide tant que ces champs sont vides
       principeActifId: l.principeActifId!, dosage: l.dosage!, unite: l.unite,
     }));
     this.envoi.set(true);
     const appel = id
       ? this.catalogueService.modifier(Number(id), requete)
       : this.catalogueService.creer({ ...requete, compositions });
+
     appel.subscribe({
       next: (medicament) => {
-        this.messages.succes(id ? 'Médicament modifié.' : 'Médicament ajouté au catalogue.');
-        void this.router.navigate(['/medicaments', medicament.id]);
+      
+        if (this.imageFichier) {
+          this.catalogueService.ajouterImage(medicament.id, this.imageFichier).subscribe({
+            next: () => {
+              this.messages.succes(id ? 'Médicament modifié avec image.' : 'Médicament ajouté avec image.');
+              void this.router.navigate(['/medicaments', medicament.id]);
+            },
+            error: () => {
+              
+              this.messages.succes(id ? 'Médicament modifié.' : 'Médicament ajouté.');
+              this.messages.erreur("L'image n'a pas pu être enregistrée.");
+              void this.router.navigate(['/medicaments', medicament.id]);
+            },
+          });
+        } else {
+          this.messages.succes(id ? 'Médicament modifié.' : 'Médicament ajouté au catalogue.');
+          void this.router.navigate(['/medicaments', medicament.id]);
+        }
       },
       error: () => this.envoi.set(false),
     });
