@@ -55,3 +55,8 @@ spring.cloud.openfeign.client.config.default.logger-level=basic
 spring.cloud.openfeign.client.config.default.connect-timeout=3000
 spring.cloud.openfeign.client.config.default.read-timeout=5000
 logging.level.tn.dwelink.catalogservice.client=DEBUG
+
+
+spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8180/realms/dwelink
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri=${KEYCLOAK_JWK_URI:http://localhost:8180/realms/dwelink/protocol/openid-connect/certs}
+
