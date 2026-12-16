@@ -2,7 +2,9 @@
 <div class="titre-page">
   <div class="titre-page-texte">
     <h1>Catalogue des médicaments</h1>
-    <p class="discret">{{ medicaments().length }} médicament{{ medicaments().length > 1 ? 's' : '' }} trouvé{{ medicaments().length > 1 ? 's' : '' }}</p>
+    <p class="discret">
+      {{ tousLesMedicaments().length }} médicament{{ tousLesMedicaments().length > 1 ? 's' : '' }} trouvé{{ tousLesMedicaments().length > 1 ? 's' : '' }}
+    </p>
   </div>
   @if (authentification.estAdmin()) {
     <a routerLink="/admin/medicaments/nouveau" class="bouton">
@@ -11,34 +13,35 @@
   }
 </div>
 
-<!-- Barre de recherche -->
-<form class="carte carte-recherche" (ngSubmit)="rechercher()">
-  <div class="recherche-grille">
-    <label class="recherche-champ recherche-champ-large">
-      <span class="recherche-label"><i class="bi bi-search"></i> Nom du médicament</span>
-      <input name="q" [(ngModel)]="filtres.q" placeholder="Ex : Doliprane, Amoxicilline…">
-    </label>
-    <label class="recherche-champ">
-      <span class="recherche-label"><i class="bi bi-folder2"></i> Catégorie</span>
-      <input name="categorie" [(ngModel)]="filtres.categorie" placeholder="Ex : Antibiotique…">
-    </label>
-    <label class="recherche-champ">
-      <span class="recherche-label"><i class="bi bi-building"></i> Laboratoire</span>
-      <input name="laboratoire" [(ngModel)]="filtres.laboratoire" placeholder="Ex : Sanofi…">
-    </label>
-  </div>
-  <div class="recherche-actions">
-    <button class="bouton" type="submit">
-      <i class="bi bi-search"></i> Rechercher
-    </button>
-    <button class="bouton bouton-secondaire" type="button"
-      (click)="filtres.q=''; filtres.categorie=''; filtres.laboratoire=''; rechercher()">
-      <i class="bi bi-x-circle"></i> Réinitialiser
-    </button>
+<!-- Barre de recherche : champs + boutons sur une seule ligne -->
+<form class="carte recherche-barre" (ngSubmit)="rechercher()">
+  <label class="recherche-champ-large">
+    <span class="recherche-label"><i class="bi bi-search"></i> Nom</span>
+    <input name="q" [(ngModel)]="filtres.q" placeholder="Ex : Doliprane…">
+  </label>
+  <label>
+    <span class="recherche-label"><i class="bi bi-folder2"></i> Catégorie</span>
+    <input name="categorie" [(ngModel)]="filtres.categorie" placeholder="Ex : Antibiotique…">
+  </label>
+  <label>
+    <span class="recherche-label"><i class="bi bi-building"></i> Laboratoire</span>
+    <input name="laboratoire" [(ngModel)]="filtres.laboratoire" placeholder="Ex : Sanofi…">
+  </label>
+  <div class="recherche-boutons-wrapper">
+    <span class="recherche-label" aria-hidden="true">&nbsp;</span>
+    <div class="recherche-boutons-groupe">
+      <button class="bouton" type="submit">
+        <i class="bi bi-search"></i> Rechercher
+      </button>
+      <button class="bouton bouton-secondaire" type="button"
+        (click)="filtres.q=''; filtres.categorie=''; filtres.laboratoire=''; rechercher()">
+        <i class="bi bi-x-circle"></i> Réinitialiser
+      </button>
+    </div>
   </div>
 </form>
 
-<app-etat-liste [etat]="etat()" [vide]="medicaments().length === 0" (reessayer)="rechercher()"
+<app-etat-liste [etat]="etat()" [vide]="tousLesMedicaments().length === 0" (reessayer)="rechercher()"
                 messageVide="Aucun médicament ne correspond à votre recherche." />
 
 <!-- Grille des médicaments -->
@@ -46,14 +49,12 @@
   @for (m of medicaments(); track m.id) {
     <article class="carte carte-medicament" [class.carte-retiree]="m.statut === 'RETIRE'">
 
-      <!-- Badge retiré -->
       @if (m.statut === 'RETIRE') {
         <div class="badge-retire">
           <i class="bi bi-slash-circle"></i> Retiré du marché
         </div>
       }
 
-      <!-- Image ou icône (même emplacement) -->
       <div class="medicament-image-wrapper">
         @if (m.imageUrl) {
           <img [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial" class="medicament-image">
@@ -64,16 +65,11 @@
         }
       </div>
 
-      <!-- Corps de la carte -->
       <div class="medicament-corps">
-
-        <!-- Titre -->
         <div class="medicament-titre">
           <h2><a [routerLink]="['/medicaments', m.id]">{{ m.nomCommercial }}</a></h2>
           <span class="medicament-forme">{{ m.forme | libelle }}</span>
         </div>
-
-        <!-- Tags -->
         <div class="medicament-infos">
           @if (m.laboratoire) {
             <span class="medicament-tag medicament-tag-lab">
@@ -86,20 +82,50 @@
             </span>
           }
         </div>
-
-        <!-- Compositions -->
         <p class="medicament-composition discret">
           @for (c of m.compositions; track c.id; let dernier = $last) {
             {{ c.nomDci }} {{ c.dosage }} {{ c.unite }}{{ dernier ? '' : ' · ' }}
           }
         </p>
-
-        <!-- Lien détail -->
         <a [routerLink]="['/medicaments', m.id]" class="carte-medicament-lien">
           Voir la fiche <i class="bi bi-arrow-right"></i>
         </a>
-
       </div>
     </article>
   }
 </div>
+
+<!-- Pagination -->
+@if (totalPages() > 1) {
+  <nav class="pagination-nav" aria-label="Pagination">
+    <!-- Précédent -->
+    <button class="page-btn" [disabled]="pageCourante() === 1"
+            (click)="allerPage(pageCourante() - 1)" aria-label="Page précédente">
+      <i class="bi bi-chevron-left"></i>
+    </button>
+
+    <!-- Numéros -->
+    @for (p of pages(); track $index) {
+      @if (p === null) {
+        <span class="page-ellipsis">…</span>
+      } @else {
+        <button class="page-btn" [class.page-active]="p === pageCourante()"
+                (click)="allerPage(p)" [attr.aria-current]="p === pageCourante() ? 'page' : null">
+          {{ p }}
+        </button>
+      }
+    }
+
+    <!-- Suivant -->
+    <button class="page-btn" [disabled]="pageCourante() === totalPages()"
+            (click)="allerPage(pageCourante() + 1)" aria-label="Page suivante">
+      <i class="bi bi-chevron-right"></i>
+    </button>
+
+    <!-- Infos -->
+    <span class="page-info discret">
+      {{ (pageCourante() - 1) * parPage + 1 }}–{{ pageCourante() * parPage > tousLesMedicaments().length ? tousLesMedicaments().length : pageCourante() * parPage }}
+      sur {{ tousLesMedicaments().length }}
+    </span>
+  </nav>
+}

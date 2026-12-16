@@ -729,3 +729,168 @@ strong + app-statut, h2 > app-statut { margin-left: 0.5rem; }
 .form-med-grille {
   align-items: end;
 }
+
+/* =====================================================
+   RECHERCHE - barre sur une seule ligne
+   ===================================================== */
+.recherche-barre {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.recherche-barre label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 10rem;
+  min-width: 0;
+  width: auto;
+  font-weight: 600;
+}
+.recherche-champ-large { flex: 2 1 14rem; }
+.recherche-label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--texte-discret);
+}
+.recherche-boutons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   PAGINATION
+   ===================================================== */
+.pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bordure);
+}
+.page-btn {
+  min-width: 2.2rem;
+  height: 2.2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--blanc);
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.page-btn:hover:not(:disabled) {
+  background: var(--bleu-pale);
+  border-color: var(--bleu);
+  color: var(--bleu);
+}
+.page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.page-active {
+  background: var(--bleu);
+  border-color: var(--bleu);
+  color: var(--blanc);
+}
+.page-active:hover {
+  background: var(--bleu-fonce) !important;
+}
+.page-ellipsis {
+  min-width: 2.2rem;
+  text-align: center;
+  color: var(--texte-discret);
+  font-weight: 600;
+}
+.page-info {
+  margin-left: 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* Faux label vide pour aligner les boutons avec les champs */
+.recherche-boutons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.recherche-label-vide {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  visibility: hidden;
+  user-select: none;
+  content: "\00a0";
+  min-height: 1.2em;
+}
+.recherche-boutons-ligne {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Surcharge finale recherche-barre : grille CSS alignement parfait */
+.recherche-barre {
+  display: grid !important;
+  grid-template-columns: 2fr 1fr 1fr auto auto;
+  align-items: end;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem !important;
+  margin-bottom: 1.5rem;
+}
+.recherche-barre label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: auto;
+  font-weight: 600;
+  margin: 0;
+}
+.recherche-barre .bouton {
+  height: 2.7rem;
+  white-space: nowrap;
+}
+
+/* Wrapper boutons : meme structure que label (span + element) */
+.recherche-boutons-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.recherche-boutons-groupe {
+  display: flex;
+  gap: 0.5rem;
+  height: 2.7rem;
+}
+.recherche-boutons-groupe .bouton {
+  height: 100%;
+  white-space: nowrap;
+}
+
+/* Grille recherche avec wrapper boutons */
+.recherche-barre {
+  display: grid !important;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: start;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem !important;
+  margin-bottom: 1.5rem;
+}
