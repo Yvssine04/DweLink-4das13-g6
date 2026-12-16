@@ -33,6 +33,9 @@ build/
 .vscode/
 
 
-uploads/
+uploads/*
+!uploads/medicaments/
+uploads/medicaments/*
+!uploads/medicaments/medicament-23.jpg
 src/main/resources/application.properties
 .idea/
