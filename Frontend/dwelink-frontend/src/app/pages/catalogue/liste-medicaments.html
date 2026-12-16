@@ -1,30 +1,95 @@
+<!-- Barre de titre -->
 <div class="titre-page">
-  <h1>Catalogue des médicaments</h1>
+  <div class="titre-page-texte">
+    <h1>Catalogue des médicaments</h1>
+    <p class="discret">{{ medicaments().length }} médicament{{ medicaments().length > 1 ? 's' : '' }} trouvé{{ medicaments().length > 1 ? 's' : '' }}</p>
+  </div>
   @if (authentification.estAdmin()) {
-    <a routerLink="/admin/medicaments/nouveau" class="bouton">Ajouter un médicament</a>
+    <a routerLink="/admin/medicaments/nouveau" class="bouton">
+      <i class="bi bi-plus-circle"></i> Ajouter un médicament
+    </a>
   }
 </div>
 
-<form class="carte ligne-formulaire" (ngSubmit)="rechercher()">
-  <label>Nom <input name="q" [(ngModel)]="filtres.q"></label>
-  <label>Catégorie exacte <input name="categorie" [(ngModel)]="filtres.categorie"></label>
-  <label>Laboratoire exact <input name="laboratoire" [(ngModel)]="filtres.laboratoire"></label>
-  <button class="bouton">Rechercher</button>
+<!-- Barre de recherche -->
+<form class="carte carte-recherche" (ngSubmit)="rechercher()">
+  <div class="recherche-grille">
+    <label class="recherche-champ recherche-champ-large">
+      <span class="recherche-label"><i class="bi bi-search"></i> Nom du médicament</span>
+      <input name="q" [(ngModel)]="filtres.q" placeholder="Ex : Doliprane, Amoxicilline…">
+    </label>
+    <label class="recherche-champ">
+      <span class="recherche-label"><i class="bi bi-folder2"></i> Catégorie</span>
+      <input name="categorie" [(ngModel)]="filtres.categorie" placeholder="Ex : Antibiotique…">
+    </label>
+    <label class="recherche-champ">
+      <span class="recherche-label"><i class="bi bi-building"></i> Laboratoire</span>
+      <input name="laboratoire" [(ngModel)]="filtres.laboratoire" placeholder="Ex : Sanofi…">
+    </label>
+  </div>
+  <div class="recherche-actions">
+    <button class="bouton" type="submit">
+      <i class="bi bi-search"></i> Rechercher
+    </button>
+    <button class="bouton bouton-secondaire" type="button"
+      (click)="filtres.q=''; filtres.categorie=''; filtres.laboratoire=''; rechercher()">
+      <i class="bi bi-x-circle"></i> Réinitialiser
+    </button>
+  </div>
 </form>
 
 <app-etat-liste [etat]="etat()" [vide]="medicaments().length === 0" (reessayer)="rechercher()"
                 messageVide="Aucun médicament ne correspond à votre recherche." />
 
-<div class="grille">
+<!-- Grille des médicaments -->
+<div class="grille grille-medicaments">
   @for (m of medicaments(); track m.id) {
-    <article class="carte">
-      <h2><a [routerLink]="['/medicaments', m.id]">{{ m.nomCommercial }}</a></h2>
-      <p>{{ m.forme | libelle }}@if (m.laboratoire) {, {{ m.laboratoire }}}</p>
-      <p class="discret">
-        @for (c of m.compositions; track c.id; let dernier = $last) { {{ c.nomDci }} {{ c.dosage }} {{ c.unite }}{{ dernier ? '' : ', ' }} }
+    <article class="carte carte-medicament" [class.carte-retiree]="m.statut === 'RETIRE'">
+
+      <!-- Badge statut retiré -->
+      @if (m.statut === 'RETIRE') {
+        <div class="badge-retire">
+          <i class="bi bi-slash-circle"></i> Retiré du marché
+        </div>
+      }
+
+      <!-- En-tête de la carte -->
+      <div class="medicament-entete">
+        <div class="medicament-icone">
+          <i class="bi bi-capsule"></i>
+        </div>
+        <div class="medicament-titre">
+          <h2><a [routerLink]="['/medicaments', m.id]">{{ m.nomCommercial }}</a></h2>
+          <span class="medicament-forme">{{ m.forme | libelle }}</span>
+        </div>
+      </div>
+
+      <!-- Tags -->
+      <div class="medicament-infos">
+        @if (m.laboratoire) {
+          <span class="medicament-tag medicament-tag-lab">
+            <i class="bi bi-building"></i> {{ m.laboratoire }}
+          </span>
+        }
+        @if (m.ordonnanceRequise) {
+          <span class="medicament-tag medicament-tag-ordo">
+            <i class="bi bi-file-medical"></i> Ordonnance requise
+          </span>
+        }
+      </div>
+
+      <!-- Compositions -->
+      <p class="medicament-composition discret">
+        @for (c of m.compositions; track c.id; let dernier = $last) {
+          {{ c.nomDci }} {{ c.dosage }} {{ c.unite }}{{ dernier ? '' : ' · ' }}
+        }
       </p>
-      @if (m.ordonnanceRequise) { <span class="statut statut-attente">Sur ordonnance</span> }
-      @if (m.statut === 'RETIRE') { <app-statut [valeur]="m.statut" /> }
+
+      <!-- Lien détail -->
+      <a [routerLink]="['/medicaments', m.id]" class="carte-medicament-lien">
+        Voir la fiche <i class="bi bi-arrow-right"></i>
+      </a>
+
     </article>
   }
 </div>
