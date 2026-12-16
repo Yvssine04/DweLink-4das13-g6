@@ -1,85 +1,176 @@
-<a routerLink="/medicaments" class="retour">Catalogue</a>
+<a routerLink="/medicaments" class="retour">
+  <i class="bi bi-arrow-left"></i> Retour au catalogue
+</a>
 <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
 
 @if (medicament(); as m) {
-  <div class="titre-page">
-    <h1>{{ m.nomCommercial }}</h1>
-    <app-statut [valeur]="m.statut" />
+
+  <!-- Bandeau hero -->
+  <div class="detail-hero" [class.detail-hero-retire]="m.statut === 'RETIRE'">
+    <div class="detail-hero-icone">
+      <i class="bi bi-capsule-pill"></i>
+    </div>
+    <div class="detail-hero-info">
+      <h1>{{ m.nomCommercial }}</h1>
+      <p class="detail-hero-sous-titre">
+        {{ m.forme | libelle }}
+        @if (m.laboratoire) { · {{ m.laboratoire }} }
+      </p>
+      <div class="detail-hero-badges">
+        <app-statut [valeur]="m.statut" />
+        @if (m.ordonnanceRequise) {
+          <span class="statut statut-attente">
+            <i class="bi bi-file-medical"></i> Sur ordonnance
+          </span>
+        }
+        @if (m.stupefiant) {
+          <span class="statut statut-negatif">
+            <i class="bi bi-exclamation-triangle"></i> Stupéfiant
+          </span>
+        }
+      </div>
+    </div>
+    @if (m.imageUrl) {
+      <img class="detail-hero-image" [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial">
+    }
   </div>
 
-  <section class="carte">
-    <dl class="fiche">
-      <dt>Forme</dt><dd>{{ m.forme | libelle }}</dd>
-      <dt>Code-barres</dt><dd>{{ m.codeBarres }}</dd>
-      <dt>Ordonnance</dt><dd>{{ m.ordonnanceRequise ? 'Obligatoire' : 'Non obligatoire' }}</dd>
-      <dt>Stupéfiant</dt><dd>{{ m.stupefiant ? 'Oui' : 'Non' }}</dd>
-      <dt>Conservation</dt><dd>{{ m.conditionConservation | libelle }}</dd>
-      <dt>Catégorie</dt><dd>{{ m.categorie || 'Non renseignée' }}</dd>
-      <dt>Laboratoire</dt><dd>{{ m.laboratoire || 'Non renseigné' }}</dd>
-      @if (m.dateRetrait) { <dt>Retiré le</dt><dd>{{ m.dateRetrait | date: 'd MMMM y' }}</dd> }
-    </dl>
-    <div class="actions">
-      @if (m.statut === 'ACTIF') {
-        <a class="bouton" routerLink="/disponibilite" [queryParams]="{ medicamentId: m.id }">Trouver en pharmacie</a>
-        @if (authentification.estAdmin()) {
-          <a class="bouton bouton-secondaire" [routerLink]="['/admin/medicaments', m.id, 'modifier']">Modifier</a>
-          <button type="button" class="bouton bouton-danger" (click)="retirer(m)">Retirer du marché</button>
-        }
-      }
-    </div>
-  </section>
+  <!-- Fiche + actions -->
+  <div class="detail-grille">
 
-  <section class="carte">
-    <h2>Composition</h2>
-    <ul class="liste">
+    <!-- Fiche technique -->
+    <section class="carte detail-section">
+      <h2 class="detail-section-titre">
+        <i class="bi bi-clipboard2-pulse"></i> Informations
+      </h2>
+      <dl class="fiche fiche-pro">
+        <dt>Forme</dt>       <dd>{{ m.forme | libelle }}</dd>
+        <dt>Code-barres</dt> <dd><code class="code-barres">{{ m.codeBarres }}</code></dd>
+        <dt>Ordonnance</dt>
+        <dd>
+          @if (m.ordonnanceRequise) {
+            <i class="bi bi-check-circle-fill" style="color:var(--vert)"></i> Obligatoire
+          } @else {
+            <i class="bi bi-x-circle" style="color:var(--texte-discret)"></i> Non obligatoire
+          }
+        </dd>
+        <dt>Stupéfiant</dt>
+        <dd>
+          @if (m.stupefiant) {
+            <i class="bi bi-exclamation-triangle-fill" style="color:var(--rouge)"></i> Oui
+          } @else {
+            <i class="bi bi-x-circle" style="color:var(--texte-discret)"></i> Non
+          }
+        </dd>
+        <dt>Conservation</dt><dd>{{ m.conditionConservation | libelle }}</dd>
+        <dt>Catégorie</dt>   <dd>{{ m.categorie || '—' }}</dd>
+        <dt>Laboratoire</dt> <dd>{{ m.laboratoire || '—' }}</dd>
+        @if (m.dateRetrait) {
+          <dt>Retiré le</dt>
+          <dd class="detail-date-retrait">
+            <i class="bi bi-calendar-x"></i>
+            {{ m.dateRetrait | date: 'd MMMM y' }}
+          </dd>
+        }
+      </dl>
+    </section>
+
+    <!-- Actions -->
+    <section class="carte detail-section">
+      <h2 class="detail-section-titre">
+        <i class="bi bi-lightning-charge"></i> Actions
+      </h2>
+      <div class="detail-actions">
+        @if (m.statut === 'ACTIF') {
+          <a class="bouton detail-action-btn" routerLink="/disponibilite" [queryParams]="{ medicamentId: m.id }">
+            <i class="bi bi-geo-alt"></i> Trouver en pharmacie
+          </a>
+          @if (authentification.estAdmin()) {
+            <a class="bouton bouton-secondaire detail-action-btn"
+               [routerLink]="['/admin/medicaments', m.id, 'modifier']">
+              <i class="bi bi-pencil-square"></i> Modifier la fiche
+            </a>
+            <button type="button" class="bouton bouton-danger detail-action-btn" (click)="retirer(m)">
+              <i class="bi bi-slash-circle"></i> Retirer du marché
+            </button>
+          }
+        } @else {
+          <p class="discret">
+            <i class="bi bi-info-circle"></i>
+            Ce médicament a été retiré du marché.
+          </p>
+        }
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Composition -->
+  <section class="carte detail-section">
+    <h2 class="detail-section-titre">
+      <i class="bi bi-eyedropper"></i> Composition
+    </h2>
+    <ul class="liste liste-composition">
       @for (c of m.compositions; track c.id) {
-        <li>
-          <span>{{ c.nomDci }}, {{ c.dosage }} {{ c.unite }}</span>
+        <li class="composition-ligne">
+          <div class="composition-info">
+            <span class="composition-dci">{{ c.nomDci }}</span>
+            <span class="composition-dosage discret">{{ c.dosage }} {{ c.unite }}</span>
+          </div>
           @if (authentification.estAdmin() && m.compositions.length > 1) {
-            <button type="button" class="bouton bouton-petit bouton-danger" (click)="supprimerComposition(m, c.id)">Retirer</button>
+            <button type="button" class="bouton bouton-petit bouton-danger"
+                    (click)="supprimerComposition(m, c.id)">
+              <i class="bi bi-trash3"></i> Retirer
+            </button>
           }
         </li>
       }
     </ul>
+
     @if (authentification.estAdmin()) {
       <form #f="ngForm" class="ligne-formulaire" (ngSubmit)="ajouterComposition(m)">
         <label>Principe actif
           <select name="principe" required [(ngModel)]="composition().principeActifId">
             <option [ngValue]="null" disabled>Choisir…</option>
-            @for (p of principes(); track p.id) { <option [ngValue]="p.id">{{ p.nomDci }}</option> }
+            @for (p of principes(); track p.id) {
+              <option [ngValue]="p.id">{{ p.nomDci }}</option>
+            }
           </select>
         </label>
-        <label>Dosage <input type="number" name="dosage" step="any" min="0.0001" required [(ngModel)]="composition().dosage"></label>
-        <label>Unité <input name="unite" required [(ngModel)]="composition().unite"></label>
-        <button class="bouton bouton-secondaire" [disabled]="f.invalid || envoi()">Ajouter</button>
+        <label>Dosage
+          <input type="number" name="dosage" step="any" min="0.0001" required
+                 [(ngModel)]="composition().dosage">
+        </label>
+        <label>Unité
+          <input name="unite" required [(ngModel)]="composition().unite">
+        </label>
+        <button class="bouton bouton-secondaire" [disabled]="f.invalid || envoi()">
+          <i class="bi bi-plus-circle"></i> Ajouter
+        </button>
       </form>
     }
   </section>
 
-  @if (authentification.estAdmin()) {
-    <section class="carte">
-      <h2>Image</h2>
-      <p>{{ m.imageUrl ? 'Image enregistrée : ' + m.imageUrl : 'Aucune image.' }}</p>
-      <p class="aide">JPG, PNG ou WEBP, 2 Mo au maximum. L'image ne peut pas encore être affichée sur le site.</p>
-      <div class="actions">
-        <label class="bouton bouton-secondaire bouton-fichier">{{ m.imageUrl ? "Remplacer l'image" : 'Ajouter une image' }}
-          <input #image type="file" accept="image/jpeg,image/png,image/webp" [disabled]="envoi()" (change)="envoyerImage(m, image)">
-        </label>
-        @if (m.imageUrl) {
-          <button type="button" class="bouton bouton-danger" (click)="supprimerImage(m)">Supprimer l'image</button>
-        }
-      </div>
-    </section>
-  }
-
-  <section class="carte">
-    <h2>Médicaments équivalents</h2>
+  <!-- Équivalents -->
+  <section class="carte detail-section">
+    <h2 class="detail-section-titre">
+      <i class="bi bi-arrow-left-right"></i> Médicaments équivalents
+    </h2>
     <ul class="liste">
       @for (e of equivalents(); track e.id) {
-        <li><a [routerLink]="['/medicaments', e.id]">{{ e.nomCommercial }}</a> <span class="discret">{{ e.laboratoire }}</span></li>
+        <li>
+          <a [routerLink]="['/medicaments', e.id]">
+            <i class="bi bi-capsule"></i> {{ e.nomCommercial }}
+          </a>
+          <span class="discret">{{ e.laboratoire }}</span>
+        </li>
       } @empty {
-        <li class="discret">Aucun médicament actif n'a la même forme et la même composition.</li>
+        <li class="discret">
+          <i class="bi bi-info-circle"></i>
+          Aucun médicament actif avec la même forme et composition.
+        </li>
       }
     </ul>
   </section>
+
 }

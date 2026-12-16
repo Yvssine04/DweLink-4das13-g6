@@ -9,6 +9,7 @@ import { MessageService } from '../../partage/message.service';
 import { Statut } from '../../partage/statut';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { CatalogueService } from '../../services/catalogue.service';
+import { environment } from '../../../environments/environment';
 
 interface FormulaireComposition {
   principeActifId: number | null;
@@ -17,7 +18,7 @@ interface FormulaireComposition {
 }
 
 const COMPOSITION_VIDE: FormulaireComposition = { principeActifId: null, dosage: null, unite: 'mg' };
-const TAILLE_MAX_IMAGE = 2 * 1024 * 1024; // spring.servlet.multipart.max-file-size de catalog-service
+const TAILLE_MAX_IMAGE = 2 * 1024 * 1024; 
 
 @Component({
   selector: 'app-detail-medicament',
@@ -29,6 +30,9 @@ export class DetailMedicament {
   private readonly messages = inject(MessageService);
   protected readonly authentification = inject(AuthentificationService);
 
+  
+  protected readonly imagesUrl = environment.imagesUrl;
+
   readonly id = input.required({ transform: numberAttribute });
 
   protected readonly etat = signal<Etat>('chargement');
@@ -39,7 +43,7 @@ export class DetailMedicament {
   protected readonly envoi = signal(false);
 
   constructor() {
-    // L'identifiant change sans recréer la page quand on ouvre un équivalent
+    
     effect(() => {
       this.id();
       untracked(() => this.charger());
@@ -75,7 +79,9 @@ export class DetailMedicament {
 
   protected retirer(m: Medicament): void {
     if (!confirm(`Retirer « ${m.nomCommercial} » du marché ? Cette action est définitive.`)) return;
-    this.catalogueService.retirer(m.id).subscribe({
+    const administrateurId = this.authentification.utilisateurId();
+    if (!administrateurId) return;
+    this.catalogueService.retirer(m.id, administrateurId).subscribe({
       next: (modifie) => {
         this.medicament.set(modifie);
         this.messages.succes('Médicament retiré du marché.');

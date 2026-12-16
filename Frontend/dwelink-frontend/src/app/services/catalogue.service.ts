@@ -41,8 +41,8 @@ export class CatalogueService {
     return this.http.put<Medicament>(`${this.url}/${id}`, requete);
   }
 
-  retirer(id: number): Observable<Medicament> {
-    return this.http.patch<Medicament>(`${this.url}/${id}/retrait`, null);
+  retirer(id: number, administrateurId: number): Observable<Medicament> {
+    return this.http.patch<Medicament>(`${this.url}/${id}/retrait`, { administrateurId });
   }
 
   ajouterComposition(id: number, requete: CompositionRequete): Observable<Medicament> {

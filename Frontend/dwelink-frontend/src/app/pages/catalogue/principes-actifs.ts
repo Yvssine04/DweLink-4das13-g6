@@ -20,8 +20,13 @@ import { CatalogueService } from '../../services/catalogue.service';
     }
 
     <form class="carte ligne-formulaire" (ngSubmit)="rechercher()">
-      <label>Nom DCI <input name="q" [(ngModel)]="q"></label>
-      <button class="bouton bouton-secondaire">Rechercher</button>
+      <label>Nom DCI <input name="q" [(ngModel)]="q" placeholder="Ex : Paracétamol…"></label>
+      <button class="bouton bouton-secondaire" type="submit">
+        <i class="bi bi-search"></i> Rechercher
+      </button>
+      <button class="bouton bouton-secondaire" type="button" (click)="q=''; rechercher()">
+        <i class="bi bi-x-circle"></i> Réinitialiser
+      </button>
     </form>
 
     <app-etat-liste [etat]="etat()" [vide]="principes().length === 0" messageVide="Aucun principe actif trouvé." (reessayer)="rechercher()" />
