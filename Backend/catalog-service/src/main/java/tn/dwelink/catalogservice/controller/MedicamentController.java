@@ -9,10 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import tn.dwelink.catalogservice.dto.CompositionRequest;
-import tn.dwelink.catalogservice.dto.MedicamentRequest;
-import tn.dwelink.catalogservice.dto.MedicamentResponse;
-import tn.dwelink.catalogservice.dto.MedicamentUpdateRequest;
+import tn.dwelink.catalogservice.dto.*;
 import tn.dwelink.catalogservice.service.IMedicamentService;
 
 import java.util.List;
@@ -95,8 +92,9 @@ public class MedicamentController {
     @ApiResponse(responseCode = "404", description = "Medicament introuvable")
     @ApiResponse(responseCode = "409", description = "Medicament deja retire")
     @PatchMapping("/{id}/retrait")
-    public MedicamentResponse retirer(@PathVariable Long id) {
-        return service.retirer(id);
+    public MedicamentResponse retirer(@PathVariable Long id,
+                                      @Valid @RequestBody RetraitRequest request) {
+        return service.retirer(id, request);
     }
 
     @Operation(summary = "Ajouter l'image d'un medicament")

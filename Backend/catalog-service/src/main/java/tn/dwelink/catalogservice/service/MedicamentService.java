@@ -1,11 +1,17 @@
 package tn.dwelink.catalogservice.service;
 
+import feign.FeignException;
+import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import tn.dwelink.catalogservice.client.UserClient;
+import tn.dwelink.catalogservice.client.UtilisateurResponse;
 import tn.dwelink.catalogservice.dto.*;
 import tn.dwelink.catalogservice.entity.CompositionMedicament;
 import tn.dwelink.catalogservice.entity.Medicament;
@@ -15,6 +21,7 @@ import tn.dwelink.catalogservice.exception.BadRequestException;
 import tn.dwelink.catalogservice.exception.ConflictException;
 import tn.dwelink.catalogservice.exception.FileStorageException;
 import tn.dwelink.catalogservice.exception.NotFoundException;
+import tn.dwelink.catalogservice.producer.MedicamentProducer;
 import tn.dwelink.catalogservice.repository.MedicamentRepository;
 import tn.dwelink.catalogservice.repository.PrincipeActifRepository;
 
@@ -32,6 +39,9 @@ public class MedicamentService implements IMedicamentService {
 
     private final MedicamentRepository medicamentRepository;
     private final PrincipeActifRepository principeActifRepository;
+    private final MedicamentProducer medicamentProducer;
+    private final UserClient userClient;
+
 
     @Value("${app.upload-dir}")
     private String uploadDir;
@@ -222,7 +232,10 @@ public class MedicamentService implements IMedicamentService {
 
     @Override
     @Transactional
-    public MedicamentResponse retirer(Long id) {
+    public MedicamentResponse retirer(Long id, RetraitRequest request) {
+        // 1. Communication synchrone (OpenFeign) : règles 1 et 2
+        verifierAdministrateur(request.administrateurId());
+
         Medicament medicament = trouver(id);
 
         if (medicament.getStatut() == StatutMedicament.RETIRE) {
@@ -231,8 +244,37 @@ public class MedicamentService implements IMedicamentService {
         medicament.setStatut(StatutMedicament.RETIRE);
         medicament.setDateRetrait(LocalDate.now());
 
-        // TODO : publier l'événement RabbitMQ "MedicamentRetire"
+        // 3. Communication asynchrone (RabbitMQ)
+        String message = "{\"medicamentId\":" + medicament.getId()
+                + ",\"dateRetrait\":\"" + medicament.getDateRetrait() + "\"}";
+        medicamentProducer.envoyerRetrait(message);
+
         return versResponse(medicament);
+    }
+
+
+    private void verifierAdministrateur(Long administrateurId) {
+        UtilisateurResponse utilisateur;
+        try {
+            utilisateur = userClient.getUtilisateur(administrateurId);
+
+        } catch (FeignException.NotFound e) {                 // utilisateur introuvable
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable");
+
+        } catch (DecodeException e) {                         // réponse JSON illisible
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Réponse invalide du service utilisateur");
+
+        } catch (FeignException e) {                          // service arrêté, absent d'Eureka, timeout
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Le service utilisateur est indisponible");
+        }
+
+        // Règle métier
+        if (!"ADMINISTRATEUR".equals(utilisateur.role()) || !"ACTIF".equals(utilisateur.statut())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Seul un administrateur actif peut retirer un médicament");
+        }
     }
 
     @Override

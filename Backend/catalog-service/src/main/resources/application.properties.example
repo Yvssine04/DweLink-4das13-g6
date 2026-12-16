@@ -44,3 +44,14 @@ info.app.description=Microservice du catalogue des medicaments
 
 springdoc.api-docs.enabled=true
 springdoc.swagger-ui.enabled=true
+
+# RabbitMQ
+spring.rabbitmq.host=${RABBIT_HOST:localhost}
+spring.rabbitmq.port=5672
+spring.rabbitmq.username=guest
+spring.rabbitmq.password=guest
+
+spring.cloud.openfeign.client.config.default.logger-level=basic
+spring.cloud.openfeign.client.config.default.connect-timeout=3000
+spring.cloud.openfeign.client.config.default.read-timeout=5000
+logging.level.tn.dwelink.catalogservice.client=DEBUG
