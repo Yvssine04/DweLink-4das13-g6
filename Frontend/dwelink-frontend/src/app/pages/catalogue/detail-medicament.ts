@@ -79,7 +79,9 @@ export class DetailMedicament {
 
   protected retirer(m: Medicament): void {
     if (!confirm(`Retirer « ${m.nomCommercial} » du marché ? Cette action est définitive.`)) return;
-    this.catalogueService.retirer(m.id).subscribe({
+    const administrateurId = this.authentification.utilisateurId();
+    if (!administrateurId) return;
+    this.catalogueService.retirer(m.id, administrateurId).subscribe({
       next: (modifie) => {
         this.medicament.set(modifie);
         this.messages.succes('Médicament retiré du marché.');
