@@ -59,6 +59,25 @@ public class LotService {
         return LotResponse.from(lot);
     }
 
+    // Appelée par RabbitMQ quand catalog retire un médicament : plus de vente ni de réservation
+    public int bloquerLotsDuMedicament(Long medicamentId) {
+        int nombre = 0;
+        for (ArticleStock article : articleRepository.findByMedicamentId(medicamentId)) {
+            boolean modifie = false;
+            for (Lot lot : article.getLots()) {
+                if (lot.getStatut() == StatutLot.ACTIF) {
+                    lot.setStatut(StatutLot.BLOQUE);
+                    nombre++;
+                    modifie = true;
+                }
+            }
+            if (modifie) {
+                articleRepository.save(article);   // un seul save par article, lots compris
+            }
+        }
+        return nombre;
+    }
+
     public LotResponse changerStatut(String lotId, StatutLot statut) {
         ArticleStock article = articleRepository.findByLotsId(lotId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Lot " + lotId + " introuvable"));
