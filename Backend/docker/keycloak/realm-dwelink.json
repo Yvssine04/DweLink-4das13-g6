@@ -68,6 +68,18 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience-catalog-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "catalog-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     },
@@ -106,6 +118,18 @@
       "standardFlowEnabled": false,
       "serviceAccountsEnabled": true,
       "directAccessGrantsEnabled": true
+    },
+    {
+      "clientId": "catalog-service",
+      "name": "Microservice Catalogue",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "catalog-service-secret-dev",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true
     }
   ],
   "roles": {
@@ -122,6 +146,9 @@
       ],
       "notification-service": [
         { "name": "ADMIN", "description": "Administrateur DweLink : crée manuellement des notifications" }
+      ],
+      "catalog-service": [
+        { "name": "ADMIN", "description": "Administrateur DweLink : gère le catalogue des médicaments" }
       ]
     }
   },
@@ -135,7 +162,7 @@
       "lastName": "DweLink",
       "attributes": { "utilisateurId": ["1"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
-      "clientRoles": { "pharmacy-service": ["ADMIN"], "notification-service": ["ADMIN"], "user-service": ["ADMIN"] }
+      "clientRoles": { "pharmacy-service": ["ADMIN"], "notification-service": ["ADMIN"], "user-service": ["ADMIN"], "catalog-service": ["ADMIN"] }
     },
     {
       "username": "sami.pharmacien",

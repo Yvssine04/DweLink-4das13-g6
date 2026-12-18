@@ -210,3 +210,687 @@ strong + app-statut, h2 > app-statut { margin-left: 0.5rem; }
   .fiche { grid-template-columns: 1fr; gap: 0; }
   .fiche dd { margin-bottom: 0.6rem; }
 }
+
+/* =====================================================
+   BOOTSTRAP ICONS – ajustements globaux
+   ===================================================== */
+.bi { vertical-align: -0.1em; }
+.bouton .bi, .bouton-secondaire .bi, .bouton-danger .bi { margin-right: 0.3rem; }
+
+/* =====================================================
+   CATALOGUE – liste des médicaments
+   ===================================================== */
+
+/* Titre avec compteur */
+.titre-page-texte p { margin: 0.15rem 0 0; font-size: 0.9rem; }
+
+/* Barre de recherche */
+.carte-recherche { margin-bottom: 1.5rem; padding: 1.5rem; }
+.recherche-grille {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.recherche-champ-large { grid-column: 1; }
+.recherche-label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texte-discret);
+  margin-bottom: 0.25rem;
+}
+.recherche-actions { display: flex; gap: 0.5rem; }
+
+/* Grille médicaments */
+.grille-medicaments {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
+}
+
+/* Carte médicament */
+.carte-medicament {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-radius: 12px;
+  transition: box-shadow 0.2s, transform 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.carte-medicament:hover {
+  box-shadow: 0 8px 28px rgb(11 100 168 / 15%);
+  transform: translateY(-2px);
+}
+.carte-retiree { opacity: 0.75; border-color: var(--rouge); }
+.carte-retiree:hover { box-shadow: 0 8px 28px rgb(179 38 30 / 15%); }
+
+/* Badge retiré */
+.badge-retire {
+  position: absolute;
+  top: 0; right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--rouge);
+  color: var(--blanc);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.75rem;
+  border-radius: 0 12px 0 8px;
+  z-index: 1;
+}
+
+/* Image pleine largeur en haut de la carte */
+.medicament-image-wrapper {
+  width: 100%;
+  height: 10rem;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: var(--fond);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--bordure);
+}
+.medicament-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.5rem;
+}
+/* Icône placeholder : même zone, même hauteur */
+.medicament-icone-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  color: var(--bleu);
+  background: var(--bleu-pale);
+}
+
+/* Corps de la carte (sous l'image ou tout seul) */
+.medicament-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem 1.1rem 1.1rem;
+  flex: 1;
+}
+
+/* Titre */
+.medicament-entete { display: flex; flex-direction: column; gap: 0.65rem; }
+.medicament-titre { flex: 1; min-width: 0; }
+.medicament-titre h2 {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.medicament-titre h2 a { color: var(--texte); text-decoration: none; }
+.medicament-titre h2 a:hover { color: var(--bleu); }
+.medicament-forme { font-size: 0.82rem; color: var(--texte-discret); }
+
+/* Tags laboratoire / ordonnance */
+.medicament-infos { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.medicament-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+}
+.medicament-tag-lab  { background: var(--bleu-pale);   color: var(--bleu-fonce); }
+.medicament-tag-ordo { background: var(--orange-pale); color: var(--orange); }
+
+/* Composition résumée */
+.medicament-composition { font-size: 0.85rem; margin: 0; flex: 1; }
+
+/* Lien vers fiche */
+.carte-medicament-lien {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bleu);
+  text-decoration: none;
+  padding: 0.5rem 0 0;
+  border-top: 1px solid var(--bordure);
+  margin-top: auto;
+}
+.carte-medicament-lien:hover { color: var(--bleu-fonce); }
+
+/* =====================================================
+   DETAIL MÉDICAMENT
+   ===================================================== */
+
+/* Hero */
+.detail-hero {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  background: linear-gradient(135deg, var(--bleu-pale) 0%, #f0f7ff 100%);
+  border: 1px solid var(--bordure);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+}
+.detail-hero-retire {
+  background: linear-gradient(135deg, var(--rouge-pale) 0%, #fff5f5 100%);
+  border-color: #f5b8b5;
+}
+.detail-hero-icone {
+  font-size: 2.5rem;
+  width: 5rem;
+  height: 5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blanc);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgb(11 100 168 / 15%);
+  flex-shrink: 0;
+  color: var(--bleu);
+}
+.detail-hero-info { flex: 1; }
+.detail-hero-info h1 { margin: 0 0 0.3rem; font-size: 2rem; }
+.detail-hero-sous-titre { color: var(--texte-discret); margin: 0 0 0.75rem; font-size: 1rem; }
+.detail-hero-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.detail-hero-image {
+  width: 8rem; height: 8rem;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  padding: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Grille 2 colonnes fiche + actions */
+.detail-grille {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  align-items: start;
+}
+
+/* Sections */
+.detail-section { margin-bottom: 1rem; }
+.detail-section-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--texte-discret);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--bleu-pale);
+}
+
+/* Fiche technique */
+.fiche-pro { gap: 0.6rem 1.5rem; }
+.fiche-pro dt { font-weight: 600; font-size: 0.85rem; color: var(--texte-discret); }
+.fiche-pro dd { font-size: 0.95rem; display: flex; align-items: center; gap: 0.3rem; }
+.code-barres {
+  font-family: monospace;
+  background: var(--fond);
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid var(--bordure);
+  font-size: 0.88rem;
+}
+.detail-date-retrait { color: var(--rouge); font-weight: 600; }
+
+/* Actions */
+.detail-actions { display: flex; flex-direction: column; gap: 0.6rem; }
+.detail-action-btn { width: 100%; text-align: center; justify-content: center; display: flex; align-items: center; gap: 0.4rem; }
+
+/* Composition */
+.liste-composition { margin: 0 0 1rem; }
+.composition-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+}
+.composition-info { display: flex; flex-direction: column; gap: 0.15rem; }
+.composition-dci { font-weight: 600; }
+.composition-dosage { font-size: 0.85rem; }
+
+/* Aperçu image */
+.detail-image-preview { margin-bottom: 0.75rem; text-align: center; }
+.detail-image-preview img {
+  max-height: 12rem;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid var(--bordure);
+  padding: 0.5rem;
+}
+
+/* Formulaire – section image */
+.form-image-section { width: 100%; }
+.form-image-section h2 { display: flex; align-items: center; gap: 0.4rem; }
+.form-image-apercu {
+  width: 100%;
+  height: 12rem;
+  border: 2px dashed var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+  background: var(--fond);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.form-image-apercu img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.5rem;
+}
+.form-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texte-discret);
+  font-size: 0.9rem;
+}
+.form-image-placeholder .bi {
+  font-size: 2.5rem;
+  color: var(--bordure);
+}
+
+/* Responsive catalogue */
+@media (max-width: 900px) {
+  .recherche-grille { grid-template-columns: 1fr 1fr; }
+  .recherche-champ-large { grid-column: 1 / -1; }
+  .detail-grille { grid-template-columns: 1fr; }
+  .detail-hero { flex-wrap: wrap; }
+  .detail-hero-image { width: 5rem; height: 5rem; }
+}
+@media (max-width: 600px) {
+  .recherche-grille { grid-template-columns: 1fr; }
+  .detail-hero-icone { width: 3.5rem; height: 3.5rem; font-size: 2rem; }
+  .detail-hero-info h1 { font-size: 1.5rem; }
+  .grille-medicaments { grid-template-columns: 1fr; }
+}
+
+/* =====================================================
+   FORMULAIRE MEDICAMENT - layout 2 colonnes
+   ===================================================== */
+.form-medicament {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 1.25rem;
+  align-items: start;
+}
+.form-medicament-champs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.form-medicament-image {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  position: sticky;
+  top: 5rem;
+}
+.form-section-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--texte-discret);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--bleu-pale);
+  width: 100%;
+}
+.form-section-titre small { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: auto; }
+.form-ligne-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1rem;
+  width: 100%;
+}
+.form-ligne-cases {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.form-btn-soumettre { width: 100%; justify-content: center; margin-top: 0.5rem; }
+.form-image-apercu {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px dashed var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  background: var(--fond);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s;
+}
+.form-image-apercu img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.5rem;
+}
+.form-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texte-discret);
+  font-size: 0.85rem;
+}
+.form-image-placeholder .bi { font-size: 2.5rem; color: var(--bordure); }
+@media (max-width: 800px) {
+  .form-medicament { grid-template-columns: 1fr; }
+  .form-medicament-image { position: static; }
+}
+@media (max-width: 600px) {
+  .form-ligne-2 { grid-template-columns: 1fr; }
+}
+
+/* =====================================================
+   FORMULAIRE MEDICAMENT - une carte large
+   ===================================================== */
+
+/* Annule les regles globales form sur .form-med */
+.form-med {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 1.25rem;
+  max-width: 100%;
+}
+
+/* Les labels dans la grille ne prennent pas width:100% force */
+.form-med-grille label {
+  width: auto;
+  min-width: 0;
+}
+
+/* Titre de section */
+.form-med-section-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--texte-discret);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--bleu-pale);
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.form-med-aide {
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--texte-discret);
+  margin-left: auto;
+}
+
+/* Grille 3 colonnes */
+.form-med-grille {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem 1.25rem;
+  width: 100%;
+  align-items: start;
+}
+.form-med-col-2 { grid-column: span 2; }
+.form-med-cases {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Section image */
+.form-med-image {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+  width: 100%;
+}
+.form-med-apercu {
+  width: 11rem;
+  height: 11rem;
+  flex-shrink: 0;
+  border: 2px dashed var(--bordure);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  background: var(--fond);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s;
+}
+.form-med-apercu img { width: 100%; height: 100%; object-fit: contain; padding: 0.4rem; }
+.form-med-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texte-discret);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.form-med-placeholder .bi { font-size: 2.5rem; color: var(--bordure); }
+.form-med-image-actions { display: flex; flex-direction: column; gap: 0.6rem; padding-top: 0.25rem; }
+
+/* Bouton soumettre */
+.form-med-soumettre { width: 100%; justify-content: center; padding: 0.75rem; font-size: 1rem; }
+
+/* Responsive */
+@media (max-width: 860px) {
+  .form-med-grille { grid-template-columns: 1fr 1fr; }
+  .form-med-col-2 { grid-column: 1 / -1; }
+}
+@media (max-width: 550px) {
+  .form-med-grille { grid-template-columns: 1fr; }
+  .form-med-col-2 { grid-column: 1; }
+  .form-med-image { flex-direction: column; align-items: stretch; }
+  .form-med-apercu { width: 100%; height: 10rem; }
+}
+
+/* Aligne input et select dans la grille du formulaire medicament */
+.form-med-grille input,
+.form-med-grille select {
+  height: 2.7rem;
+}
+
+/* Corrige l alignement vertical des cellules dans la grille medicament */
+.form-med-grille {
+  align-items: end;
+}
+
+/* =====================================================
+   RECHERCHE - barre sur une seule ligne
+   ===================================================== */
+.recherche-barre {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.recherche-barre label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 10rem;
+  min-width: 0;
+  width: auto;
+  font-weight: 600;
+}
+.recherche-champ-large { flex: 2 1 14rem; }
+.recherche-label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--texte-discret);
+}
+.recherche-boutons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   PAGINATION
+   ===================================================== */
+.pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bordure);
+}
+.page-btn {
+  min-width: 2.2rem;
+  height: 2.2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--blanc);
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.page-btn:hover:not(:disabled) {
+  background: var(--bleu-pale);
+  border-color: var(--bleu);
+  color: var(--bleu);
+}
+.page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.page-active {
+  background: var(--bleu);
+  border-color: var(--bleu);
+  color: var(--blanc);
+}
+.page-active:hover {
+  background: var(--bleu-fonce) !important;
+}
+.page-ellipsis {
+  min-width: 2.2rem;
+  text-align: center;
+  color: var(--texte-discret);
+  font-weight: 600;
+}
+.page-info {
+  margin-left: 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* Faux label vide pour aligner les boutons avec les champs */
+.recherche-boutons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.recherche-label-vide {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  visibility: hidden;
+  user-select: none;
+  content: "\00a0";
+  min-height: 1.2em;
+}
+.recherche-boutons-ligne {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Surcharge finale recherche-barre : grille CSS alignement parfait */
+.recherche-barre {
+  display: grid !important;
+  grid-template-columns: 2fr 1fr 1fr auto auto;
+  align-items: end;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem !important;
+  margin-bottom: 1.5rem;
+}
+.recherche-barre label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: auto;
+  font-weight: 600;
+  margin: 0;
+}
+.recherche-barre .bouton {
+  height: 2.7rem;
+  white-space: nowrap;
+}
+
+/* Wrapper boutons : meme structure que label (span + element) */
+.recherche-boutons-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.recherche-boutons-groupe {
+  display: flex;
+  gap: 0.5rem;
+  height: 2.7rem;
+}
+.recherche-boutons-groupe .bouton {
+  height: 100%;
+  white-space: nowrap;
+}
+
+/* Grille recherche avec wrapper boutons */
+.recherche-barre {
+  display: grid !important;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: start;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem !important;
+  margin-bottom: 1.5rem;
+}

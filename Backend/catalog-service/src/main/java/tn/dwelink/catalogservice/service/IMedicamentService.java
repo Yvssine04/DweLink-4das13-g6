@@ -1,10 +1,7 @@
 package tn.dwelink.catalogservice.service;
 
 import org.springframework.web.multipart.MultipartFile;
-import tn.dwelink.catalogservice.dto.CompositionRequest;
-import tn.dwelink.catalogservice.dto.MedicamentRequest;
-import tn.dwelink.catalogservice.dto.MedicamentResponse;
-import tn.dwelink.catalogservice.dto.MedicamentUpdateRequest;
+import tn.dwelink.catalogservice.dto.*;
 
 import java.util.List;
 
@@ -22,7 +19,7 @@ public interface IMedicamentService {
 
     List<MedicamentResponse> equivalents(Long id);
 
-    MedicamentResponse retirer(Long id);
+    public MedicamentResponse retirer(Long id, RetraitRequest request) ;
 
     public MedicamentResponse ajouterImage(Long id, MultipartFile file);
 

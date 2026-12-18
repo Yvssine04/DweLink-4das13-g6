@@ -1,4 +1,4 @@
-# DweLink : Eureka, Gateway, user, pharmacy, notification, frontend + PostgreSQL, MongoDB, RabbitMQ, Keycloak.
+# DweLink : Eureka, Gateway, user, pharmacy, catalog, notification, frontend + PostgreSQL, MongoDB, RabbitMQ, Keycloak.
 # Avant "docker compose up --build", générer le jar de chaque service (mvnw.cmd clean package -DskipTests).
 # Les bases sont gardées dans les volumes dwelink_postgres-data et dwelink_mongo-data ("docker compose down -v" les efface).
 # TZ: Africa/Tunis dans chaque conteneur : dates et heures enregistrées et affichées à l'heure de Tunisie.
@@ -127,7 +127,38 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
 
-  # Données de test PostgreSQL : attend que user-service et pharmacy-service aient créé leurs tables,
+  # Catalogue des médicaments : appelle user-service (Feign), publie sur RabbitMQ (dwelink.events / medicament.retire).
+  # Les images sont servies par /images/** depuis uploads/medicaments (dossier de travail monté dans le conteneur).
+  catalog-service:
+    build: ./catalog-service
+    container_name: dwelink-catalog-service
+    restart: on-failure
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+      - rabbitmq
+      - eureka-server
+      - user-service
+      - keycloak
+    environment:
+      TZ: Africa/Tunis
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/catalogue_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_RABBITMQ_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      UPLOAD_DIR: /uploads/medicaments
+      # Issuer = localhost (le token est obtenu depuis le PC) ; clés publiques lues via le nom "keycloak"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
+      KEYCLOAK_JWK_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
+    volumes:
+      # Les images téléversées (et l'image de test du médicament 23) restent sur le PC hôte
+      - type: bind
+        source: ./catalog-service/uploads/medicaments
+        target: /uploads/medicaments
+
+  # Données de test PostgreSQL : attend que user-service, pharmacy-service et catalog-service aient créé leurs tables,
   # charge chaque base seulement si elle est vide, puis s'arrête.
   donnees-test:
     image: postgres:16
@@ -137,6 +168,7 @@ services:
       - postgres
       - user-service
       - pharmacy-service
+      - catalog-service
     environment:
       TZ: Africa/Tunis
       PGHOST: postgres
@@ -171,8 +203,10 @@ services:
         }
         attendre utilisateur_db profil_utilisateur
         attendre pharmacie_db pharmacie membre_pharmacie horaire garde
+        attendre catalogue_db medicament principe_actif composition_medicament
         charger utilisateur_db profil_utilisateur 01-user.sql
         charger pharmacie_db pharmacie 02-pharmacy.sql
+        charger catalogue_db medicament 03-catalog.sql
 
   # Notifications : MongoDB + consommateur RabbitMQ (pharmacieQueue), appelle user-service (Feign)
   notification-service:
@@ -209,6 +243,7 @@ services:
       - eureka-server
       - user-service
       - pharmacy-service
+      - catalog-service
       - notification-service
       - keycloak
     environment:
