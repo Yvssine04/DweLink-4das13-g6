@@ -14,6 +14,7 @@ import tn.dwelink.inventoryservice.exception.ConflitException;
 import tn.dwelink.inventoryservice.exception.RequeteInvalideException;
 import tn.dwelink.inventoryservice.exception.RessourceIntrouvableException;
 import tn.dwelink.inventoryservice.repository.ArticleStockRepository;
+import tn.dwelink.inventoryservice.securite.AppartenancePharmacie;
 
 
 import java.time.LocalDateTime;
@@ -28,9 +29,12 @@ public class LotService {
     private final ArticleStockService articleService;
     private final ArticleStockRepository articleRepository;
     private final MouvementStockRepository mouvementRepository;
+    private final AppartenancePharmacie appartenance;
+
 
     public LotResponse ajouter(String articleId, LotRequest req) {
         ArticleStock article = articleService.charger(articleId);
+        appartenance.verifier(article.getPharmacieId());
         if (!req.datePeremption().isAfter(LocalDate.now())) {
             throw new RequeteInvalideException("Le lot est déjà périmé");
         }
@@ -81,6 +85,7 @@ public class LotService {
     public LotResponse changerStatut(String lotId, StatutLot statut) {
         ArticleStock article = articleRepository.findByLotsId(lotId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Lot " + lotId + " introuvable"));
+        appartenance.verifier(article.getPharmacieId());
         Lot lot = article.getLots().stream()
                 .filter(l -> l.getId().equals(lotId))
                 .findFirst().orElseThrow();

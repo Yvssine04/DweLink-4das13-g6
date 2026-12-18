@@ -13,13 +13,13 @@ import tn.dwelink.inventoryservice.dto.DisponibiliteResponse;
 import tn.dwelink.inventoryservice.exception.RequeteInvalideException;
 import tn.dwelink.inventoryservice.exception.ServiceIndisponibleException;
 import tn.dwelink.inventoryservice.repository.ArticleStockRepository;
-
 @Service
 @RequiredArgsConstructor
 public class DisponibiliteService {
 
     private final ArticleStockRepository articleRepository;
     private final PharmacieClient pharmacieClient;
+
 
     public List<DisponibiliteResponse> rechercher(Long medicamentId, double lat, double lng, double rayonKm) {
         // 0. Coordonnées absurdes → 400

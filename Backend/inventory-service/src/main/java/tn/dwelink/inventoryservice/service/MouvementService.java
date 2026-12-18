@@ -22,6 +22,10 @@ import java.time.LocalDateTime;
 import tn.dwelink.inventoryservice.exception.ConflitException;
 import tn.dwelink.inventoryservice.exception.RessourceIntrouvableException;
 
+import tn.dwelink.inventoryservice.securite.AppartenancePharmacie;
+
+
+
 @Service
 @RequiredArgsConstructor
 public class MouvementService {
@@ -29,9 +33,11 @@ public class MouvementService {
     private final ArticleStockService articleService;
     private final ArticleStockRepository articleRepository;
     private final MouvementStockRepository mouvementRepository;
+    private final AppartenancePharmacie appartenance;
 
     // Point d'entrée : choisit l'action selon le type reçu
     public List<MouvementResponse> enregistrer(String articleId, MouvementRequest req) {
+        appartenance.verifier(articleService.charger(articleId).getPharmacieId());
         return switch (req.type()) {
             case SORTIE -> vendre(articleId, req.quantite(), req.motif());
             case AJUSTEMENT -> ajuster(articleId, req.lotId(), req.quantite(), req.motif());
