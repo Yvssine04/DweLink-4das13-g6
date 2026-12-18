@@ -25,6 +25,7 @@ const LIBELLES: Record<string, string> = {
   ECHOUEE: 'Échouée',
   // Rôles et acteurs
   PATIENT: 'Patient',
+  DONATEUR: 'Donateur',
   PHARMACIEN: 'Pharmacien',
   ADMINISTRATEUR: 'Administrateur',
   SYSTEME: 'Système',

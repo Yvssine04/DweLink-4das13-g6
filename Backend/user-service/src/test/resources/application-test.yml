@@ -16,7 +16,3 @@ eureka:
     enabled: false
     register-with-eureka: false
     fetch-registry: false
-
-jwt:
-  secret: d39f82bb52542a1768c68cfa14ef9c24e650bc7bc8ad53f938221665a31940ac
-  expiration: 3600000

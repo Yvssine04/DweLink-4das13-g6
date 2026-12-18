@@ -87,12 +87,21 @@ services:
     depends_on:
       - postgres
       - eureka-server
+      - keycloak
+      - rabbitmq
     environment:
       TZ: Africa/Tunis
       DB_URL: jdbc:postgresql://postgres:5432/utilisateur_db
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       EUREKA_URI: http://eureka-server:8761/eureka/
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_SERVER_URL: http://keycloak:8180
+      KEYCLOAK_ADMIN_REALM: dwelink
+      KEYCLOAK_ADMIN_CLIENT_ID: user-service
+      KEYCLOAK_ADMIN_CLIENT_SECRET: user-service-secret
 
   # Pharmacies : appelle user-service (Feign) et publie sur RabbitMQ (pharmacieQueue)
   pharmacy-service:

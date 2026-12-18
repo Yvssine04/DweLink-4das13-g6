@@ -86,12 +86,15 @@ export class AuthentificationService {
     return [claims?.given_name, claims?.family_name].filter(Boolean).join(' ') || this.identifiant();
   });
   private readonly roles = computed<string[]>(() => this.claims()?.resource_access?.[CLIENT_ROLES]?.roles ?? []);
+  private readonly rolesUserService = computed<string[]>(() => this.claims()?.resource_access?.['user-service']?.roles ?? []);
   readonly estAdmin = computed(() => this.roles().includes('ADMIN'));
   readonly estPharmacien = computed(() => this.roles().includes('PHARMACIEN'));
+  readonly estDonateur = computed(() => this.rolesUserService().includes('DONATEUR'));
   readonly libelleRole = computed(() => {
     if (this.estAdmin()) return 'Administrateur';
     if (this.estPharmacien()) return 'Pharmacien';
-    return 'Patient / donateur';
+    if (this.estDonateur()) return 'Donateur';
+    return 'Patient';
   });
 
   aUnDesRoles(roles: Role[]): boolean {

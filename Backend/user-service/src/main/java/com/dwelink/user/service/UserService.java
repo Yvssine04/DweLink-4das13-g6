@@ -7,14 +7,13 @@ import java.util.List;
 
 public interface UserService {
     AuthResponse register(RegisterRequest request);
-    AuthResponse login(LoginRequest request);
-    ProfilResponse getCurrentUserProfile(String email);
-    ProfilResponse updateCurrentUserProfile(String email, UpdateProfilRequest request);
-    
-    DemandePharmacienResponse submitDemandePharmacien(String email, DemandePharmacienRequest request);
-    JustificatifResponse addJustificatifToDemande(Long demandeId, String email, JustificatifRequest request);
+    ProfilResponse getCurrentUserProfile(Long utilisateurId);
+    ProfilResponse updateCurrentUserProfile(Long utilisateurId, UpdateProfilRequest request);
+
+    DemandePharmacienResponse submitDemandePharmacien(Long utilisateurId, DemandePharmacienRequest request);
+    JustificatifResponse addJustificatifToDemande(Long demandeId, Long utilisateurId, JustificatifRequest request);
     List<DemandePharmacienResponse> getDemandesPharmacien(String statut);
-    DemandePharmacienResponse decideDemande(Long demandeId, String adminEmail, DecisionDemandeRequest request);
+    DemandePharmacienResponse decideDemande(Long demandeId, Long adminId, DecisionDemandeRequest request);
 
     ProfilResponse updateAccountStatus(Long userId, StatutCompteRequest request);
     UserInternalResponse getUserInternalById(Long userId);
