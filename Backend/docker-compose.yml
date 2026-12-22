@@ -22,6 +22,19 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
 
+  # Base MySQL de reservation-service (port hôte 3307 pour éviter un conflit avec un MySQL local)
+  mysql:
+    image: mysql:8
+    container_name: dwelink-mysql
+    environment:
+      TZ: Africa/Tunis
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: reservation_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
   # Base MongoDB de notification-service : 07-notification.js est exécuté une seule fois, quand le volume est vide
   mongo:
     image: mongo:8
@@ -232,6 +245,30 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
 
+  # Réservations : MySQL + Feign (catalog, pharmacy, inventory) + RabbitMQ (dwelink.events)
+  reservation-service:
+    build: ./reservation-service
+    container_name: dwelink-reservation-service
+    restart: on-failure
+    ports:
+      - "8085:8085"
+    depends_on:
+      - mysql
+      - rabbitmq
+      - eureka-server
+      - keycloak
+      - catalog-service
+      - pharmacy-service
+    environment:
+      TZ: Africa/Tunis
+      DB_URL: jdbc:mysql://mysql:3306/reservation_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      RABBIT_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
+
   # Point d'entrée unique (routes lb:// résolues via Eureka), sécurisé par Keycloak
   gateway:
     build: ./Gateway
@@ -244,6 +281,7 @@ services:
       - user-service
       - pharmacy-service
       - catalog-service
+      - reservation-service
       - notification-service
       - keycloak
     environment:
@@ -274,3 +312,4 @@ services:
 volumes:
   postgres-data:
   mongo-data:
+  mysql-data:
