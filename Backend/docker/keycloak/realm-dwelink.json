@@ -80,6 +80,18 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience-reservation-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "reservation-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     },
@@ -130,6 +142,18 @@
       "standardFlowEnabled": false,
       "serviceAccountsEnabled": true,
       "directAccessGrantsEnabled": true
+    },
+    {
+      "clientId": "reservation-service",
+      "name": "Microservice Réservation",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "reservation-service-secret-dev",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true
     }
   ],
   "roles": {
@@ -149,6 +173,10 @@
       ],
       "catalog-service": [
         { "name": "ADMIN", "description": "Administrateur DweLink : gère le catalogue des médicaments" }
+      ],
+      "reservation-service": [
+        { "name": "PATIENT", "description": "Patient DweLink : crée, suit et annule ses réservations" },
+        { "name": "PHARMACIEN", "description": "Pharmacien DweLink : gère les réservations de sa pharmacie" }
       ]
     }
   },
@@ -173,7 +201,7 @@
       "lastName": "Pharmacien",
       "attributes": { "utilisateurId": ["2"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
-      "clientRoles": { "pharmacy-service": ["PHARMACIEN"], "user-service": ["PHARMACIEN"] }
+      "clientRoles": { "pharmacy-service": ["PHARMACIEN"], "user-service": ["PHARMACIEN"], "reservation-service": ["PHARMACIEN"] }
     },
     {
       "username": "amira.patient",
@@ -184,7 +212,7 @@
       "lastName": "Patient",
       "attributes": { "utilisateurId": ["6"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
-      "clientRoles": { "user-service": ["PATIENT"] }
+      "clientRoles": { "user-service": ["PATIENT"], "reservation-service": ["PATIENT"] }
     },
     {
       "username": "karim.donateur",

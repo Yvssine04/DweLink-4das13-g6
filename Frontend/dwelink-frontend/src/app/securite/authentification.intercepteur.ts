@@ -4,8 +4,8 @@ import { from, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthentificationService } from './authentification.service';
 
-/** pharmacy-service et notification-service lisent l'utilisateur dans le token : ils n'ont pas besoin de l'en-tête. */
-const IDENTITE_DANS_LE_TOKEN = ['/api/pharmacies', '/api/notifications', '/api/utilisateurs', '/api/demandes-pharmacien'];
+/** Ces services lisent l'utilisateur dans le token : ils n'ont pas besoin de l'en-tête. */
+const IDENTITE_DANS_LE_TOKEN = ['/api/pharmacies', '/api/notifications', '/api/utilisateurs', '/api/demandes-pharmacien', '/api/reservations'];
 
 /**
  * Ajoute à chaque appel vers la Gateway le token Keycloak et, pour les services qui l'attendent en en-tête,
@@ -30,10 +30,6 @@ export const authentificationIntercepteur: HttpInterceptorFn = (requete, suivant
       const enTeteInutile = IDENTITE_DANS_LE_TOKEN.some((chemin) => requete.url.startsWith(environment.apiUrl + chemin));
       if (utilisateurId !== null && !enTeteInutile) {
         entetes['X-Utilisateur-Id'] = String(utilisateurId);
-        // reservation-service lit X-User-Id au lieu de X-Utilisateur-Id
-        if (requete.url.startsWith(environment.apiUrl + '/api/reservations')) {
-          entetes['X-User-Id'] = String(utilisateurId);
-        }
       }
       return suivant(requete.clone({ setHeaders: entetes }));
     }),

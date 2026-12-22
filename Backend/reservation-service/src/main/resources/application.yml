@@ -6,6 +6,12 @@ spring:
     name: reservation-service
   config:
     import: "optional:configserver:http://localhost:8888"
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8180/realms/dwelink}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://localhost:8180/realms/dwelink/protocol/openid-connect/certs}
   rabbitmq:
     host: ${RABBIT_HOST:localhost}
     port: 5672

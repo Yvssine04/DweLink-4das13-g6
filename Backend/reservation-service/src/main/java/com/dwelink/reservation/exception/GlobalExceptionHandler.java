@@ -3,6 +3,7 @@ package com.dwelink.reservation.exception;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -27,6 +28,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccesInterditException.class)
     public ResponseEntity<Map<String, Object>> accesInterdit(AccesInterditException ex) {
         return reponse(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> roleInsuffisant(AccessDeniedException ex) {
+        return reponse(HttpStatus.FORBIDDEN, "Accès refusé : rôle insuffisant pour cette opération");
     }
 
     @ExceptionHandler(ReservationIntrouvableException.class)

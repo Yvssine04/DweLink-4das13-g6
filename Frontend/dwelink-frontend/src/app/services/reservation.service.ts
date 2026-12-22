@@ -5,7 +5,6 @@ import { environment } from '../../environments/environment';
 import { HistoriqueStatut, Reservation, ReservationRequete, StatutReservation } from '../modeles/reservation.modele';
 import { parametres } from './parametres';
 
-/** L'utilisateur est identifié par l'en-tête X-User-Id, ajouté par l'intercepteur. */
 @Injectable({ providedIn: 'root' })
 export class ReservationService {
   private readonly http = inject(HttpClient);
