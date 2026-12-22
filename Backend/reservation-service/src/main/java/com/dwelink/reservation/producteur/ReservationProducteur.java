@@ -22,6 +22,11 @@ public class ReservationProducteur {
      */
     @TransactionalEventListener
     public void publier(EvenementReservation evenement) {
+        envoyer(evenement);
+    }
+
+    /** Envoi direct (hors commit), utilisé notamment en compensation d'une erreur après mise de côté du stock. */
+    public void envoyer(EvenementReservation evenement) {
         try {
             rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE, cleDeRoutage(evenement.type()), evenement);
             log.info("Événement envoyé à RabbitMQ : {}", evenement);

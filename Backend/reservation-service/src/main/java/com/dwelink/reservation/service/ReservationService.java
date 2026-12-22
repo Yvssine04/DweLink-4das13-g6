@@ -4,6 +4,9 @@ import com.dwelink.reservation.client.CatalogueClient;
 import com.dwelink.reservation.client.MedicamentResponse;
 import com.dwelink.reservation.client.PharmacieClient;
 import com.dwelink.reservation.client.PharmacieResponse;
+import com.dwelink.reservation.client.ReservationStockRequest;
+import com.dwelink.reservation.client.ReservationStockResponse;
+import com.dwelink.reservation.client.StockClient;
 import com.dwelink.reservation.client.VerificationMembreResponse;
 import com.dwelink.reservation.dto.request.CreerReservationRequest;
 import com.dwelink.reservation.dto.request.LigneReservationRequest;
@@ -21,8 +24,11 @@ import com.dwelink.reservation.exception.ReservationIntrouvableException;
 import com.dwelink.reservation.exception.RessourceIntrouvableException;
 import com.dwelink.reservation.exception.ServiceIndisponibleException;
 import com.dwelink.reservation.producteur.EvenementReservation;
+import com.dwelink.reservation.producteur.ReservationProducteur;
 import com.dwelink.reservation.producteur.TypeEvenementReservation;
 import com.dwelink.reservation.repository.ReservationRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import feign.FeignException;
 import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +38,13 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -53,7 +62,10 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final CatalogueClient catalogueClient;
     private final PharmacieClient pharmacieClient;
+    private final StockClient stockClient;
+    private final ReservationProducteur reservationProducteur;
     private final ApplicationEventPublisher evenements;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public ReservationResponse creer(Long patientId, CreerReservationRequest request) {
@@ -79,9 +91,34 @@ public class ReservationService {
             reservation.getLignes().add(toLigne(ligneRequest, medicament, reservation));
         }
         reservation.enregistrerCreation(patientId);
-        Reservation enregistree = reservationRepository.save(reservation);
-        evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_CREEE, enregistree, null));
-        return toResponse(enregistree);
+        Reservation enregistree = reservationRepository.saveAndFlush(reservation);
+
+        ReservationStockResponse stockResponse = reserverStock(enregistree);
+        try {
+            Map<Long, BigDecimal> prixParMedicament = stockResponse.lignes().stream()
+                    .collect(Collectors.toMap(
+                            ReservationStockResponse.Ligne::medicamentId,
+                            ReservationStockResponse.Ligne::prixUnitaire,
+                            (a, b) -> a));
+            for (LigneReservation ligne : enregistree.getLignes()) {
+                BigDecimal prix = prixParMedicament.get(ligne.getMedicamentId());
+                if (prix == null) {
+                    throw new ReponseDistanteInvalideException(
+                            "Prix unitaire manquant dans la réponse de inventory-service pour le médicament "
+                                    + ligne.getMedicamentId(), null);
+                }
+                ligne.setPrixUnitaire(prix);
+            }
+            enregistree = reservationRepository.saveAndFlush(enregistree);
+            evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_CREEE, enregistree, null));
+            return toResponse(enregistree);
+        } catch (RuntimeException ex) {
+            reservationProducteur.envoyer(EvenementReservation.de(
+                    TypeEvenementReservation.RESERVATION_ANNULEE,
+                    enregistree,
+                    "Erreur lors de la finalisation de la réservation"));
+            throw ex;
+        }
     }
 
     @Transactional(readOnly = true)
@@ -265,6 +302,9 @@ public class ReservationService {
         try {
             return appel.get();
         } catch (RuntimeException e) {
+            if (causeDeType(e, FeignException.Conflict.class)) {
+                throw new ConflitException(extraireMessageConflit(e, "Conflit signalé par " + nomService));
+            }
             if (causeDeType(e, FeignException.NotFound.class)) {
                 throw new RessourceIntrouvableException(message404);
             }
@@ -275,6 +315,34 @@ public class ReservationService {
             log.warn("Appel à {} impossible : {}", nomService, causeRacine(e));
             throw new ServiceIndisponibleException("Service " + nomService + " indisponible, réessayez plus tard", e);
         }
+    }
+
+    private ReservationStockResponse reserverStock(Reservation reservation) {
+        List<ReservationStockRequest.Ligne> lignes = reservation.getLignes().stream()
+                .map(l -> new ReservationStockRequest.Ligne(l.getMedicamentId(), l.getQuantite()))
+                .toList();
+        ReservationStockRequest stockRequest = new ReservationStockRequest(
+                reservation.getId(), reservation.getPharmacieId(), lignes);
+        return appelerService("inventory-service", "Article en stock introuvable",
+                () -> stockClient.reserver(stockRequest));
+    }
+
+    private String extraireMessageConflit(Throwable e, String defaut) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof FeignException.Conflict conflict) {
+                String body = conflict.contentUTF8();
+                if (body != null && !body.isBlank()) {
+                    try {
+                        JsonNode node = objectMapper.readTree(body);
+                        if (node.hasNonNull("message")) {
+                            return node.get("message").asText();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }
+        return defaut;
     }
 
     private static boolean causeDeType(Throwable e, Class<? extends Throwable> type) {
@@ -307,7 +375,7 @@ public class ReservationService {
         ligne.setMedicamentId(request.medicamentId());
         ligne.setNomMedicament(medicament.nomCommercial());
         ligne.setQuantite(request.quantite());
-        ligne.setPrixUnitaire(request.prixUnitaire());
+        ligne.setPrixUnitaire(BigDecimal.ZERO);
         ligne.setOrdonnanceRequise(Boolean.TRUE.equals(medicament.ordonnanceRequise()));
         ligne.setReservation(reservation);
         return ligne;
