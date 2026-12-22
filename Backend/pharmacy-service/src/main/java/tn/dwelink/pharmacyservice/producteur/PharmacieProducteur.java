@@ -16,16 +16,24 @@ public class PharmacieProducteur {
     private final RabbitTemplate rabbitTemplate;
 
     /**
-     * Publie l'événement une fois la transaction validée : aucun message ne part pour une opération annulée.
+     * Publie l'événement sur l'exchange dwelink.events une fois la transaction validée :
+     * aucun message ne part pour une opération annulée.
      * Si RabbitMQ est arrêté, la pharmacie reste enregistrée et seule la notification est perdue.
      */
     @TransactionalEventListener
     public void publier(EvenementPharmacie evenement) {
         try {
-            rabbitTemplate.convertAndSend(RabbitMQConfig.PHARMACIE_QUEUE, evenement);
+            rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE, cleDeRoutage(evenement.type()), evenement);
             log.info("Événement envoyé à RabbitMQ : {}", evenement);
         } catch (AmqpException e) {
             log.error("Événement non envoyé à RabbitMQ : {}", evenement, e);
         }
+    }
+
+    private static String cleDeRoutage(TypeEvenement type) {
+        return switch (type) {
+            case PHARMACIE_CREEE -> RabbitMQConfig.CLE_PHARMACIE_CREEE;
+            case STATUT_PHARMACIE_MODIFIE -> RabbitMQConfig.CLE_STATUT_MODIFIE;
+        };
     }
 }
