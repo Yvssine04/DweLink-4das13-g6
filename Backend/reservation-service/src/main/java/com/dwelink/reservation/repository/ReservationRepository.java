@@ -25,4 +25,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findByStatutAndDateLimiteReponseLessThanEqual(StatutReservation statut, LocalDateTime date);
 
     List<Reservation> findByStatutAndDateLimiteRetraitLessThanEqual(StatutReservation statut, LocalDateTime date);
+
+    List<Reservation> findDistinctByStatutAndLignesMedicamentId(StatutReservation statut, Long medicamentId);
+
+    List<Reservation> findByPharmacieIdAndStatutIn(Long pharmacieId, Collection<StatutReservation> statuts);
 }

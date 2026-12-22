@@ -186,6 +186,36 @@ public class ReservationService {
         }
     }
 
+    @Transactional
+    public void refuserParMedicamentRetire(Long medicamentId) {
+        List<Reservation> reservations = reservationRepository
+                .findDistinctByStatutAndLignesMedicamentId(StatutReservation.EN_ATTENTE, medicamentId);
+        String motif = "Médicament retiré du marché";
+        for (Reservation reservation : reservations) {
+            reservation.refuserParSysteme(motif);
+            evenements.publishEvent(EvenementReservation.de(
+                    TypeEvenementReservation.RESERVATION_REFUSEE, reservation, motif));
+        }
+        if (!reservations.isEmpty()) {
+            log.info("{} réservation(s) refusée(s) suite au retrait du médicament {}", reservations.size(), medicamentId);
+        }
+    }
+
+    @Transactional
+    public void annulerParPharmacieSuspendue(Long pharmacieId) {
+        List<Reservation> reservations = reservationRepository
+                .findByPharmacieIdAndStatutIn(pharmacieId, STATUTS_ACTIFS);
+        String motif = "Pharmacie suspendue";
+        for (Reservation reservation : reservations) {
+            reservation.annulerParSysteme(motif);
+            evenements.publishEvent(EvenementReservation.de(
+                    TypeEvenementReservation.RESERVATION_ANNULEE, reservation, motif));
+        }
+        if (!reservations.isEmpty()) {
+            log.info("{} réservation(s) annulée(s) suite à la suspension de la pharmacie {}", reservations.size(), pharmacieId);
+        }
+    }
+
     private Reservation trouver(Long id) {
         return reservationRepository.findById(id)
                 .orElseThrow(() -> new ReservationIntrouvableException("Réservation introuvable"));

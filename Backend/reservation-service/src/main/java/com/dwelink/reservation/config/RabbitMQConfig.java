@@ -18,6 +18,8 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY = "medicament.retire";
 
     public static final String QUEUE = "reservation.medicament.retire ";
+    public static final String PHARMACIE_STATUT_QUEUE = "reservation.pharmacie-statut";
+    public static final String CLE_PHARMACIE_STATUT = "pharmacie.statut-modifie";
 
     public static final String CLE_CREEE = "reservation.creee";
     public static final String CLE_CONFIRMEE = "reservation.confirmee";
@@ -42,6 +44,19 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(medicamentRetireQueue)
                 .to(dwelinkExchange)
                 .with(ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue pharmacieStatutQueue() {
+        return new Queue(PHARMACIE_STATUT_QUEUE, true);
+    }
+
+    @Bean
+    public Binding pharmacieStatutBinding(Queue pharmacieStatutQueue,
+                                          TopicExchange dwelinkExchange) {
+        return BindingBuilder.bind(pharmacieStatutQueue)
+                .to(dwelinkExchange)
+                .with(CLE_PHARMACIE_STATUT);
     }
 
     /** Les messages sont envoyés en JSON. */

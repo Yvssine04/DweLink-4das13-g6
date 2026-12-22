@@ -123,6 +123,20 @@ public class Reservation {
         changerStatut(StatutReservation.ANNULEE, patientId, TypeActeur.PATIENT, "Annulation par le patient");
     }
 
+    public void refuserParSysteme(String motif) {
+        if (this.statut != StatutReservation.EN_ATTENTE) {
+            return;
+        }
+        changerStatut(StatutReservation.REFUSEE, null, TypeActeur.SYSTEME, motif);
+    }
+
+    public void annulerParSysteme(String motif) {
+        if (!Boolean.TRUE.equals(estActive())) {
+            return;
+        }
+        changerStatut(StatutReservation.ANNULEE, null, TypeActeur.SYSTEME, motif);
+    }
+
     public void terminer(String codeRetrait) {
         if (this.statut != StatutReservation.CONFIRMEE) {
             throw new ConflitException("Seule une réservation confirmée peut être terminée");
