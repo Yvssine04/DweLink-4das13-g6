@@ -1,5 +1,10 @@
 package com.dwelink.reservation.service;
 
+import com.dwelink.reservation.client.CatalogueClient;
+import com.dwelink.reservation.client.MedicamentResponse;
+import com.dwelink.reservation.client.PharmacieClient;
+import com.dwelink.reservation.client.PharmacieResponse;
+import com.dwelink.reservation.client.VerificationMembreResponse;
 import com.dwelink.reservation.dto.request.CreerReservationRequest;
 import com.dwelink.reservation.dto.request.LigneReservationRequest;
 import com.dwelink.reservation.dto.response.HistoriqueStatutResponse;
@@ -11,8 +16,13 @@ import com.dwelink.reservation.entity.Reservation;
 import com.dwelink.reservation.enums.StatutReservation;
 import com.dwelink.reservation.exception.AccesInterditException;
 import com.dwelink.reservation.exception.ConflitException;
+import com.dwelink.reservation.exception.ReponseDistanteInvalideException;
 import com.dwelink.reservation.exception.ReservationIntrouvableException;
+import com.dwelink.reservation.exception.RessourceIntrouvableException;
+import com.dwelink.reservation.exception.ServiceIndisponibleException;
 import com.dwelink.reservation.repository.ReservationRepository;
+import feign.FeignException;
+import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -29,12 +40,16 @@ import java.util.UUID;
 public class ReservationService {
 
     private static final int MAX_RESERVATIONS_ACTIVES = 3;
+    private static final String STATUT_PHARMACIE_VALIDEE = "VALIDEE";
+    private static final String STATUT_MEDICAMENT_RETIRE = "RETIRE";
     private static final List<StatutReservation> STATUTS_ACTIFS = List.of(
             StatutReservation.EN_ATTENTE,
             StatutReservation.CONFIRMEE
     );
 
     private final ReservationRepository reservationRepository;
+    private final CatalogueClient catalogueClient;
+    private final PharmacieClient pharmacieClient;
 
     @Transactional
     public ReservationResponse creer(Long patientId, CreerReservationRequest request) {
@@ -43,12 +58,21 @@ public class ReservationService {
             throw new ConflitException("Un patient ne peut pas avoir plus de 3 réservations actives");
         }
 
+        PharmacieResponse pharmacie = trouverPharmacie(request.pharmacieId());
+        if (!STATUT_PHARMACIE_VALIDEE.equals(pharmacie.statut())) {
+            throw new ConflitException("La pharmacie n'est pas validée");
+        }
+
         Reservation reservation = new Reservation();
         reservation.setReference(genererReference());
         reservation.setPatientId(patientId);
         reservation.setPharmacieId(request.pharmacieId());
         for (LigneReservationRequest ligneRequest : request.lignes()) {
-            reservation.getLignes().add(toLigne(ligneRequest, reservation));
+            MedicamentResponse medicament = trouverMedicament(ligneRequest.medicamentId());
+            if (STATUT_MEDICAMENT_RETIRE.equals(medicament.statut())) {
+                throw new ConflitException("Le médicament " + medicament.nomCommercial() + " est retiré du marché");
+            }
+            reservation.getLignes().add(toLigne(ligneRequest, medicament, reservation));
         }
         reservation.enregistrerCreation(patientId);
         return toResponse(reservationRepository.save(reservation));
@@ -62,6 +86,13 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
+    public ReservationResponse trouver(Long id, Long utilisateurId, boolean estPatient, boolean estPharmacien) {
+        Reservation reservation = trouver(id);
+        verifierAccesConsultation(reservation, utilisateurId, estPatient, estPharmacien);
+        return toResponse(reservation);
+    }
+
+    @Transactional(readOnly = true)
     public List<ReservationResponse> mesReservations(Long patientId, StatutReservation statut) {
         List<Reservation> reservations = statut == null
                 ? reservationRepository.findByPatientIdOrderByDateCreationDesc(patientId)
@@ -71,9 +102,7 @@ public class ReservationService {
 
     @Transactional(readOnly = true)
     public List<ReservationResponse> reservationsPharmacie(Long pharmacienId, Long pharmacieId, StatutReservation statut) {
-        if (pharmacienId == null) {
-            throw new AccesInterditException("Vous n'êtes pas autorisé à consulter ces réservations");
-        }
+        verifierMembreActif(pharmacieId, pharmacienId);
         List<Reservation> reservations = statut == null
                 ? reservationRepository.findByPharmacieIdOrderByDateCreationDesc(pharmacieId)
                 : reservationRepository.findByPharmacieIdAndStatutOrderByDateCreationDesc(pharmacieId, statut);
@@ -83,6 +112,7 @@ public class ReservationService {
     @Transactional
     public ReservationResponse confirmer(Long id, Long pharmacienId) {
         Reservation reservation = trouver(id);
+        verifierMembreActif(reservation.getPharmacieId(), pharmacienId);
         reservation.confirmer(pharmacienId);
         return toResponse(reservation);
     }
@@ -90,6 +120,7 @@ public class ReservationService {
     @Transactional
     public ReservationResponse refuser(Long id, Long pharmacienId, String motif) {
         Reservation reservation = trouver(id);
+        verifierMembreActif(reservation.getPharmacieId(), pharmacienId);
         reservation.refuser(pharmacienId, motif);
         return toResponse(reservation);
     }
@@ -105,6 +136,7 @@ public class ReservationService {
     @Transactional
     public ReservationResponse terminer(Long id, Long pharmacienId, String codeRetrait) {
         Reservation reservation = trouver(id);
+        verifierMembreActif(reservation.getPharmacieId(), pharmacienId);
         reservation.terminer(codeRetrait);
         HistoriqueStatutReservation dernier = reservation.getHistorique().get(reservation.getHistorique().size() - 1);
         dernier.setActeurId(pharmacienId);
@@ -112,9 +144,9 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public List<HistoriqueStatutResponse> historique(Long id, Long patientId) {
+    public List<HistoriqueStatutResponse> historique(Long id, Long utilisateurId, boolean estPatient, boolean estPharmacien) {
         Reservation reservation = trouver(id);
-        verifierProprietaire(reservation, patientId);
+        verifierAccesConsultation(reservation, utilisateurId, estPatient, estPharmacien);
         return reservation.getHistorique().stream().map(HistoriqueStatutResponse::from).toList();
     }
 
@@ -151,6 +183,73 @@ public class ReservationService {
         }
     }
 
+    private void verifierAccesConsultation(Reservation reservation, Long utilisateurId,
+                                           boolean estPatient, boolean estPharmacien) {
+        if (estPatient && reservation.getPatientId().equals(utilisateurId)) {
+            return;
+        }
+        if (estPharmacien) {
+            verifierMembreActif(reservation.getPharmacieId(), utilisateurId);
+            return;
+        }
+        throw new AccesInterditException("Vous n'êtes pas autorisé à accéder à cette réservation");
+    }
+
+    private PharmacieResponse trouverPharmacie(Long pharmacieId) {
+        return appelerService("pharmacy-service", "Pharmacie introuvable : " + pharmacieId,
+                () -> pharmacieClient.trouver(pharmacieId));
+    }
+
+    private MedicamentResponse trouverMedicament(Long medicamentId) {
+        return appelerService("catalog-service", "Médicament introuvable : " + medicamentId,
+                () -> catalogueClient.trouver(medicamentId));
+    }
+
+    private void verifierMembreActif(Long pharmacieId, Long pharmacienId) {
+        if (pharmacienId == null) {
+            throw new AccesInterditException("Vous n'êtes pas autorisé à consulter ces réservations");
+        }
+        VerificationMembreResponse verification = appelerService("pharmacy-service",
+                "Pharmacie introuvable : " + pharmacieId,
+                () -> pharmacieClient.verifierMembre(pharmacieId, pharmacienId));
+        if (!verification.membreActif()) {
+            throw new AccesInterditException("Vous n'êtes pas membre actif de cette pharmacie");
+        }
+    }
+
+    private <T> T appelerService(String nomService, String message404, Supplier<T> appel) {
+        try {
+            return appel.get();
+        } catch (RuntimeException e) {
+            if (causeDeType(e, FeignException.NotFound.class)) {
+                throw new RessourceIntrouvableException(message404);
+            }
+            if (causeDeType(e, DecodeException.class)) {
+                log.error("Réponse illisible de {} : {}", nomService, causeRacine(e));
+                throw new ReponseDistanteInvalideException("Réponse invalide de " + nomService, e);
+            }
+            log.warn("Appel à {} impossible : {}", nomService, causeRacine(e));
+            throw new ServiceIndisponibleException("Service " + nomService + " indisponible, réessayez plus tard", e);
+        }
+    }
+
+    private static boolean causeDeType(Throwable e, Class<? extends Throwable> type) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (type.isInstance(t)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String causeRacine(Throwable e) {
+        Throwable t = e;
+        while (t.getCause() != null && t.getCause() != t) {
+            t = t.getCause();
+        }
+        return t.getClass().getSimpleName() + (t.getMessage() != null ? " (" + t.getMessage() + ")" : "");
+    }
+
     private String genererReference() {
         String reference;
         do {
@@ -159,13 +258,13 @@ public class ReservationService {
         return reference;
     }
 
-    private LigneReservation toLigne(LigneReservationRequest request, Reservation reservation) {
+    private LigneReservation toLigne(LigneReservationRequest request, MedicamentResponse medicament, Reservation reservation) {
         LigneReservation ligne = new LigneReservation();
         ligne.setMedicamentId(request.medicamentId());
-        ligne.setNomMedicament(request.nomMedicament().trim());
+        ligne.setNomMedicament(medicament.nomCommercial());
         ligne.setQuantite(request.quantite());
         ligne.setPrixUnitaire(request.prixUnitaire());
-        ligne.setOrdonnanceRequise(request.ordonnanceRequise());
+        ligne.setOrdonnanceRequise(Boolean.TRUE.equals(medicament.ordonnanceRequise()));
         ligne.setReservation(reservation);
         return ligne;
     }

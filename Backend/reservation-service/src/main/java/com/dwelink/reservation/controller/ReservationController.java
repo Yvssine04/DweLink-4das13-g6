@@ -81,7 +81,8 @@ public class ReservationController {
     @PreAuthorize("hasAnyRole('PATIENT','PHARMACIEN')")
     public ResponseEntity<ReservationResponse> trouver(
             @PathVariable Long id) {
-        return ResponseEntity.ok(reservationService.trouverPourPatient(id, utilisateurCourant.id()));
+        return ResponseEntity.ok(reservationService.trouver(
+                id, utilisateurCourant.id(), utilisateurCourant.aRole("PATIENT"), utilisateurCourant.aRole("PHARMACIEN")));
     }
 
     @Operation(summary = "Confirmer une reservation en attente")
@@ -144,6 +145,7 @@ public class ReservationController {
     @PreAuthorize("hasAnyRole('PATIENT','PHARMACIEN')")
     public ResponseEntity<List<HistoriqueStatutResponse>> historique(
             @PathVariable Long id) {
-        return ResponseEntity.ok(reservationService.historique(id, utilisateurCourant.id()));
+        return ResponseEntity.ok(reservationService.historique(
+                id, utilisateurCourant.id(), utilisateurCourant.aRole("PATIENT"), utilisateurCourant.aRole("PHARMACIEN")));
     }
 }

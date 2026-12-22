@@ -40,9 +40,24 @@ public class GlobalExceptionHandler {
         return reponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(RessourceIntrouvableException.class)
+    public ResponseEntity<Map<String, Object>> ressourceIntrouvable(RessourceIntrouvableException ex) {
+        return reponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
     @ExceptionHandler(ConflitException.class)
     public ResponseEntity<Map<String, Object>> conflit(ConflitException ex) {
         return reponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ReponseDistanteInvalideException.class)
+    public ResponseEntity<Map<String, Object>> reponseDistanteInvalide(ReponseDistanteInvalideException ex) {
+        return reponse(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> serviceIndisponible(ServiceIndisponibleException ex) {
+        return reponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
