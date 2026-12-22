@@ -17,7 +17,7 @@ public class RabbitMQConfig {
     public static final String EXCHANGE = "dwelink.events";
     public static final String ROUTING_KEY = "medicament.retire";
 
-    public static final String QUEUE = "reservation.medicament.retire ";
+    public static final String QUEUE = "reservation.medicament.retire";
     public static final String PHARMACIE_STATUT_QUEUE = "reservation.pharmacie-statut";
     public static final String CLE_PHARMACIE_STATUT = "pharmacie.statut-modifie";
 
