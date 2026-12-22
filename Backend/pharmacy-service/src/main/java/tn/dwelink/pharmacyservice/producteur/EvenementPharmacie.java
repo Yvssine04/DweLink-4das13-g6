@@ -6,7 +6,7 @@ import tn.dwelink.pharmacyservice.entity.Pharmacie;
 import tn.dwelink.pharmacyservice.enums.RoleMembre;
 import tn.dwelink.pharmacyservice.enums.StatutPharmacie;
 
-/** Message JSON publié dans pharmacieQueue. titulaireId est l'id du titulaire dans user-service. */
+/** Message JSON publié sur l'exchange dwelink.events (clé pharmacie.*). titulaireId est l'id du titulaire dans user-service. */
 public record EvenementPharmacie(
         TypeEvenement type,
         Long pharmacieId,

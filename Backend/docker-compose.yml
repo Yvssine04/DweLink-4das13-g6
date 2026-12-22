@@ -103,7 +103,7 @@ services:
       KEYCLOAK_ADMIN_CLIENT_ID: user-service
       KEYCLOAK_ADMIN_CLIENT_SECRET: user-service-secret
 
-  # Pharmacies : appelle user-service (Feign) et publie sur RabbitMQ (pharmacieQueue)
+  # Pharmacies : appelle user-service (Feign) et publie sur RabbitMQ (exchange dwelink.events)
   pharmacy-service:
     build: ./pharmacy-service
     container_name: dwelink-pharmacy-service
