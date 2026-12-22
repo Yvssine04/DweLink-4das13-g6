@@ -20,11 +20,14 @@ import com.dwelink.reservation.exception.ReponseDistanteInvalideException;
 import com.dwelink.reservation.exception.ReservationIntrouvableException;
 import com.dwelink.reservation.exception.RessourceIntrouvableException;
 import com.dwelink.reservation.exception.ServiceIndisponibleException;
+import com.dwelink.reservation.producteur.EvenementReservation;
+import com.dwelink.reservation.producteur.TypeEvenementReservation;
 import com.dwelink.reservation.repository.ReservationRepository;
 import feign.FeignException;
 import feign.codec.DecodeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +53,7 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final CatalogueClient catalogueClient;
     private final PharmacieClient pharmacieClient;
+    private final ApplicationEventPublisher evenements;
 
     @Transactional
     public ReservationResponse creer(Long patientId, CreerReservationRequest request) {
@@ -75,7 +79,9 @@ public class ReservationService {
             reservation.getLignes().add(toLigne(ligneRequest, medicament, reservation));
         }
         reservation.enregistrerCreation(patientId);
-        return toResponse(reservationRepository.save(reservation));
+        Reservation enregistree = reservationRepository.save(reservation);
+        evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_CREEE, enregistree, null));
+        return toResponse(enregistree);
     }
 
     @Transactional(readOnly = true)
@@ -114,6 +120,7 @@ public class ReservationService {
         Reservation reservation = trouver(id);
         verifierMembreActif(reservation.getPharmacieId(), pharmacienId);
         reservation.confirmer(pharmacienId);
+        evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_CONFIRMEE, reservation, null));
         return toResponse(reservation);
     }
 
@@ -122,6 +129,7 @@ public class ReservationService {
         Reservation reservation = trouver(id);
         verifierMembreActif(reservation.getPharmacieId(), pharmacienId);
         reservation.refuser(pharmacienId, motif);
+        evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_REFUSEE, reservation, motif.trim()));
         return toResponse(reservation);
     }
 
@@ -130,6 +138,7 @@ public class ReservationService {
         Reservation reservation = trouver(id);
         verifierProprietaire(reservation, patientId);
         reservation.annuler(patientId);
+        evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_ANNULEE, reservation, null));
         return toResponse(reservation);
     }
 
@@ -140,6 +149,7 @@ public class ReservationService {
         reservation.terminer(codeRetrait);
         HistoriqueStatutReservation dernier = reservation.getHistorique().get(reservation.getHistorique().size() - 1);
         dernier.setActeurId(pharmacienId);
+        evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_TERMINEE, reservation, null));
         return toResponse(reservation);
     }
 
@@ -161,10 +171,14 @@ public class ReservationService {
         int expirees = 0;
         for (Reservation reservation : enAttente) {
             reservation.expirer();
+            evenements.publishEvent(EvenementReservation.de(
+                    TypeEvenementReservation.RESERVATION_EXPIREE, reservation, "Délai de réponse de la pharmacie dépassé"));
             expirees++;
         }
         for (Reservation reservation : confirmees) {
             reservation.expirer();
+            evenements.publishEvent(EvenementReservation.de(
+                    TypeEvenementReservation.RESERVATION_EXPIREE, reservation, "Délai de retrait dépassé"));
             expirees++;
         }
         if (expirees > 0) {

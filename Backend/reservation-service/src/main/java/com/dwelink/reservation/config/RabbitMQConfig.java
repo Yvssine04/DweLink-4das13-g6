@@ -5,6 +5,8 @@ import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,6 +18,13 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY = "medicament.retire";
 
     public static final String QUEUE = "reservation.medicament.retire ";
+
+    public static final String CLE_CREEE = "reservation.creee";
+    public static final String CLE_CONFIRMEE = "reservation.confirmee";
+    public static final String CLE_REFUSEE = "reservation.refusee";
+    public static final String CLE_ANNULEE = "reservation.annulee";
+    public static final String CLE_EXPIREE = "reservation.expiree";
+    public static final String CLE_TERMINEE = "reservation.terminee";
 
     @Bean
     public TopicExchange dwelinkExchange() {
@@ -33,5 +42,11 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(medicamentRetireQueue)
                 .to(dwelinkExchange)
                 .with(ROUTING_KEY);
+    }
+
+    /** Les messages sont envoyés en JSON. */
+    @Bean
+    public MessageConverter convertisseurJson() {
+        return new Jackson2JsonMessageConverter();
     }
 }
