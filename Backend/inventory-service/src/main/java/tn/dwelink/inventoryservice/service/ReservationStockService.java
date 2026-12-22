@@ -16,6 +16,7 @@ import tn.dwelink.inventoryservice.dto.ReservationStockResponse;
 import tn.dwelink.inventoryservice.enums.OrigineLot;
 import tn.dwelink.inventoryservice.enums.TypeMouvement;
 import tn.dwelink.inventoryservice.exception.ConflitException;
+import tn.dwelink.inventoryservice.producteur.StockProducteur;
 import tn.dwelink.inventoryservice.repository.ArticleStockRepository;
 import tn.dwelink.inventoryservice.repository.MouvementStockRepository;
 
@@ -25,6 +26,7 @@ public class ReservationStockService {
 
     private final ArticleStockRepository articleRepository;
     private final MouvementStockRepository mouvementRepository;
+    private final StockProducteur stockProducteur;
 
     public ReservationStockResponse reserver(ReservationStockRequest req) {
 
@@ -56,6 +58,7 @@ public class ReservationStockService {
         List<MouvementStock> mouvements = new ArrayList<>();
         List<ReservationStockResponse.Ligne> lignes = new ArrayList<>();
         for (ArticleStock article : articles) {
+            boolean etaitFaible = article.estFaible();
             int demande = quantites.get(article.getMedicamentId());
             int reste = demande;
             List<String> lotIds = new ArrayList<>();
@@ -86,6 +89,7 @@ public class ReservationStockService {
 
             // ÉTAPE 4 : enregistrer l'article (@Version : 409 si quelqu'un l'a modifié entre-temps)
             articleRepository.save(article);
+            stockProducteur.alerterSiDevenuFaible(article, etaitFaible, null);   // pas de pharmacien connecté
             lignes.add(new ReservationStockResponse.Ligne(
                     article.getMedicamentId(), demande, article.getPrixVente(), lotIds));
         }

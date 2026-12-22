@@ -25,6 +25,11 @@ import tn.dwelink.inventoryservice.exception.RessourceIntrouvableException;
 import tn.dwelink.inventoryservice.securite.AppartenancePharmacie;
 
 
+import tn.dwelink.inventoryservice.producteur.StockProducteur;
+import tn.dwelink.inventoryservice.securite.UtilisateurCourant;
+
+
+
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +39,9 @@ public class MouvementService {
     private final ArticleStockRepository articleRepository;
     private final MouvementStockRepository mouvementRepository;
     private final AppartenancePharmacie appartenance;
+    private final StockProducteur stockProducteur;
+    private final UtilisateurCourant utilisateurCourant;
+
 
     // Point d'entrée : choisit l'action selon le type reçu
     public List<MouvementResponse> enregistrer(String articleId, MouvementRequest req) {
@@ -48,6 +56,7 @@ public class MouvementService {
 
     public List<MouvementResponse> vendre(String articleId, int quantite, String motif) {
         ArticleStock article = articleService.charger(articleId);
+        boolean etaitFaible = article.estFaible();
         if (quantite <= 0) {
             throw new RequeteInvalideException("La quantité d'une vente doit être positive");
         }
@@ -77,6 +86,7 @@ public class MouvementService {
 
         // 3. Une seule écriture pour l'article et tous ses lots, puis l'historique
         articleRepository.save(article);
+        stockProducteur.alerterSiDevenuFaible(article, etaitFaible, utilisateurCourant.id());
         return mouvementRepository.saveAll(mouvements).stream().map(MouvementResponse::from).toList();
     }
 
@@ -89,6 +99,7 @@ public class MouvementService {
             throw new RequeteInvalideException("La quantité d'un ajustement ne peut pas être 0");
         }
         ArticleStock article = articleService.charger(articleId);
+        boolean etaitFaible = article.estFaible();
 
         Lot lot = article.getLots().stream()
                 .filter(l -> l.getId().equals(lotId))
@@ -113,6 +124,7 @@ public class MouvementService {
                 .build();
 
         articleRepository.save(article);
+        stockProducteur.alerterSiDevenuFaible(article, etaitFaible, utilisateurCourant.id());
         return List.of(MouvementResponse.from(mouvementRepository.save(mouvement)));
     }
 

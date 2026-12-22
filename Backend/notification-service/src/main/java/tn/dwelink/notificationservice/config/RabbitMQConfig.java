@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     public static final String PHARMACIE_QUEUE = "pharmacieQueue";
+    public static final String STOCK_QUEUE = "stockQueue";
 
     /** File durable : elle survit au redémarrage de RabbitMQ. */
     @Bean
@@ -21,5 +22,11 @@ public class RabbitMQConfig {
     @Bean
     public MessageConverter convertisseurJson() {
         return new JacksonJsonMessageConverter();
+    }
+
+    /** File durable des alertes de stock envoyées par inventory-service. */
+    @Bean
+    public Queue stockQueue() {
+        return new Queue(STOCK_QUEUE, true);
     }
 }
