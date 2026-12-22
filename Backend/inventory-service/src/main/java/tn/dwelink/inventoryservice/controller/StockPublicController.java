@@ -12,6 +12,8 @@ import tn.dwelink.inventoryservice.dto.ReservationStockRequest;
 import tn.dwelink.inventoryservice.dto.ReservationStockResponse;
 import tn.dwelink.inventoryservice.service.DisponibiliteService;
 import tn.dwelink.inventoryservice.service.ReservationStockService;
+import tn.dwelink.inventoryservice.dto.MouvementResponse;
+
 
 // Routes appelées par tout le monde (disponibilité) et par les autres services (réservation)
 @RestController
@@ -37,5 +39,17 @@ public class StockPublicController {
     @ResponseStatus(HttpStatus.CREATED)   // 201 au lieu de 200 : on a créé quelque chose
     public ReservationStockResponse reserver(@Valid @RequestBody ReservationStockRequest req) {
         return reservationStockService.reserver(req);
+    }
+
+    @Operation(summary = "Rendre au stock les boîtes d'une réservation refusée, annulée ou expirée (appel de reservation-service)")
+    @PostMapping("/api/stock/reservations/{reservationId}/liberation")
+    public List<MouvementResponse> liberer(@PathVariable Long reservationId) {
+        return reservationStockService.liberer(reservationId);
+    }
+
+    @Operation(summary = "Sortir du stock les boîtes d'une réservation terminée (appel de reservation-service)")
+    @PostMapping("/api/stock/reservations/{reservationId}/retrait")
+    public List<MouvementResponse> retirer(@PathVariable Long reservationId) {
+        return reservationStockService.retirer(reservationId);
     }
 }

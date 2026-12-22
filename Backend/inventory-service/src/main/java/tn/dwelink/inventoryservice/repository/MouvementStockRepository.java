@@ -9,4 +9,6 @@ public interface MouvementStockRepository extends MongoRepository<MouvementStock
 
     List<MouvementStock> findByArticleStockIdOrderByDateMouvementDesc(String articleStockId);
     boolean existsByTypeAndReferenceId(TypeMouvement type, Long referenceId);
+    // Les mouvements RESERVATION d'une réservation : quels lots, combien de boîtes
+    List<MouvementStock> findByTypeAndReferenceId(TypeMouvement type, Long referenceId);
 }
