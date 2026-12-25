@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.dwelink.inventoryservice.dto.LotResponse;
 import tn.dwelink.inventoryservice.dto.StatutLotRequest;
 import tn.dwelink.inventoryservice.service.LotService;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController                 // cette classe répond à des requêtes HTTP en JSON
 @RequestMapping("/api/lots")    // toutes ses routes commencent par /api/lots
@@ -24,6 +25,7 @@ public class LotController {
     // PATCH /api/lots/{id}/statut   corps : {"statut": "BLOQUE"}
     @Operation(summary = "Bloquer ou débloquer un lot (un lot périmé ne peut pas être réactivé)")
     @PatchMapping("/{id}/statut")
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public LotResponse changerStatut(@PathVariable String id,
                                      @Valid @RequestBody StatutLotRequest req) {
         return lotService.changerStatut(id, req.statut());

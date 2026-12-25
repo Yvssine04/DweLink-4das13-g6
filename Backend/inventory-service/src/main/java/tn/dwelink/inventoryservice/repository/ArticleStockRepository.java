@@ -18,4 +18,5 @@ public interface ArticleStockRepository extends MongoRepository<ArticleStock, St
     Optional<ArticleStock> findByPharmacieIdAndMedicamentId(Long pharmacieId, Long medicamentId);
     // Les articles de CE médicament dans une LISTE de pharmacies
     List<ArticleStock> findByMedicamentIdAndPharmacieIdIn(Long medicamentId, Collection<Long> pharmacieIds);
+    List<ArticleStock> findByMedicamentId(Long medicamentId);
 }

@@ -5,5 +5,6 @@ public enum TypeMouvement {
     ENTREE,
     SORTIE,
     RESERVATION,
-    AJUSTEMENT
+    AJUSTEMENT,
+    LIBERATION      // boîtes réservées rendues au stock (réservation refusée, annulée ou expirée)
 }
