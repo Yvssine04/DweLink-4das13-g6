@@ -27,7 +27,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     /** Client Keycloak qui porte les rôles PATIENT et PHARMACIEN. */
-    private static final String CLIENT_KEYCLOAK = "reservation-service";
+    private static final String CLIENT_KEYCLOAK = "user-service";
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
