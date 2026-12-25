@@ -5,7 +5,7 @@ import { environment } from '../../environments/environment';
 import { AuthentificationService } from './authentification.service';
 
 /** pharmacy-service et notification-service lisent l'utilisateur dans le token : ils n'ont pas besoin de l'en-tête. */
-const IDENTITE_DANS_LE_TOKEN = ['/api/pharmacies', '/api/notifications'];
+const IDENTITE_DANS_LE_TOKEN = ['/api/pharmacies', '/api/notifications', '/api/utilisateurs', '/api/demandes-pharmacien'];
 
 /**
  * Ajoute à chaque appel vers la Gateway le token Keycloak et, pour les services qui l'attendent en en-tête,

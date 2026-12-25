@@ -1,8 +1,6 @@
 package com.dwelink.user.dto.response;
 
 public class AuthResponse {
-    private String token;
-    private String type = "Bearer";
     private Long id;
     private String email;
     private String prenom;
@@ -12,8 +10,7 @@ public class AuthResponse {
 
     public AuthResponse() {}
 
-    public AuthResponse(String token, Long id, String email, String prenom, String nom, String role, String statut) {
-        this.token = token;
+    public AuthResponse(Long id, String email, String prenom, String nom, String role, String statut) {
         this.id = id;
         this.email = email;
         this.prenom = prenom;
@@ -21,12 +18,6 @@ public class AuthResponse {
         this.role = role;
         this.statut = statut;
     }
-
-    public String getToken() { return token; }
-    public void setToken(String token) { this.token = token; }
-
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

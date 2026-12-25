@@ -18,7 +18,8 @@ VALUES
 (7, 'youssef.jlassi@gmail.com', '$2a$10$dHQGunl/XBTiTDDlXfWiZ.zMC4PWJLZOqJHBUHSxNzSZ2P0iePzcy', 'Youssef', 'Jlassi', '+216 52 100 007', 'PATIENT', 'ACTIF', 'fr', 5, NOW() - INTERVAL '40 days'),
 (8, 'ines.khelifi@gmail.com', '$2a$10$dHQGunl/XBTiTDDlXfWiZ.zMC4PWJLZOqJHBUHSxNzSZ2P0iePzcy', 'Ines', 'Khelifi', '+216 54 100 008', 'PATIENT', 'ACTIF', 'ar', 20, NOW() - INTERVAL '33 days'),
 (9, 'omar.bouzid@gmail.com', '$2a$10$dHQGunl/XBTiTDDlXfWiZ.zMC4PWJLZOqJHBUHSxNzSZ2P0iePzcy', 'Omar', 'Bouzid', '+216 98 100 009', 'PATIENT', 'SUSPENDU', 'fr', 10, NOW() - INTERVAL '27 days'),
-(10, 'salma.chaabane@gmail.com', '$2a$10$dHQGunl/XBTiTDDlXfWiZ.zMC4PWJLZOqJHBUHSxNzSZ2P0iePzcy', 'Salma', 'Chaabane', '+216 99 100 010', 'PATIENT', 'ACTIF', 'fr', 10, NOW() - INTERVAL '12 days');
+(10, 'salma.chaabane@gmail.com', '$2a$10$dHQGunl/XBTiTDDlXfWiZ.zMC4PWJLZOqJHBUHSxNzSZ2P0iePzcy', 'Salma', 'Chaabane', '+216 99 100 010', 'PATIENT', 'ACTIF', 'fr', 10, NOW() - INTERVAL '12 days'),
+(11, 'karim.donateur@gmail.com', NULL, 'Karim', 'Donateur', '+216 55 100 011', 'DONATEUR', 'ACTIF', 'fr', 10, NOW() - INTERVAL '10 days');
 
 -- Demandes pour devenir pharmacien : 2, 3 et 4 approuvées, 5 à traiter, 9 refusée
 INSERT INTO demande_pharmacien

@@ -1,4 +1,4 @@
-export type RoleUtilisateur = 'PATIENT' | 'PHARMACIEN' | 'ADMINISTRATEUR';
+export type RoleUtilisateur = 'PATIENT' | 'DONATEUR' | 'PHARMACIEN' | 'ADMINISTRATEUR';
 export type StatutCompte = 'EN_ATTENTE_VALIDATION' | 'ACTIF' | 'SUSPENDU' | 'DESACTIVE';
 
 export interface InscriptionRequete {
@@ -12,8 +12,6 @@ export interface InscriptionRequete {
 
 /** Réponse de POST /api/auth/register */
 export interface AuthReponse {
-  token: string;
-  type: string;
   id: number;
   email: string;
   prenom: string;

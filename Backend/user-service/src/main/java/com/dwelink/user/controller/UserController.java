@@ -9,8 +9,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -25,36 +27,51 @@ public class UserController {
         this.userService = userService;
     }
 
+    private Long extractUtilisateurId(Jwt jwt) {
+        if (jwt == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token manquant");
+        }
+        String claim = jwt.getClaimAsString("utilisateurId");
+        if (claim == null || claim.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Claim utilisateurId manquant dans le token");
+        }
+        try {
+            return Long.valueOf(claim);
+        } catch (NumberFormatException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Claim utilisateurId invalide");
+        }
+    }
+
     @GetMapping("/utilisateurs/moi")
     @Operation(summary = "Consulter son profil", description = "Récupère les informations du compte connecté via JWT",
                security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ProfilResponse> getMyProfile(Authentication authentication) {
-        return ResponseEntity.ok(userService.getCurrentUserProfile(authentication.getName()));
+    public ResponseEntity<ProfilResponse> getMyProfile(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(userService.getCurrentUserProfile(extractUtilisateurId(jwt)));
     }
 
     @PatchMapping("/utilisateurs/moi")
     @Operation(summary = "Modifier son profil", description = "Met à jour prénom, nom, téléphone, langue, rayon de recherche",
                security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ProfilResponse> updateMyProfile(Authentication authentication,
+    public ResponseEntity<ProfilResponse> updateMyProfile(@AuthenticationPrincipal Jwt jwt,
                                                           @RequestBody UpdateProfilRequest request) {
-        return ResponseEntity.ok(userService.updateCurrentUserProfile(authentication.getName(), request));
+        return ResponseEntity.ok(userService.updateCurrentUserProfile(extractUtilisateurId(jwt), request));
     }
 
     @PostMapping("/demandes-pharmacien")
     @Operation(summary = "Déposer une demande d'inscription pharmacien", description = "Soumet les informations professionnelles",
                security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<DemandePharmacienResponse> submitDemande(Authentication authentication,
+    public ResponseEntity<DemandePharmacienResponse> submitDemande(@AuthenticationPrincipal Jwt jwt,
                                                                    @Valid @RequestBody DemandePharmacienRequest request) {
-        return new ResponseEntity<>(userService.submitDemandePharmacien(authentication.getName(), request), HttpStatus.CREATED);
+        return new ResponseEntity<>(userService.submitDemandePharmacien(extractUtilisateurId(jwt), request), HttpStatus.CREATED);
     }
 
     @PostMapping("/demandes-pharmacien/{id}/justificatifs")
     @Operation(summary = "Joindre un justificatif à une demande", description = "Ajoute un diplôme, carte de l'ordre ou pièce d'identité",
                security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<JustificatifResponse> addJustificatif(Authentication authentication,
+    public ResponseEntity<JustificatifResponse> addJustificatif(@AuthenticationPrincipal Jwt jwt,
                                                                 @PathVariable Long id,
                                                                 @Valid @RequestBody JustificatifRequest request) {
-        return new ResponseEntity<>(userService.addJustificatifToDemande(id, authentication.getName(), request), HttpStatus.CREATED);
+        return new ResponseEntity<>(userService.addJustificatifToDemande(id, extractUtilisateurId(jwt), request), HttpStatus.CREATED);
     }
 
     @GetMapping("/demandes-pharmacien")
@@ -67,10 +84,10 @@ public class UserController {
     @PatchMapping("/demandes-pharmacien/{id}/decision")
     @Operation(summary = "Décider d'une demande pharmacien (Approuver / Refuser)", description = "Réservé aux administrateurs",
                security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<DemandePharmacienResponse> decideDemande(Authentication authentication,
+    public ResponseEntity<DemandePharmacienResponse> decideDemande(@AuthenticationPrincipal Jwt jwt,
                                                                    @PathVariable Long id,
                                                                    @Valid @RequestBody DecisionDemandeRequest request) {
-        return ResponseEntity.ok(userService.decideDemande(id, authentication.getName(), request));
+        return ResponseEntity.ok(userService.decideDemande(id, extractUtilisateurId(jwt), request));
     }
 
     @PatchMapping("/utilisateurs/{id}/statut")

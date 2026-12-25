@@ -16,8 +16,11 @@ public class ProfilUtilisateur {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "mot_de_passe", nullable = false)
+    @Column(name = "mot_de_passe")
     private String motDePasse;
+
+    @Column(name = "keycloak_id", length = 100)
+    private String keycloakId;
 
     @Column(nullable = false, length = 100)
     private String prenom;
@@ -71,6 +74,9 @@ public class ProfilUtilisateur {
 
     public String getMotDePasse() { return motDePasse; }
     public void setMotDePasse(String motDePasse) { this.motDePasse = motDePasse; }
+
+    public String getKeycloakId() { return keycloakId; }
+    public void setKeycloakId(String keycloakId) { this.keycloakId = keycloakId; }
 
     public String getPrenom() { return prenom; }
     public void setPrenom(String prenom) { this.prenom = prenom; }

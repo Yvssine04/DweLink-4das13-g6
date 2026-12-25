@@ -3,13 +3,14 @@ package com.dwelink.user.service.impl;
 import com.dwelink.user.dto.request.*;
 import com.dwelink.user.dto.response.*;
 import com.dwelink.user.entity.*;
+import com.dwelink.user.producteur.EvenementUtilisateur;
 import com.dwelink.user.repository.DemandePharmacienRepository;
 import com.dwelink.user.repository.JustificatifDemandeRepository;
 import com.dwelink.user.repository.ProfilUtilisateurRepository;
-import com.dwelink.user.security.jwt.JwtUtils;
+import com.dwelink.user.service.KeycloakAdminClient;
 import com.dwelink.user.service.UserService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -26,33 +27,27 @@ public class UserServiceImpl implements UserService {
     private final ProfilUtilisateurRepository userRepository;
     private final DemandePharmacienRepository demandeRepository;
     private final JustificatifDemandeRepository justificatifRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtUtils jwtUtils;
+    private final KeycloakAdminClient keycloakAdminClient;
+    private final ApplicationEventPublisher eventPublisher;
 
     public UserServiceImpl(ProfilUtilisateurRepository userRepository,
                            DemandePharmacienRepository demandeRepository,
                            JustificatifDemandeRepository justificatifRepository,
-                           PasswordEncoder passwordEncoder,
-                           JwtUtils jwtUtils) {
+                           KeycloakAdminClient keycloakAdminClient,
+                           ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.demandeRepository = demandeRepository;
         this.justificatifRepository = justificatifRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtUtils = jwtUtils;
+        this.keycloakAdminClient = keycloakAdminClient;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String email = request.getEmail().toLowerCase().trim();
+        if (userRepository.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Un compte existe déjà avec cet email");
         }
-
-        ProfilUtilisateur user = new ProfilUtilisateur();
-        user.setEmail(request.getEmail().toLowerCase().trim());
-        user.setMotDePasse(passwordEncoder.encode(request.getMotDePasse()));
-        user.setPrenom(request.getPrenom());
-        user.setNom(request.getNom());
-        user.setTelephone(request.getTelephone());
 
         RoleUtilisateur role = RoleUtilisateur.PATIENT;
         if (StringUtils.hasText(request.getRole())) {
@@ -62,52 +57,47 @@ public class UserServiceImpl implements UserService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle invalide: " + request.getRole());
             }
         }
+
+        if (role == RoleUtilisateur.ADMINISTRATEUR) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'inscription en tant qu'ADMINISTRATEUR est interdite");
+        }
+
+        ProfilUtilisateur user = new ProfilUtilisateur();
+        user.setEmail(email);
+        user.setPrenom(request.getPrenom());
+        user.setNom(request.getNom());
+        user.setTelephone(request.getTelephone());
         user.setRole(role);
+        user.setStatut(role == RoleUtilisateur.PHARMACIEN ? StatutCompte.EN_ATTENTE_VALIDATION : StatutCompte.ACTIF);
 
-        if (role == RoleUtilisateur.PHARMACIEN) {
-            user.setStatut(StatutCompte.EN_ATTENTE_VALIDATION);
-        } else {
-            user.setStatut(StatutCompte.ACTIF);
+        ProfilUtilisateur saved = userRepository.saveAndFlush(user);
+
+        String keycloakRole = (role == RoleUtilisateur.PHARMACIEN) ? null : role.name();
+        String keycloakId = keycloakAdminClient.createUser(
+                email, request.getMotDePasse(), request.getPrenom(), request.getNom(), saved.getId(), keycloakRole);
+
+        try {
+            saved.setKeycloakId(keycloakId);
+            saved = userRepository.saveAndFlush(saved);
+        } catch (RuntimeException e) {
+            keycloakAdminClient.deleteUser(keycloakId);
+            throw e;
         }
 
-        ProfilUtilisateur saved = userRepository.save(user);
-        String token = jwtUtils.generateToken(saved.getId(), saved.getEmail(), saved.getRole().name());
-
-        return new AuthResponse(token, saved.getId(), saved.getEmail(), saved.getPrenom(), saved.getNom(), saved.getRole().name(), saved.getStatut().name());
+        return new AuthResponse(saved.getId(), saved.getEmail(), saved.getPrenom(), saved.getNom(), saved.getRole().name(), saved.getStatut().name());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest request) {
-        ProfilUtilisateur user = userRepository.findByEmail(request.getEmail().toLowerCase().trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect"));
-
-        if (!passwordEncoder.matches(request.getMotDePasse(), user.getMotDePasse())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email ou mot de passe incorrect");
-        }
-
-        if (user.getStatut() == StatutCompte.SUSPENDU) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Votre compte a été suspendu");
-        }
-        if (user.getStatut() == StatutCompte.DESACTIVE) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Votre compte a été désactivé");
-        }
-
-        String token = jwtUtils.generateToken(user.getId(), user.getEmail(), user.getRole().name());
-        return new AuthResponse(token, user.getId(), user.getEmail(), user.getPrenom(), user.getNom(), user.getRole().name(), user.getStatut().name());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public ProfilResponse getCurrentUserProfile(String email) {
-        ProfilUtilisateur user = userRepository.findByEmail(email)
+    public ProfilResponse getCurrentUserProfile(Long utilisateurId) {
+        ProfilUtilisateur user = userRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
         return mapToProfilResponse(user);
     }
 
     @Override
-    public ProfilResponse updateCurrentUserProfile(String email, UpdateProfilRequest request) {
-        ProfilUtilisateur user = userRepository.findByEmail(email)
+    public ProfilResponse updateCurrentUserProfile(Long utilisateurId, UpdateProfilRequest request) {
+        ProfilUtilisateur user = userRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
         if (StringUtils.hasText(request.getPrenom())) user.setPrenom(request.getPrenom());
@@ -121,8 +111,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public DemandePharmacienResponse submitDemandePharmacien(String email, DemandePharmacienRequest request) {
-        ProfilUtilisateur user = userRepository.findByEmail(email)
+    public DemandePharmacienResponse submitDemandePharmacien(Long utilisateurId, DemandePharmacienRequest request) {
+        ProfilUtilisateur user = userRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
         DemandePharmacien demande = new DemandePharmacien();
@@ -132,15 +122,17 @@ public class UserServiceImpl implements UserService {
         demande.setStatut(StatutDemande.DEPOSEE);
 
         DemandePharmacien saved = demandeRepository.save(demande);
+        eventPublisher.publishEvent(new EvenementUtilisateur(
+                "DEMANDE_PHARMACIEN_DEPOSEE", user.getId(), user.getEmail(), StatutDemande.DEPOSEE.name(), LocalDateTime.now()));
         return mapToDemandeResponse(saved);
     }
 
     @Override
-    public JustificatifResponse addJustificatifToDemande(Long demandeId, String email, JustificatifRequest request) {
+    public JustificatifResponse addJustificatifToDemande(Long demandeId, Long utilisateurId, JustificatifRequest request) {
         DemandePharmacien demande = demandeRepository.findById(demandeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
 
-        if (!demande.getUtilisateur().getEmail().equalsIgnoreCase(email)) {
+        if (!demande.getUtilisateur().getId().equals(utilisateurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Non autorisé à modifier cette demande");
         }
 
@@ -178,8 +170,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public DemandePharmacienResponse decideDemande(Long demandeId, String adminEmail, DecisionDemandeRequest request) {
-        ProfilUtilisateur admin = userRepository.findByEmail(adminEmail)
+    public DemandePharmacienResponse decideDemande(Long demandeId, Long adminId, DecisionDemandeRequest request) {
+        ProfilUtilisateur admin = userRepository.findById(adminId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Administrateur introuvable"));
 
         DemandePharmacien demande = demandeRepository.findById(demandeId)
@@ -201,14 +193,17 @@ public class UserServiceImpl implements UserService {
         demande.setCommentaireDecision(request.getCommentaire());
         demande.setDateDecision(LocalDateTime.now());
 
+        ProfilUtilisateur user = demande.getUtilisateur();
         if (decision == StatutDemande.APPROUVEE) {
-            ProfilUtilisateur user = demande.getUtilisateur();
             user.setRole(RoleUtilisateur.PHARMACIEN);
             user.setStatut(StatutCompte.ACTIF);
             userRepository.save(user);
+            keycloakAdminClient.assignPharmacienRoles(user.getKeycloakId(), user.getEmail());
         }
 
         DemandePharmacien saved = demandeRepository.save(demande);
+        eventPublisher.publishEvent(new EvenementUtilisateur(
+                "DEMANDE_PHARMACIEN_DECIDEE", user.getId(), user.getEmail(), decision.name(), LocalDateTime.now()));
         return mapToDemandeResponse(saved);
     }
 
@@ -217,14 +212,18 @@ public class UserServiceImpl implements UserService {
         ProfilUtilisateur user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
+        StatutCompte nouveauStatut;
         try {
-            StatutCompte nouveauStatut = StatutCompte.valueOf(request.getStatut().toUpperCase());
+            nouveauStatut = StatutCompte.valueOf(request.getStatut().toUpperCase());
             user.setStatut(nouveauStatut);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Statut de compte invalide: " + request.getStatut());
         }
 
         ProfilUtilisateur saved = userRepository.save(user);
+        keycloakAdminClient.setUserEnabled(saved.getKeycloakId(), saved.getEmail(), nouveauStatut == StatutCompte.ACTIF);
+        eventPublisher.publishEvent(new EvenementUtilisateur(
+                "STATUT_COMPTE_MODIFIE", saved.getId(), saved.getEmail(), nouveauStatut.name(), LocalDateTime.now()));
         return mapToProfilResponse(saved);
     }
 

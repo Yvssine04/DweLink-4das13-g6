@@ -189,7 +189,7 @@ Les autres utilisateurs de `01-user.sql` n'ont pas de compte Keycloak : ils ne p
 
 ## RabbitMQ : des événements aux notifications
 
-`pharmacy-service` publie dans `pharmacieQueue` un message JSON, une fois l'opération enregistrée en base :
+`pharmacy-service` publie un message JSON sur l'exchange topic `dwelink.events` (le même que `catalog-service`), une fois l'opération enregistrée en base. La clé de routage est `pharmacie.creee` ou `pharmacie.statut-modifie` ; `notification-service` lie sa file `pharmacieQueue` à l'exchange avec la clé `pharmacie.*` :
 
 ```json
 {
@@ -204,10 +204,10 @@ Les autres utilisateurs de `01-user.sql` n'ont pas de compte Keycloak : ils ne p
 
 `notification-service` enregistre alors une notification de type `PHARMACIE`, déjà `ENVOYEE` :
 
-| Type d'événement | Publié quand | Destinataire | Notification |
+| Type d'événement (clé) | Publié quand | Destinataire | Notification |
 |---|---|---|---|
-| `PHARMACIE_CREEE` | une pharmacie est créée | chaque administrateur | « Nouvelle pharmacie à valider » |
-| `STATUT_PHARMACIE_MODIFIE` | son statut change | son titulaire | « Votre pharmacie X est maintenant VALIDEE » (ou SUSPENDUE) |
+| `PHARMACIE_CREEE` (`pharmacie.creee`) | une pharmacie est créée | chaque administrateur | « Nouvelle pharmacie à valider » |
+| `STATUT_PHARMACIE_MODIFIE` (`pharmacie.statut-modifie`) | son statut change | son titulaire | « Votre pharmacie X est maintenant VALIDEE » (ou SUSPENDUE) |
 
 - Les administrateurs prévenus sont dans la propriété `notification.admins.ids` (ids séparés par des virgules, `1` par défaut). Dans Docker, elle se change avec la variable `NOTIFICATION_ADMINS_IDS` du docker-compose.
 - Si RabbitMQ est arrêté, la pharmacie est quand même enregistrée, mais la notification est perdue (erreur dans les logs de `pharmacy-service`).
