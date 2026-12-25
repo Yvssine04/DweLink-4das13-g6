@@ -24,8 +24,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     // Client Keycloak qui porte les rôles PHARMACIEN et ADMIN d'inventory
-    private static final String CLIENT_KEYCLOAK = "inventory-service";
-
+    private static final String CLIENT_KEYCLOAK = "user-service";
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http

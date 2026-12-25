@@ -23,8 +23,8 @@ public class StockProducteur {
                 article.getMedicamentId(), article.quantiteDisponible(), article.getSeuilMinimal(),
                 destinataireId, LocalDateTime.now());
         try {
-            // Échange par défaut : le message va directement dans la file qui porte ce nom
-            rabbitTemplate.convertAndSend(RabbitMQConfig.STOCK_QUEUE, evenement);
+            // Exchange commun de l'équipe + clé stock.faible (notification écoute "stock.*")
+            rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE, RabbitMQConfig.CLE_STOCK_FAIBLE, evenement);
             System.out.println("Événement envoyé à RabbitMQ : " + evenement);
         } catch (AmqpException e) {
             // RabbitMQ arrêté : la vente reste enregistrée, seule l'alerte est perdue

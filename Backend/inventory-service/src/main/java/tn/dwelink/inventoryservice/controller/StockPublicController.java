@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import tn.dwelink.inventoryservice.dto.DisponibiliteResponse;
@@ -42,12 +43,14 @@ public class StockPublicController {
     }
 
     @Operation(summary = "Rendre au stock les boîtes d'une réservation refusée, annulée ou expirée (appel de reservation-service)")
+    @PreAuthorize("hasAnyRole('PHARMACIEN','ADMIN')")   // normalement via RabbitMQ ; route gardée pour les tests
     @PostMapping("/api/stock/reservations/{reservationId}/liberation")
     public List<MouvementResponse> liberer(@PathVariable Long reservationId) {
         return reservationStockService.liberer(reservationId);
     }
 
     @Operation(summary = "Sortir du stock les boîtes d'une réservation terminée (appel de reservation-service)")
+    @PreAuthorize("hasAnyRole('PHARMACIEN','ADMIN')")
     @PostMapping("/api/stock/reservations/{reservationId}/retrait")
     public List<MouvementResponse> retirer(@PathVariable Long reservationId) {
         return reservationStockService.retirer(reservationId);
