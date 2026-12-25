@@ -7,15 +7,18 @@ import tn.dwelink.inventoryservice.document.ArticleStock;
 import tn.dwelink.inventoryservice.dto.*;
 import tn.dwelink.inventoryservice.exception.*;
 import tn.dwelink.inventoryservice.repository.ArticleStockRepository;
-
+import tn.dwelink.inventoryservice.securite.AppartenancePharmacie;
 @Service
 @RequiredArgsConstructor
+
 public class ArticleStockService {
 
     private final ArticleStockRepository articleRepository;
+    private final AppartenancePharmacie appartenance;
 
     // C : créer
     public ArticleStockResponse creer(ArticleStockRequest req) {
+        appartenance.verifier(req.pharmacieId());
         if (articleRepository.existsByPharmacieIdAndMedicamentId(req.pharmacieId(), req.medicamentId())) {
             throw new ConflitException("Ce médicament est déjà dans le stock de cette pharmacie");
         }
@@ -46,6 +49,7 @@ public class ArticleStockService {
             throw new RequeteInvalideException("Rien à modifier : envoyez seuilMinimal et/ou prixVente");
         }
         ArticleStock article = charger(id);
+        appartenance.verifier(article.getPharmacieId());
         if (req.seuilMinimal() != null) article.setSeuilMinimal(req.seuilMinimal());
         if (req.prixVente() != null) article.setPrixVente(req.prixVente());
         return ArticleStockResponse.from(articleRepository.save(article));
@@ -54,6 +58,7 @@ public class ArticleStockService {
     // D : supprimer (refusé si des boîtes sont réservées)
     public void supprimer(String id) {
         ArticleStock article = charger(id);
+        appartenance.verifier(article.getPharmacieId());
         boolean reservees = article.getLots().stream().anyMatch(l -> l.getQuantiteReservee() > 0);
         if (reservees) {
             throw new ConflitException("Impossible de supprimer : des boîtes sont réservées");

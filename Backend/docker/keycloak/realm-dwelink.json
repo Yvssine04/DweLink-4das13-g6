@@ -80,6 +80,18 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience-inventory-service",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "inventory-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     },
@@ -130,6 +142,18 @@
       "standardFlowEnabled": false,
       "serviceAccountsEnabled": true,
       "directAccessGrantsEnabled": true
+    },
+    {
+      "clientId": "inventory-service",
+      "name": "Microservice Stock",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "inventory-service-secret-dev",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true
     }
   ],
   "roles": {
@@ -149,7 +173,12 @@
       ],
       "catalog-service": [
         { "name": "ADMIN", "description": "Administrateur DweLink : gère le catalogue des médicaments" }
+      ],
+      "inventory-service": [
+        { "name": "PHARMACIEN", "description": "Pharmacien : gère le stock de sa pharmacie" },
+        { "name": "ADMIN", "description": "Administrateur DweLink : consulte les stocks" }
       ]
+
     }
   },
   "users": [
@@ -162,7 +191,7 @@
       "lastName": "DweLink",
       "attributes": { "utilisateurId": ["1"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
-      "clientRoles": { "pharmacy-service": ["ADMIN"], "notification-service": ["ADMIN"], "user-service": ["ADMIN"], "catalog-service": ["ADMIN"] }
+      "clientRoles": { "pharmacy-service": ["ADMIN"], "notification-service": ["ADMIN"], "user-service": ["ADMIN"], "catalog-service": ["ADMIN"], "inventory-service": ["ADMIN"] }
     },
     {
       "username": "sami.pharmacien",
@@ -173,7 +202,7 @@
       "lastName": "Pharmacien",
       "attributes": { "utilisateurId": ["2"] },
       "credentials": [{ "type": "password", "value": "Test1234!", "temporary": false }],
-      "clientRoles": { "pharmacy-service": ["PHARMACIEN"], "user-service": ["PHARMACIEN"] }
+      "clientRoles": { "pharmacy-service": ["PHARMACIEN"], "user-service": ["PHARMACIEN"], "inventory-service": ["PHARMACIEN"] }
     },
     {
       "username": "amira.patient",

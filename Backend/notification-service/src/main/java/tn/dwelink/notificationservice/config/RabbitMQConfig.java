@@ -15,6 +15,8 @@ public class RabbitMQConfig {
     public static final String EXCHANGE = "dwelink.events";
     public static final String PHARMACIE_QUEUE = "pharmacieQueue";
     public static final String CLE_PHARMACIE = "pharmacie.*";
+    public static final String STOCK_QUEUE = "stockQueue";
+    public static final String CLE_STOCK = "stock.*";
 
     /** Exchange topic commun à tous les services (déclaré à l'identique par les producteurs). */
     @Bean
@@ -32,6 +34,18 @@ public class RabbitMQConfig {
     @Bean
     public Binding liaisonPharmacie(Queue pharmacieQueue, TopicExchange dwelinkExchange) {
         return BindingBuilder.bind(pharmacieQueue).to(dwelinkExchange).with(CLE_PHARMACIE);
+    }
+
+    /** File durable des alertes de stock envoyées par inventory-service. */
+    @Bean
+    public Queue stockQueue() {
+        return new Queue(STOCK_QUEUE, true);
+    }
+
+    /** Reçoit toutes les alertes de stock publiées par inventory-service (stock.faible, ...). */
+    @Bean
+    public Binding liaisonStock(Queue stockQueue, TopicExchange dwelinkExchange) {
+        return BindingBuilder.bind(stockQueue).to(dwelinkExchange).with(CLE_STOCK);
     }
 
     /** Les messages reçus sont en JSON. Un message illisible est rejeté, il n'est pas relu en boucle. */

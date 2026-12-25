@@ -66,4 +66,8 @@ public class GestionErreurs {
         }
         return ResponseEntity.status(statut).body(corps);
     }
+    @ExceptionHandler(AccesInterditException.class)
+    public ResponseEntity<Map<String, Object>> interdit(AccesInterditException e) {
+        return reponse(HttpStatus.FORBIDDEN, e.getMessage(), null);
+    }
 }

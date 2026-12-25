@@ -16,8 +16,11 @@ import tn.dwelink.inventoryservice.dto.ReservationStockResponse;
 import tn.dwelink.inventoryservice.enums.OrigineLot;
 import tn.dwelink.inventoryservice.enums.TypeMouvement;
 import tn.dwelink.inventoryservice.exception.ConflitException;
+import tn.dwelink.inventoryservice.producteur.StockProducteur;
 import tn.dwelink.inventoryservice.repository.ArticleStockRepository;
 import tn.dwelink.inventoryservice.repository.MouvementStockRepository;
+import tn.dwelink.inventoryservice.dto.MouvementResponse;
+import tn.dwelink.inventoryservice.exception.RessourceIntrouvableException;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +28,7 @@ public class ReservationStockService {
 
     private final ArticleStockRepository articleRepository;
     private final MouvementStockRepository mouvementRepository;
+    private final StockProducteur stockProducteur;
 
     public ReservationStockResponse reserver(ReservationStockRequest req) {
 
@@ -56,6 +60,7 @@ public class ReservationStockService {
         List<MouvementStock> mouvements = new ArrayList<>();
         List<ReservationStockResponse.Ligne> lignes = new ArrayList<>();
         for (ArticleStock article : articles) {
+            boolean etaitFaible = article.estFaible();
             int demande = quantites.get(article.getMedicamentId());
             int reste = demande;
             List<String> lotIds = new ArrayList<>();
@@ -86,6 +91,7 @@ public class ReservationStockService {
 
             // ÉTAPE 4 : enregistrer l'article (@Version : 409 si quelqu'un l'a modifié entre-temps)
             articleRepository.save(article);
+            stockProducteur.alerterSiDevenuFaible(article, etaitFaible, null);   // pas de pharmacien connecté
             lignes.add(new ReservationStockResponse.Ligne(
                     article.getMedicamentId(), demande, article.getPrixVente(), lotIds));
         }
@@ -93,5 +99,62 @@ public class ReservationStockService {
         // ÉTAPE 5 : enregistrer l'historique et répondre
         mouvementRepository.saveAll(mouvements);
         return new ReservationStockResponse(req.reservationId(), req.pharmacieId(), lignes);
+    }
+
+    // Réservation refusée, annulée ou expirée : les boîtes redeviennent vendables
+    public List<MouvementResponse> liberer(Long reservationId) {
+        return cloturer(reservationId, false);
+    }
+
+    // Le patient a récupéré ses boîtes : elles sortent du stock
+    public List<MouvementResponse> retirer(Long reservationId) {
+        return cloturer(reservationId, true);
+    }
+
+    private List<MouvementResponse> cloturer(Long reservationId, boolean retrait) {
+        // 1. Retrouver ce qui a été mis de côté pour cette réservation
+        List<MouvementStock> reserves = mouvementRepository.findByTypeAndReferenceId(TypeMouvement.RESERVATION, reservationId);
+        if (reserves.isEmpty()) {
+            throw new RessourceIntrouvableException("Aucune boîte réservée pour la réservation " + reservationId);
+        }
+        // 2. Une seule clôture par réservation
+        if (mouvementRepository.existsByTypeAndReferenceId(TypeMouvement.LIBERATION, reservationId)
+                || mouvementRepository.existsByTypeAndReferenceId(TypeMouvement.SORTIE, reservationId)) {
+            throw new ConflitException("La réservation " + reservationId + " a déjà été libérée ou retirée");
+        }
+
+        // 3. Lot par lot, rendre ou retirer les boîtes
+        Map<String, ArticleStock> articles = new LinkedHashMap<>();   // chaque article n'est chargé qu'une fois
+        List<MouvementStock> nouveaux = new ArrayList<>();
+        for (MouvementStock m : reserves) {
+            ArticleStock article = articles.computeIfAbsent(m.getArticleStockId(),
+                    id -> articleRepository.findById(id)
+                            .orElseThrow(() -> new RessourceIntrouvableException("Article " + id + " introuvable")));
+            Lot lot = article.getLots().stream()
+                    .filter(l -> l.getId().equals(m.getLotId()))
+                    .findFirst()
+                    .orElseThrow(() -> new RessourceIntrouvableException("Lot " + m.getLotId() + " introuvable"));
+
+            int pris = -m.getQuantite();                                   // la réservation est enregistrée en négatif
+            lot.setQuantiteReservee(lot.getQuantiteReservee() - pris);     // les boîtes ne sont plus « de côté »
+            if (retrait) {
+                lot.setQuantite(lot.getQuantite() - pris);                 // ... et elles quittent la pharmacie
+            }
+
+            nouveaux.add(MouvementStock.builder()
+                    .articleStockId(article.getId())
+                    .lotId(lot.getId())
+                    .numeroLot(lot.getNumeroLot())
+                    .type(retrait ? TypeMouvement.SORTIE : TypeMouvement.LIBERATION)
+                    .quantite(retrait ? -pris : pris)
+                    .referenceId(reservationId)
+                    .motif((retrait ? "Retrait" : "Libération") + " réservation " + reservationId)
+                    .dateMouvement(LocalDateTime.now())
+                    .build());
+        }
+
+        // 4. Enregistrer les articles puis l'historique
+        articleRepository.saveAll(articles.values());
+        return mouvementRepository.saveAll(nouveaux).stream().map(MouvementResponse::from).toList();
     }
 }

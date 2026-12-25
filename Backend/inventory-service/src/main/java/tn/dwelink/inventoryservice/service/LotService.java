@@ -14,6 +14,7 @@ import tn.dwelink.inventoryservice.exception.ConflitException;
 import tn.dwelink.inventoryservice.exception.RequeteInvalideException;
 import tn.dwelink.inventoryservice.exception.RessourceIntrouvableException;
 import tn.dwelink.inventoryservice.repository.ArticleStockRepository;
+import tn.dwelink.inventoryservice.securite.AppartenancePharmacie;
 
 
 import java.time.LocalDateTime;
@@ -28,9 +29,12 @@ public class LotService {
     private final ArticleStockService articleService;
     private final ArticleStockRepository articleRepository;
     private final MouvementStockRepository mouvementRepository;
+    private final AppartenancePharmacie appartenance;
+
 
     public LotResponse ajouter(String articleId, LotRequest req) {
         ArticleStock article = articleService.charger(articleId);
+        appartenance.verifier(article.getPharmacieId());
         if (!req.datePeremption().isAfter(LocalDate.now())) {
             throw new RequeteInvalideException("Le lot est déjà périmé");
         }
@@ -59,9 +63,29 @@ public class LotService {
         return LotResponse.from(lot);
     }
 
+    // Appelée par RabbitMQ quand catalog retire un médicament : plus de vente ni de réservation
+    public int bloquerLotsDuMedicament(Long medicamentId) {
+        int nombre = 0;
+        for (ArticleStock article : articleRepository.findByMedicamentId(medicamentId)) {
+            boolean modifie = false;
+            for (Lot lot : article.getLots()) {
+                if (lot.getStatut() == StatutLot.ACTIF) {
+                    lot.setStatut(StatutLot.BLOQUE);
+                    nombre++;
+                    modifie = true;
+                }
+            }
+            if (modifie) {
+                articleRepository.save(article);   // un seul save par article, lots compris
+            }
+        }
+        return nombre;
+    }
+
     public LotResponse changerStatut(String lotId, StatutLot statut) {
         ArticleStock article = articleRepository.findByLotsId(lotId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Lot " + lotId + " introuvable"));
+        appartenance.verifier(article.getPharmacieId());
         Lot lot = article.getLots().stream()
                 .filter(l -> l.getId().equals(lotId))
                 .findFirst().orElseThrow();
