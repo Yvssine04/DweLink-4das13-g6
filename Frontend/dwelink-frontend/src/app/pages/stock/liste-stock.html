@@ -1,45 +1,100 @@
-<h1>Stock</h1>
+<section class="bandeau-page">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-boxes" aria-hidden="true"></i>Espace pharmacien</span>
+    <h1>Stock et lots</h1>
+    <p>Suivez vos quantités, vos prix et les dates de péremption.</p>
+    @if (pharmacie(); as p) {
+      <div class="bandeau-page-chips">
+        <button type="button" class="chip-action" [attr.aria-expanded]="ajout()" (click)="ajout.set(!ajout())"><i [class]="'bi ' + (ajout() ? 'bi-x-lg' : 'bi-plus-lg')" aria-hidden="true"></i>{{ ajout() ? 'Fermer' : 'Ajouter un médicament' }}</button>
+        <span><i class="bi bi-shop" aria-hidden="true"></i>{{ p.nom }}</span>
+      </div>
+    }
+  </div>
+  <img src="illustrations/medicaments.svg" alt="" width="420" height="260">
+</section>
+
 <app-choix-pharmacie (choisie)="choisir($event)" />
 
 @if (pharmacie(); as p) {
-  <section class="carte">
-    <h2>Ajouter un médicament au stock</h2>
-    <form #f="ngForm" class="ligne-formulaire" (ngSubmit)="creer(p.id)">
-      <label>Médicament
-        <select name="medicament" required [(ngModel)]="formulaire().medicamentId">
-          <option [ngValue]="null" disabled>Choisir…</option>
-          @for (m of referentiel.medicamentsActifs(); track m.id) { <option [ngValue]="m.id">{{ m.nomCommercial }}</option> }
-        </select>
-      </label>
-      <label>Prix de vente (DT) <input type="number" name="prix" step="0.001" min="0" required [(ngModel)]="formulaire().prixVente"></label>
-      <label>Seuil d'alerte <input type="number" name="seuil" step="1" min="0" required [(ngModel)]="formulaire().seuilMinimal"></label>
-      <button class="bouton" [disabled]="f.invalid || envoi()">Ajouter</button>
-    </form>
-  </section>
-
-  @if (nombreFaibles() > 0) {
-    <p class="alerte">Stock faible pour {{ nombreFaibles() }} médicament(s).
-      <button type="button" class="lien" (click)="faiblesSeulement.set(!faiblesSeulement())">{{ faiblesSeulement() ? 'Tout afficher' : 'Les afficher' }}</button>
-    </p>
+  @if (ajout()) {
+    <div class="feuille-scene">
+      <section class="panneau">
+        <h2>Ajouter un médicament au stock</h2>
+        <form #f="ngForm" class="stock-form" (ngSubmit)="creer(p.id)">
+          <label class="stock-form-large">Médicament
+            <select name="medicament" required [(ngModel)]="formulaire().medicamentId">
+              <option [ngValue]="null" disabled>Choisir…</option>
+              @for (m of ajoutables(); track m.id) { <option [ngValue]="m.id">{{ m.nomCommercial }}</option> }
+            </select>
+          </label>
+          <label>Prix de vente (DT) <input type="number" name="prix" step="0.001" min="0" placeholder="7,500" required [(ngModel)]="formulaire().prixVente"></label>
+          <label>Seuil d'alerte <input type="number" name="seuil" step="1" min="0" required [(ngModel)]="formulaire().seuilMinimal"></label>
+          <button class="bouton feuille-envoyer" [disabled]="f.invalid || envoi()"><i class="bi bi-plus-lg" aria-hidden="true"></i>Ajouter</button>
+        </form>
+        <p class="aide">Vous recevrez une alerte quand la quantité atteint le seuil. Les boîtes s'ajoutent ensuite, lot par lot.</p>
+      </section>
+    </div>
   }
 
-  <app-etat-liste [etat]="etat()" [vide]="articles().length === 0" messageVide="Le stock est vide." (reessayer)="charger(p.id)" />
-  @if (articlesAffiches().length > 0) {
-    <div class="carte tableau">
-      <table>
-        <thead><tr><th>Médicament</th><th class="nombre">Disponible</th><th class="nombre">Seuil</th><th class="nombre">Prix</th><th>Lots</th></tr></thead>
-        <tbody>
-          @for (a of articlesAffiches(); track a.id) {
-            <tr>
-              <td><a [routerLink]="['/pharmacien/stock', a.id]">{{ referentiel.nomMedicament(a.medicamentId) }}</a></td>
-              <td class="nombre">{{ a.quantiteDisponible }} @if (a.estFaible) { <span class="statut statut-negatif">Stock faible</span> }</td>
-              <td class="nombre">{{ a.seuilMinimal }}</td>
-              <td class="nombre">{{ a.prixVente | number: '1.3-3' }} DT</td>
-              <td>{{ a.lots.length }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+  <app-etat-liste [etat]="etat()" [vide]="articles().length === 0" messageVide="Le stock est vide. Ajoutez votre premier médicament." (reessayer)="charger(p.id)" />
+
+  @if (etat() === 'pret' && articles().length > 0) {
+    <div class="tuiles-stat">
+      <button type="button" class="tuile tuile-bleue" [class.actif]="filtre() === 'tous'" [attr.aria-pressed]="filtre() === 'tous'" (click)="filtrer('tous')">
+        <i class="bi bi-capsule tuile-fond" aria-hidden="true"></i>
+        <span class="tuile-icone" aria-hidden="true"><i class="bi bi-capsule"></i></span>
+        <strong>{{ articles().length }}</strong><span class="tuile-libelle">Médicaments</span>
+      </button>
+      <button type="button" class="tuile tuile-orange" [class.actif]="filtre() === 'faible'" [attr.aria-pressed]="filtre() === 'faible'" (click)="filtrer('faible')">
+        <i class="bi bi-exclamation-triangle-fill tuile-fond" aria-hidden="true"></i>
+        <span class="tuile-icone" aria-hidden="true"><i class="bi bi-exclamation-triangle-fill"></i></span>
+        <strong>{{ nombreFaibles() }}</strong><span class="tuile-libelle">Stock faible</span>
+      </button>
+      <button type="button" class="tuile tuile-sombre" [class.actif]="filtre() === 'peremption'" [attr.aria-pressed]="filtre() === 'peremption'" (click)="filtrer('peremption')">
+        <i class="bi bi-calendar-x-fill tuile-fond" aria-hidden="true"></i>
+        <span class="tuile-icone" aria-hidden="true"><i class="bi bi-calendar-x-fill"></i></span>
+        <strong>{{ nombrePeremptions() }}</strong><span class="tuile-libelle">Péremption proche</span>
+      </button>
+      <div class="tuile tuile-verte">
+        <i class="bi bi-cash-stack tuile-fond" aria-hidden="true"></i>
+        <span class="tuile-icone" aria-hidden="true"><i class="bi bi-cash-stack"></i></span>
+        <strong>{{ valeur() | number: '1.0-0' }} <small>DT</small></strong><span class="tuile-libelle">Valeur du stock</span>
+      </div>
+    </div>
+
+    <label class="recherche-pilule admin-recherche">
+      <span class="masque">Rechercher dans le stock</span>
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" placeholder="Nom du médicament ou numéro de lot" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
+    </label>
+
+    <div class="articles">
+      @for (a of affiches(); track a.id) {
+        @let m = referentiel.medicament(a.medicamentId);
+        <article class="article" [style.--i]="$index">
+          <header>
+            @if (m) { <app-visuel-medicament [medicament]="m" /> }
+            <div>
+              <h2><a [routerLink]="['/pharmacien/stock', a.id]">{{ referentiel.nomMedicament(a.medicamentId) }}</a></h2>
+              <small>{{ a.prixVente | number: '1.3-3' }} DT la boîte</small>
+            </div>
+          </header>
+          <p class="article-quantite"><strong>{{ a.quantiteDisponible }}</strong> boîte{{ a.quantiteDisponible > 1 ? 's' : '' }}
+            @if (a.quantiteDisponible === 0) { <span class="badge-rose">Rupture</span> }
+            @else if (a.estFaible) { <span class="badge-peche">Stock faible</span> }
+          </p>
+          <app-jauge-stock [quantite]="a.quantiteDisponible" [seuil]="a.seuilMinimal" />
+          <footer>
+            <span><i class="bi bi-box-seam" aria-hidden="true"></i>{{ a.lots.length || 'Aucun' }} lot{{ a.lots.length > 1 ? 's' : '' }}</span>
+            @if (a.jours !== null) {
+              <span [class.urgent]="a.jours <= joursAlerte"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ a.jours < 0 ? 'Lot périmé' : a.jours === 0 ? "Périme aujourd'hui" : 'Périme dans ' + (a.jours > 60 ? (a.jours / 30 | number: '1.0-0') + ' mois' : a.jours + ' j') }}</span>
+            }
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </footer>
+        </article>
+      } @empty {
+        <p class="etat article-aucun">Aucun médicament ne correspond.</p>
+      }
     </div>
   }
 }

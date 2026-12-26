@@ -1,0 +1,63 @@
+<header class="admin-titre">
+  <span class="admin-titre-icone"><i class="bi bi-megaphone" aria-hidden="true"></i></span>
+  <div><h1>Envoyer une notification</h1><p>Écrivez à un utilisateur. Il la reçoit sous la cloche, en haut du site.</p></div>
+</header>
+
+@let n = formulaire();
+<div class="creation creation-admin">
+  <div class="feuille-scene">
+    <form #f="ngForm" class="feuille" (ngSubmit)="envoyer()">
+      <fieldset class="feuille-bloc">
+        <legend><span class="feuille-icone"><i class="bi bi-person" aria-hidden="true"></i></span>Destinataire</legend>
+        <label>Numéro d'utilisateur
+          <span class="champ-icone"><i class="bi bi-hash" aria-hidden="true"></i>
+            <input type="number" name="destinataireId" min="1" step="1" required [ngModel]="n.destinataireId" (ngModelChange)="changerDestinataire($event)">
+          </span>
+        </label>
+        @if (destinataire(); as d) {
+          <p class="destinataire" role="status">
+            <app-personnage class="avatar" [portrait]="true" [tenue]="tenue(d)" />
+            <span><strong>{{ d.prenom }} {{ d.nom }}</strong><small>{{ d.role | libelle }}</small></span><i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+          </p>
+        } @else if (inconnu()) { <p class="profil-erreur" role="alert">Aucun utilisateur trouvé avec ce numéro.</p> }
+      </fieldset>
+
+      <fieldset class="feuille-bloc bloc-lavande">
+        <legend><span class="feuille-icone"><i class="bi bi-tag" aria-hidden="true"></i></span>Type</legend>
+        <div class="choix-puces">
+          @for (t of types; track t.valeur) {
+            <label><input type="radio" name="type" [value]="t.valeur" [ngModel]="n.type" (ngModelChange)="changer({ type: $event })"><span><i [class]="'bi ' + t.icone" aria-hidden="true"></i>{{ t.valeur | libelle }}</span></label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="feuille-bloc bloc-menthe">
+        <legend><span class="feuille-icone"><i class="bi bi-chat-text" aria-hidden="true"></i></span>Message</legend>
+        <div class="feuille-champs">
+          <label class="champ-large"><span class="champ-compte">Titre<small>{{ n.titre.length }} / 150</small></span>
+            <input name="titre" required pattern=".*\S.*" maxlength="150" placeholder="Pharmacie de garde ce soir" [ngModel]="n.titre" (ngModelChange)="changer({ titre: $event })">
+          </label>
+          <label class="champ-large"><span class="champ-compte">Message<small>{{ n.message.length }} / 1000</small></span>
+            <textarea name="message" rows="5" required maxlength="1000" [ngModel]="n.message" (ngModelChange)="changer({ message: $event })"></textarea>
+          </label>
+        </div>
+      </fieldset>
+
+      <button class="bouton feuille-envoyer" [class.envol]="envolee()" [disabled]="f.invalid || !n.message.trim() || envoi()">
+        <i class="bi bi-send-fill" aria-hidden="true"></i>{{ envoi() ? 'Envoi…' : 'Envoyer' }}
+      </button>
+    </form>
+  </div>
+
+  <aside class="apercu-notif" aria-label="Aperçu de la notification">
+    <h2><i class="bi bi-eye" aria-hidden="true"></i>Aperçu en direct</h2>
+    <div class="telephone">
+      <span class="telephone-cloche" [class.sonne]="envolee()"><i class="bi bi-bell-fill" aria-hidden="true"></i><b>1</b></span>
+      <article class="telephone-notif">
+        <span class="chiffre-icone"><i [class]="'bi ' + apparence().icone" aria-hidden="true"></i></span>
+        <div><strong [class.vide]="!n.titre">{{ n.titre || 'Titre' }}</strong><p [class.vide]="!n.message">{{ n.message || 'Votre message' }}</p><small>À l'instant</small></div>
+      </article>
+      <span class="telephone-ligne"></span><span class="telephone-ligne"></span><span class="telephone-ligne"></span>
+    </div>
+  </aside>
+</div>

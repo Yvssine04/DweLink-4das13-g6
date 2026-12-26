@@ -1,131 +1,93 @@
-<!-- Barre de titre -->
-<div class="titre-page">
-  <div class="titre-page-texte">
-    <h1>Catalogue des médicaments</h1>
-    <p class="discret">
-      {{ tousLesMedicaments().length }} médicament{{ tousLesMedicaments().length > 1 ? 's' : '' }} trouvé{{ tousLesMedicaments().length > 1 ? 's' : '' }}
-    </p>
-  </div>
-  @if (authentification.estAdmin()) {
-    <a routerLink="/admin/medicaments/nouveau" class="bouton">
-      <i class="bi bi-plus-circle"></i> Ajouter un médicament
-    </a>
-  }
-</div>
-
-<!-- Barre de recherche : champs + boutons sur une seule ligne -->
-<form class="carte recherche-barre" (ngSubmit)="rechercher()">
-  <label class="recherche-champ-large">
-    <span class="recherche-label"><i class="bi bi-search"></i> Nom</span>
-    <input name="q" [(ngModel)]="filtres.q" placeholder="Ex : Doliprane…">
-  </label>
-  <label>
-    <span class="recherche-label"><i class="bi bi-folder2"></i> Catégorie</span>
-    <input name="categorie" [(ngModel)]="filtres.categorie" placeholder="Ex : Antibiotique…">
-  </label>
-  <label>
-    <span class="recherche-label"><i class="bi bi-building"></i> Laboratoire</span>
-    <input name="laboratoire" [(ngModel)]="filtres.laboratoire" placeholder="Ex : Sanofi…">
-  </label>
-  <div class="recherche-boutons-wrapper">
-    <span class="recherche-label" aria-hidden="true">&nbsp;</span>
-    <div class="recherche-boutons-groupe">
-      <button class="bouton" type="submit">
-        <i class="bi bi-search"></i> Rechercher
-      </button>
-      <button class="bouton bouton-secondaire" type="button"
-        (click)="filtres.q=''; filtres.categorie=''; filtres.laboratoire=''; rechercher()">
-        <i class="bi bi-x-circle"></i> Réinitialiser
-      </button>
+<section class="bandeau-page">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-capsule" aria-hidden="true"></i>Médicaments</span>
+    <h1>Catalogue</h1>
+    <p>Cherchez un médicament, sa composition et les pharmacies qui l'ont en stock.</p>
+    <div class="bandeau-page-chips">
+      @if (authentification.estAdmin()) {
+        <a routerLink="/admin/medicaments/nouveau" class="chip-action"><i class="bi bi-plus-lg" aria-hidden="true"></i>Ajouter un médicament</a>
+      }
+      <a routerLink="/disponibilite" class="chip-action"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Où le trouver</a>
+      @if (etat() === 'pret') { <span><i class="bi bi-grid" aria-hidden="true"></i>{{ medicaments().length }} au catalogue</span> }
     </div>
   </div>
-</form>
+  <img src="illustrations/medicaments.svg" alt="" width="420" height="260">
+</section>
 
-<app-etat-liste [etat]="etat()" [vide]="tousLesMedicaments().length === 0" (reessayer)="rechercher()"
-                messageVide="Aucun médicament ne correspond à votre recherche." />
-
-<!-- Grille des médicaments -->
-<div class="grille grille-medicaments">
-  @for (m of medicaments(); track m.id) {
-    <article class="carte carte-medicament" [class.carte-retiree]="m.statut === 'RETIRE'">
-
-      @if (m.statut === 'RETIRE') {
-        <div class="badge-retire">
-          <i class="bi bi-slash-circle"></i> Retiré du marché
-        </div>
+<section class="barre-annuaire" aria-label="Filtres">
+  <label class="recherche-pilule">
+    <span class="masque">Rechercher un médicament</span>
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" placeholder="Nom, principe actif ou code-barres" [ngModel]="filtres().q" (ngModelChange)="filtrer({ q: $event })">
+  </label>
+  <label class="interrupteur">
+    <input type="checkbox" role="switch" [ngModel]="filtres().sansOrdonnance" (ngModelChange)="filtrer({ sansOrdonnance: $event })">
+    <span>Sans ordonnance</span>
+  </label>
+  <div class="medoc-selects">
+    <label><span class="masque">Catégorie</span>
+      <select [ngModel]="filtres().categorie" (ngModelChange)="filtrer({ categorie: $event })">
+        <option value="">Toutes les catégories</option>
+        @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
+      </select>
+    </label>
+    <label><span class="masque">Laboratoire</span>
+      <select [ngModel]="filtres().laboratoire" (ngModelChange)="filtrer({ laboratoire: $event })">
+        <option value="">Tous les laboratoires</option>
+        @for (l of laboratoires(); track l) { <option [value]="l">{{ l }}</option> }
+      </select>
+    </label>
+  </div>
+  @if (formes().length > 1) {
+    <div class="segments" role="group" aria-label="Forme">
+      <button type="button" class="segment" [attr.aria-pressed]="filtres().forme === ''" (click)="filtrer({ forme: '' })"><i class="bi bi-grid" aria-hidden="true"></i>Toutes les formes</button>
+      @for (f of formes(); track f) {
+        <button type="button" class="segment" [attr.aria-pressed]="filtres().forme === f" (click)="filtrer({ forme: f })"><i [class]="'bi ' + icones[f]" aria-hidden="true"></i>{{ f | libelle }}</button>
       }
+    </div>
+  }
+</section>
 
-      <div class="medicament-image-wrapper">
-        @if (m.imageUrl) {
-          <img [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial" class="medicament-image">
-        } @else {
-          <div class="medicament-icone-placeholder">
-            <i class="bi bi-capsule"></i>
-          </div>
-        }
+<app-etat-liste [etat]="etat()" [vide]="medicaments().length === 0" (reessayer)="charger()" messageVide="Le catalogue est vide pour le moment." />
+
+@if (etat() === 'pret' && medicaments().length > 0) {
+  @if (filtres() !== sansFiltre) {
+    <p class="medoc-resultat" role="status">
+      <strong>{{ trouves().length }}</strong> résultat{{ trouves().length > 1 ? 's' : '' }}
+      <button type="button" class="bouton-neutre" (click)="filtres.set(sansFiltre)"><i class="bi bi-x-lg" aria-hidden="true"></i>Effacer les filtres</button>
+    </p>
+  }
+}
+
+<div class="medocs">
+  @for (m of affiches(); track m.id) {
+    <article class="medoc" [class.retire]="m.statut === 'RETIRE'" [style.--i]="$index">
+      <app-visuel-medicament [medicament]="m" />
+      <div class="medoc-badges">
+        @if (m.statut === 'RETIRE') { <span class="badge-rose"><i class="bi bi-slash-circle" aria-hidden="true"></i>Retiré du marché</span> }
+        @if (m.ordonnanceRequise) { <span class="badge-peche"><i class="bi bi-file-medical" aria-hidden="true"></i>Ordonnance</span> }
       </div>
-
-      <div class="medicament-corps">
-        <div class="medicament-titre">
-          <h2><a [routerLink]="['/medicaments', m.id]">{{ m.nomCommercial }}</a></h2>
-          <span class="medicament-forme">{{ m.forme | libelle }}</span>
-        </div>
-        <div class="medicament-infos">
-          @if (m.laboratoire) {
-            <span class="medicament-tag medicament-tag-lab">
-              <i class="bi bi-building"></i> {{ m.laboratoire }}
-            </span>
-          }
-          @if (m.ordonnanceRequise) {
-            <span class="medicament-tag medicament-tag-ordo">
-              <i class="bi bi-file-medical"></i> Ordonnance requise
-            </span>
-          }
-        </div>
-        <p class="medicament-composition discret">
-          @for (c of m.compositions; track c.id; let dernier = $last) {
-            {{ c.nomDci }} {{ c.dosage }} {{ c.unite }}{{ dernier ? '' : ' · ' }}
-          }
-        </p>
-        <a [routerLink]="['/medicaments', m.id]" class="carte-medicament-lien">
-          Voir la fiche <i class="bi bi-arrow-right"></i>
-        </a>
+      <div class="medoc-corps">
+        <h2><a [routerLink]="['/medicaments', m.id]">{{ m.nomCommercial }}</a></h2>
+        <p class="medoc-sous">{{ m.forme | libelle }}@if (m.laboratoire) {, {{ m.laboratoire }}}</p>
+        <ul class="medoc-dci">
+          @for (c of m.compositions; track c.id) { <li>{{ c.nomDci }} <b>{{ c.dosage }} {{ c.unite }}</b></li> }
+        </ul>
+        @if (m.statut === 'ACTIF') {
+          <a class="medoc-trouver" routerLink="/disponibilite" [queryParams]="{ medicamentId: m.id }"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Trouver en pharmacie</a>
+        }
       </div>
     </article>
   }
 </div>
 
-<!-- Pagination -->
 @if (totalPages() > 1) {
-  <nav class="pagination-nav" aria-label="Pagination">
-    <!-- Précédent -->
-    <button class="page-btn" [disabled]="pageCourante() === 1"
-            (click)="allerPage(pageCourante() - 1)" aria-label="Page précédente">
-      <i class="bi bi-chevron-left"></i>
-    </button>
-
-    <!-- Numéros -->
+  <nav class="medoc-pages" aria-label="Pagination">
+    <button type="button" [disabled]="page() === 1" aria-label="Page précédente" (click)="allerPage(page() - 1)"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
     @for (p of pages(); track $index) {
-      @if (p === null) {
-        <span class="page-ellipsis">…</span>
-      } @else {
-        <button class="page-btn" [class.page-active]="p === pageCourante()"
-                (click)="allerPage(p)" [attr.aria-current]="p === pageCourante() ? 'page' : null">
-          {{ p }}
-        </button>
-      }
+      @if (p === null) { <span>…</span> }
+      @else { <button type="button" [attr.aria-current]="p === page() ? 'page' : null" [attr.aria-label]="'Page ' + p" (click)="allerPage(p)">{{ p }}</button> }
     }
-
-    <!-- Suivant -->
-    <button class="page-btn" [disabled]="pageCourante() === totalPages()"
-            (click)="allerPage(pageCourante() + 1)" aria-label="Page suivante">
-      <i class="bi bi-chevron-right"></i>
-    </button>
-
-    <!-- Infos -->
-    <span class="page-info discret">
-      {{ (pageCourante() - 1) * parPage + 1 }}–{{ pageCourante() * parPage > tousLesMedicaments().length ? tousLesMedicaments().length : pageCourante() * parPage }}
-      sur {{ tousLesMedicaments().length }}
-    </span>
+    <button type="button" [disabled]="page() === totalPages()" aria-label="Page suivante" (click)="allerPage(page() + 1)"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
   </nav>
 }

@@ -23,21 +23,21 @@
 @if (pharmacie(); as ph) {
   @if (etat() === 'pret') {
     <div class="tuiles-stat">
-      <button type="button" class="tuile tuile-orange" [class.actif]="statut() === 'EN_ATTENTE'" (click)="statut.set('EN_ATTENTE')">
+      <button type="button" class="tuile tuile-orange" [class.actif]="statut() === 'EN_ATTENTE'" (click)="filtrer('EN_ATTENTE')">
         <i class="bi bi-inbox-fill tuile-fond" aria-hidden="true"></i>
         <span class="tuile-icone" aria-hidden="true"><i class="bi bi-inbox-fill"></i></span>
         <strong>{{ compte('EN_ATTENTE') }}</strong>
         <span class="tuile-libelle">À traiter</span>
         <span class="tuile-lien">Voir les demandes <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
       </button>
-      <button type="button" class="tuile tuile-verte" [class.actif]="statut() === 'CONFIRMEE'" (click)="statut.set('CONFIRMEE')">
+      <button type="button" class="tuile tuile-verte" [class.actif]="statut() === 'CONFIRMEE'" (click)="filtrer('CONFIRMEE')">
         <i class="bi bi-qr-code tuile-fond" aria-hidden="true"></i>
         <span class="tuile-icone" aria-hidden="true"><i class="bi bi-qr-code-scan"></i></span>
         <strong>{{ compte('CONFIRMEE') }}</strong>
         <span class="tuile-libelle">En attente de retrait</span>
         <span class="tuile-lien">Valider un retrait <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
       </button>
-      <button type="button" class="tuile tuile-bleue" [class.actif]="statut() === 'TERMINEE'" (click)="statut.set('TERMINEE')">
+      <button type="button" class="tuile tuile-bleue" [class.actif]="statut() === 'TERMINEE'" (click)="filtrer('TERMINEE')">
         <i class="bi bi-bag-check-fill tuile-fond" aria-hidden="true"></i>
         <span class="tuile-icone" aria-hidden="true"><i class="bi bi-bag-check-fill"></i></span>
         <strong>{{ compte('TERMINEE') }}</strong>
@@ -55,11 +55,11 @@
 
     <section class="barre-filtres" aria-label="Filtres">
       <div class="segments" role="group" aria-label="Statut">
-        <button type="button" class="segment" [attr.aria-pressed]="statut() === ''" (click)="statut.set('')">
+        <button type="button" class="segment" [attr.aria-pressed]="statut() === ''" (click)="filtrer('')">
           <i class="bi bi-grid-fill" aria-hidden="true"></i>Toutes <span class="segment-nombre">{{ toutes().length }}</span>
         </button>
         @for (s of statuts; track s) {
-          <button type="button" [class]="'segment segment-' + s" [attr.aria-pressed]="statut() === s" (click)="statut.set(s)">
+          <button type="button" [class]="'segment segment-' + s" [attr.aria-pressed]="statut() === s" (click)="filtrer(s)">
             <span class="segment-point" aria-hidden="true"></span>{{ s | libelle }} <span class="segment-nombre">{{ compte(s) }}</span>
           </button>
         }
@@ -67,7 +67,7 @@
       <label class="recherche-pilule">
         <span class="masque">Rechercher</span>
         <i class="bi bi-search" aria-hidden="true"></i>
-        <input type="search" placeholder="RES-12, médicament ou n° de patient" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
+        <input type="search" placeholder="Patient, médicament…" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
       </label>
     </section>
   }
@@ -79,109 +79,80 @@
     </p>
   }
 
-  <div class="demandes">
+  <div class="resa-fiches">
     @for (r of reservations(); track r.id) {
-      <article class="carte demande" [class]="'carte demande resa-' + r.statut">
-        <div class="demande-gauche">
-        <header class="demande-entete">
-          <div>
-            <h2><i class="bi bi-receipt" aria-hidden="true"></i>RES-{{ r.id }}</h2>
-            <p class="demande-meta">
-              <span><i class="bi bi-person" aria-hidden="true"></i>Patient n° {{ r.patientId }}</span>
-              <span><i class="bi bi-calendar3" aria-hidden="true"></i>{{ r.dateCreation | date: "d MMM y 'à' HH:mm" }}</span>
-            </p>
-          </div>
-          <div class="demande-etat">
-            <app-statut [valeur]="r.statut" />
+      <article [class]="'resa-fiche resa-' + r.statut" [style.--i]="$index">
+        <app-illustration-reservation [statut]="r.statut" />
+        <div class="resa-fiche-corps">
+          <header>
+            <h2><button type="button" class="resa-ouvrir" aria-haspopup="dialog" (click)="ouvrir(r)">RES-{{ r.id }}<span class="masque">, voir tous les détails</span></button></h2>
+            <span>{{ nomPatient(r) }}, {{ r.dateCreation | date: "d MMM 'à' HH:mm" }}</span>
+            <strong>{{ total(r) | number: '1.3-3' }} DT</strong>
+            <span class="resa-voir" aria-hidden="true"><i class="bi bi-plus-lg"></i>Détails</span>
+          </header>
+
+          <ol class="suivi-etapes" aria-label="Étapes">
+            @for (e of etapes(r); track e.titre) {
+              <li [class.faite]="e.faite"><i [class]="'bi ' + e.icone" aria-hidden="true"></i><span>{{ e.titre }}@if (!e.faite) {<span class="masque"> (à venir)</span>}</span></li>
+            }
+          </ol>
+
+          <div class="resa-fiche-bas">
+            <ul class="suivi-medicaments">
+              @for (l of r.lignes; track l.id) {
+                @let medicament = referentiel.medicament(l.medicamentId);
+                <li>
+                  @if (medicament) { <app-visuel-medicament [medicament]="medicament" /> } @else { <span class="visuel"><i class="bi bi-capsule" aria-hidden="true"></i></span> }
+                  {{ l.quantite }}× {{ l.nomMedicament }}
+                  @if (l.ordonnanceRequise) { <small><i class="bi bi-file-medical" aria-hidden="true"></i>Ordonnance</small> }
+                </li>
+              }
+            </ul>
+
             @if (r.statut === 'EN_ATTENTE') {
-              @if (tempsRestant(r.dateLimiteReponse); as reste) {
-                <span class="minuteur" [class.urgent]="urgent(r.dateLimiteReponse)"><i class="bi bi-stopwatch" aria-hidden="true"></i>{{ reste }} pour répondre</span>
-              } @else {
-                <span class="minuteur urgent"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Délai dépassé</span>
-              }
-            }
-            @if (r.statut === 'CONFIRMEE') {
-              @if (tempsRestant(r.dateLimiteRetrait); as reste) {
-                <span class="minuteur"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Retrait sous {{ reste }}</span>
-              }
-            }
-          </div>
-        </header>
-
-        <div class="demande-corps">
-          <ul class="demande-lignes">
-            @for (l of r.lignes; track l.id) {
-              <li>
-                <span class="demande-quantite">{{ l.quantite }}×</span>
-                <span class="demande-medicament">
-                  <strong>{{ l.nomMedicament }}</strong>
-                  <small class="discret">{{ l.prixUnitaire | number: '1.3-3' }} DT l'unité</small>
-                  @if (l.ordonnanceRequise) { <span class="ordonnance" title="Vérifier l'ordonnance"><i class="bi bi-file-medical" aria-hidden="true"></i>Ordonnance</span> }
-                </span>
-                <strong>{{ l.quantite * l.prixUnitaire | number: '1.3-3' }} DT</strong>
-              </li>
-            }
-          </ul>
-          <div class="demande-total"><span>Total</span><strong>{{ total(r) | number: '1.3-3' }} DT</strong></div>
-        </div>
-        </div>
-
-        <aside class="demande-droite">
-
-        @if (r.statut === 'EN_ATTENTE') {
-          <div class="demande-actions">
-            <p class="aide"><i class="bi bi-clock" aria-hidden="true"></i> Avant le {{ r.dateLimiteReponse | date: "d MMM 'à' HH:mm" }}</p>
-            <div class="actions">
-              <button type="button" class="bouton bouton-confirmer" [disabled]="envoi()" (click)="confirmer(r)">
-                <i class="bi bi-check2-circle" aria-hidden="true"></i>Confirmer
-              </button>
-              <button type="button" class="bouton bouton-danger" [attr.aria-expanded]="refusOuvert() === r.id"
-                      (click)="refusOuvert.set(refusOuvert() === r.id ? null : r.id)">
-                <i class="bi bi-x-circle" aria-hidden="true"></i>Refuser
-              </button>
-            </div>
-            @if (refusOuvert() === r.id) {
-              <form class="refus" (ngSubmit)="refuser(r)">
-                <span class="refus-titre">Motif du refus, envoyé au patient</span>
-                <div class="resa-puces">
-                  @for (m of motifsRapides; track m) {
-                    <button type="button" class="puce" [attr.aria-pressed]="motifs[r.id] === m" (click)="choisirMotif(r.id, m)">{{ m }}</button>
-                  }
-                </div>
-                <label><span class="masque">Motif du refus</span>
-                  <input name="motif" required placeholder="Ou écrivez un autre motif" [(ngModel)]="motifs[r.id]">
+              <div class="resa-fiche-actions">
+                @if (tempsRestant(r.dateLimiteReponse); as reste) {
+                  <span class="minuteur" [class.urgent]="urgent(r.dateLimiteReponse)"><i class="bi bi-stopwatch" aria-hidden="true"></i>{{ reste }} pour répondre</span>
+                } @else {
+                  <span class="minuteur urgent"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Délai dépassé</span>
+                }
+                <button type="button" class="bouton-valider" [disabled]="envoi()" (click)="confirmer(r)"><i class="bi bi-check-lg" aria-hidden="true"></i>Confirmer</button>
+                <button type="button" class="bouton-refuser" [attr.aria-expanded]="refusOuvert() === r.id" (click)="refusOuvert.set(refusOuvert() === r.id ? null : r.id)">Refuser</button>
+              </div>
+            } @else if (r.statut === 'CONFIRMEE') {
+              <form class="suivi-code" (ngSubmit)="terminer(r)">
+                @if (tempsRestant(r.dateLimiteRetrait); as reste) {
+                  <span class="minuteur"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Retrait sous {{ reste }}</span>
+                }
+                <label><span class="masque">Code présenté par le patient</span>
+                  <i class="bi bi-qr-code-scan" aria-hidden="true"></i>
+                  <input name="code" required autocomplete="off" inputmode="numeric" placeholder="Code du patient" [(ngModel)]="codes[r.id]">
                 </label>
-                <button class="bouton bouton-danger" [disabled]="!motifs[r.id]?.trim() || envoi()">
-                  <i class="bi bi-send" aria-hidden="true"></i>Envoyer le refus
-                </button>
+                <button class="bouton-valider" [disabled]="!codes[r.id]?.trim() || envoi()">Valider</button>
               </form>
             }
           </div>
-        }
-        @if (r.statut === 'CONFIRMEE') {
-          <div class="demande-actions">
-            <form class="retrait" (ngSubmit)="terminer(r)">
-              <label>Code présenté par le patient
-                <span class="champ-icone">
-                  <i class="bi bi-qr-code" aria-hidden="true"></i>
-                  <input name="code" required autocomplete="off" inputmode="numeric" placeholder="482913" [(ngModel)]="codes[r.id]">
-                </span>
-              </label>
-              <button class="bouton bouton-confirmer" [disabled]="!codes[r.id]?.trim() || envoi()">
-                <i class="bi bi-bag-check" aria-hidden="true"></i>Valider le retrait
-              </button>
+
+          @if (r.statut === 'EN_ATTENTE' && refusOuvert() === r.id) {
+            <form class="resa-refus" (ngSubmit)="refuser(r)">
+              <strong>Motif du refus, envoyé au patient</strong>
+              <div class="resa-puces">
+                @for (m of motifsRapides; track m) {
+                  <button type="button" class="puce" [attr.aria-pressed]="motifs[r.id] === m" (click)="choisirMotif(r.id, m)">{{ m }}</button>
+                }
+              </div>
+              <div>
+                <input name="motif" required aria-label="Motif du refus" placeholder="Ou écrivez un autre motif" [(ngModel)]="motifs[r.id]">
+                <button class="bouton-refuser plein" [disabled]="!motifs[r.id]?.trim() || envoi()"><i class="bi bi-send" aria-hidden="true"></i>Envoyer</button>
+              </div>
             </form>
-            <p class="aide">Jusqu'au {{ r.dateLimiteRetrait | date: "d MMM 'à' HH:mm" }}</p>
-          </div>
-        }
-        @if (r.statut !== 'EN_ATTENTE' && r.statut !== 'CONFIRMEE') {
-          <div class="demande-actions demande-cloturee">
-            <i class="bi" [class]="'bi ' + (r.statut === 'TERMINEE' ? 'bi-bag-check' : 'bi-archive')" aria-hidden="true"></i>
-            <span>{{ r.statut === 'TERMINEE' ? 'Médicaments retirés' : 'Aucune action' }}</span>
-          </div>
-        }
-        </aside>
+          }
+        </div>
       </article>
     }
   </div>
+
+  @if (ouverte(); as r) {
+    <app-fiche-reservation [reservation]="r" [patient]="patients()[r.patientId]" (fermee)="ouverte.set(null)" />
+  }
 }

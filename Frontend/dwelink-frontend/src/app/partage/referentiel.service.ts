@@ -17,7 +17,7 @@ export class ReferentielService {
   readonly pharmacies = signal<Pharmacie[]>([]);
   readonly medicamentsActifs = computed(() => this.medicaments().filter((m) => m.statut === 'ACTIF'));
 
-  private readonly nomsMedicaments = computed(() => new Map(this.medicaments().map((m) => [m.id, m.nomCommercial])));
+  private readonly medicamentsParId = computed(() => new Map(this.medicaments().map((m) => [m.id, m])));
   private readonly nomsPharmacies = computed(() => new Map(this.pharmacies().map((p) => [p.id, p.nom])));
 
   // En cas d'échec, l'intercepteur affiche l'erreur et les pages montrent les identifiants.
@@ -30,8 +30,12 @@ export class ReferentielService {
     this.pharmacieService.rechercher().subscribe({ next: (liste) => this.pharmacies.set(liste), error: () => {} });
   }
 
+  medicament(id: number): Medicament | undefined {
+    return this.medicamentsParId().get(id);
+  }
+
   nomMedicament(id: number): string {
-    return this.nomsMedicaments().get(id) ?? `Médicament n° ${id}`;
+    return this.medicament(id)?.nomCommercial ?? `Médicament n° ${id}`;
   }
 
   nomPharmacie(id: number): string {

@@ -9,6 +9,7 @@ import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
+import { ResumePharmacieService } from '../../partage/resume-pharmacie.service';
 import { Statut } from '../../partage/statut';
 import { DonService } from '../../services/don.service';
 
@@ -19,6 +20,7 @@ import { DonService } from '../../services/don.service';
 })
 export class GestionDons {
   private readonly donService = inject(DonService);
+  private readonly resume = inject(ResumePharmacieService);
   private readonly messages = inject(MessageService);
   protected readonly referentiel = inject(ReferentielService);
 
@@ -59,6 +61,7 @@ export class GestionDons {
       next: () => {
         this.envoi.set(false);
         this.messages.succes(statut === 'ACCEPTE' ? 'Don accepté.' : 'Don refusé.');
+        this.resume.actualiser();
         this.charger(0);
       },
       error: () => this.envoi.set(false),

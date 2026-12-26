@@ -1,4 +1,4 @@
-import { Component, inject, model, signal } from '@angular/core';
+import { Component, inject, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from './message.service';
 
@@ -15,33 +15,48 @@ export function positionComplete(p: Position): p is { lat: number; lng: number; 
   return p.lat !== null && p.lng !== null && p.rayonKm !== null;
 }
 
-/** Saisie d'une position et d'un rayon, à la main ou par la géolocalisation du navigateur. */
+/** Choix d'une position et d'un rayon : géolocalisation du navigateur, ou coordonnées à la main. */
 @Component({
   selector: 'app-choix-position',
   imports: [FormsModule],
   template: `
-    <label>Latitude
-      <input type="number" step="any" min="-90" max="90" [ngModel]="position().lat"
-             [ngModelOptions]="{ standalone: true }" (ngModelChange)="changer({ lat: $event })">
-    </label>
-    <label>Longitude
-      <input type="number" step="any" min="-180" max="180" [ngModel]="position().lng"
-             [ngModelOptions]="{ standalone: true }" (ngModelChange)="changer({ lng: $event })">
-    </label>
-    <label>Rayon (km)
-      <input type="number" step="any" min="1" [ngModel]="position().rayonKm"
-             [ngModelOptions]="{ standalone: true }" (ngModelChange)="changer({ rayonKm: $event })">
-    </label>
-    <button type="button" class="bouton bouton-secondaire" [disabled]="recherche()" (click)="localiser()">
-      {{ recherche() ? 'Localisation…' : 'Utiliser ma position' }}
+    <button type="button" class="bouton-position" [class.trouvee]="complete(position())" [disabled]="recherche()" (click)="localiser()">
+      <span class="radar"><i [class]="'bi ' + (complete(position()) ? 'bi-check-lg' : 'bi-crosshair')" aria-hidden="true"></i></span>
+      <span>
+        <strong>{{ recherche() ? 'Localisation…' : complete(position()) ? 'Position trouvée' : 'Utiliser ma position' }}</strong>
+        <small>{{ complete(position()) ? 'Cliquez pour la mettre à jour' : 'Votre navigateur demande la permission' }}</small>
+      </span>
     </button>
+
+    <label class="proximite-rayon">
+      <span>Distance <strong>{{ position().rayonKm }} km</strong></span>
+      <input type="range" min="1" max="50" step="1" [style.--p]="((position().rayonKm ?? 1) - 1) / 49 * 100 + '%'" [ngModel]="position().rayonKm"
+             [ngModelOptions]="{ standalone: true }" (ngModelChange)="changer({ rayonKm: $event })" (change)="valide.emit()">
+    </label>
+
+    <details class="proximite-manuel">
+      <summary>Saisir les coordonnées à la main</summary>
+      <div class="feuille-champs">
+        <label>Latitude
+          <input type="number" step="any" min="-90" max="90" placeholder="36.8065" [ngModel]="position().lat"
+                 [ngModelOptions]="{ standalone: true }" (ngModelChange)="changer({ lat: $event })" (change)="valide.emit()">
+        </label>
+        <label>Longitude
+          <input type="number" step="any" min="-180" max="180" placeholder="10.1815" [ngModel]="position().lng"
+                 [ngModelOptions]="{ standalone: true }" (ngModelChange)="changer({ lng: $event })" (change)="valide.emit()">
+        </label>
+      </div>
+    </details>
   `,
-  host: { class: 'ligne-formulaire' },
+  host: { class: 'choix-position' },
 })
 export class ChoixPosition {
   private readonly messages = inject(MessageService);
   readonly position = model.required<Position>();
+  /** Émis quand l'utilisateur a fini de choisir : position trouvée, curseur relâché ou coordonnée saisie. */
+  readonly valide = output<void>();
   protected readonly recherche = signal(false);
+  protected readonly complete = positionComplete;
 
   protected changer(valeurs: Partial<Position>): void {
     this.position.update((p) => ({ ...p, ...valeurs }));
@@ -53,6 +68,7 @@ export class ChoixPosition {
       ({ coords }) => {
         this.recherche.set(false);
         this.changer({ lat: coords.latitude, lng: coords.longitude });
+        this.valide.emit();
       },
       () => {
         this.recherche.set(false);

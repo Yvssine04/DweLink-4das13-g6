@@ -1,16 +1,16 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AuthReponse, ContactUtilisateur, InscriptionRequete, Utilisateur,
+  AuthReponse, InscriptionRequete, Profil, ProfilRequete, Utilisateur,
 } from '../modeles/utilisateur.modele';
+import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 
 /**
- * user-service : seuls les endpoints utilisables via la Gateway sont branchés.
+ * user-service.
  *
- * NON BRANCHÉS, car user-service y exige son propre JWT alors que la Gateway n'accepte que les tokens Keycloak :
- * - GET et PATCH /api/utilisateurs/moi
+ * Endpoints sans page sur le site pour le moment :
  * - PATCH /api/utilisateurs/{id}/statut
  * - POST et GET /api/demandes-pharmacien
  * - POST /api/demandes-pharmacien/{id}/justificatifs
@@ -27,11 +27,20 @@ export class UtilisateurService {
     return this.http.post<AuthReponse>(`${this.url}/auth/register`, requete);
   }
 
-  trouver(id: number): Observable<Utilisateur> {
-    return this.http.get<Utilisateur>(`${this.url}/utilisateurs/${id}`);
+  /** Profil de l'utilisateur connecté, lu dans son token. */
+  monProfil(silencieux = false): Observable<Profil> {
+    return this.http.get<Profil>(`${this.url}/utilisateurs/moi`, {
+      context: new HttpContext().set(SANS_MESSAGE, silencieux),
+    });
   }
 
-  trouverContact(id: number): Observable<ContactUtilisateur> {
-    return this.http.get<ContactUtilisateur>(`${this.url}/utilisateurs/${id}/contact`);
+  modifierMonProfil(requete: ProfilRequete): Observable<Profil> {
+    return this.http.patch<Profil>(`${this.url}/utilisateurs/moi`, requete);
+  }
+
+  trouver(id: number, silencieux = false): Observable<Utilisateur> {
+    return this.http.get<Utilisateur>(`${this.url}/utilisateurs/${id}`, {
+      context: new HttpContext().set(SANS_MESSAGE, silencieux),
+    });
   }
 }

@@ -1,9 +1,13 @@
 package com.dwelink.user.dto.request;
 
+import jakarta.validation.constraints.Size;
+
 public class UpdateProfilRequest {
     private String prenom;
     private String nom;
     private String telephone;
+    @Size(max = 200, message = "L'adresse ne doit pas dépasser 200 caractères")
+    private String adresse;
     private String langue;
     private Integer rayonRechercheKm;
 
@@ -17,6 +21,9 @@ public class UpdateProfilRequest {
 
     public String getTelephone() { return telephone; }
     public void setTelephone(String telephone) { this.telephone = telephone; }
+
+    public String getAdresse() { return adresse; }
+    public void setAdresse(String adresse) { this.adresse = adresse; }
 
     public String getLangue() { return langue; }
     public void setLangue(String langue) { this.langue = langue; }

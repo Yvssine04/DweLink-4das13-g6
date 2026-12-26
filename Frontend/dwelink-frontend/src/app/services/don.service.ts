@@ -26,11 +26,11 @@ export class DonService {
     return this.http.get<PageDons>(this.url, { params: parametres({ pharmacieId, statut, page }) });
   }
 
-  /** Nombre de dons, pour le tableau de bord (aucun message si donation-service est arrêté). */
-  compter(statut: StatutDon): Observable<number> {
+  /** Nombre de dons, de toutes les pharmacies ou d'une seule (aucun message si donation-service est arrêté). */
+  compter(statut: StatutDon, pharmacieId: number | null = null): Observable<number> {
     return this.http
       .get<PageDons>(this.url, {
-        params: parametres({ statut, page: 0 }),
+        params: parametres({ pharmacieId, statut, page: 0 }),
         context: new HttpContext().set(SANS_MESSAGE, true),
       })
       .pipe(map((page) => page.totalElements));

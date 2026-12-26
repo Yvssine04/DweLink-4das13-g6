@@ -1,17 +1,20 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import {
-  ArticleStock, ArticleStockModification, Lot, Mouvement, MouvementRequete, OrigineLot, StatutLot,
+  ArticleStock, ArticleStockModification, Lot, Mouvement, MouvementRequete, OrigineLot, StatutLot, TypeMouvement,
 } from '../../modeles/stock.modele';
-import { aujourdhui } from '../../partage/dates';
+import { aujourdhui, joursRestants } from '../../partage/dates';
 import { Etat, EtatListe } from '../../partage/etat-liste';
+import { JaugeStock } from '../../partage/jauge-stock';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
+import { ResumePharmacieService } from '../../partage/resume-pharmacie.service';
 import { Statut } from '../../partage/statut';
+import { VisuelMedicament } from '../../partage/visuel-medicament';
 import { StockService } from '../../services/stock.service';
 
 interface FormulaireLot {
@@ -21,28 +24,45 @@ interface FormulaireLot {
   origine: OrigineLot;
 }
 
-interface FormulaireMouvement {
-  type: MouvementRequete['type'];
-  quantite: number | null;
-  lotId: string | null;
-  motif: string;
-}
+type Action = 'vente' | 'lot' | 'comptage' | 'reglages';
 
 const LOT_VIDE: FormulaireLot = { numeroLot: '', datePeremption: '', quantite: null, origine: 'ACHAT' };
-const MOUVEMENT_VIDE: FormulaireMouvement = { type: 'SORTIE', quantite: null, lotId: null, motif: '' };
+const VENTE_VIDE: { quantite: number | null; motif: string } = { quantite: 1, motif: '' };
+/** reel : nombre de boîtes comptées dans le lot. */
+const COMPTAGE_VIDE: { lotId: string | null; reel: number | null; motif: string } = { lotId: null, reel: null, motif: '' };
+
+const ACTIONS: { id: Action; icone: string; classe: string; titre: string; detail: string }[] = [
+  { id: 'vente', icone: 'bi-cart-check-fill', classe: 'tuile-verte', titre: 'Vendre', detail: 'Sortir des boîtes' },
+  { id: 'lot', icone: 'bi-box-arrow-in-down', classe: 'tuile-bleue', titre: 'Recevoir', detail: 'Nouveau lot' },
+  { id: 'comptage', icone: 'bi-clipboard-check', classe: 'tuile-sombre', titre: 'Corriger', detail: 'Après un comptage' },
+  { id: 'reglages', icone: 'bi-sliders', classe: 'tuile-orange', titre: 'Régler', detail: 'Prix et seuil' },
+];
+
+const ICONES_MOUVEMENTS: Record<TypeMouvement, string> = {
+  ENTREE: 'bi-box-arrow-in-down', SORTIE: 'bi-cart-check', RESERVATION: 'bi-bag-check', AJUSTEMENT: 'bi-clipboard-check',
+};
 
 @Component({
   selector: 'app-detail-article',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, EtatListe, LibellePipe, Statut],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, EtatListe, JaugeStock, LibellePipe, Statut, VisuelMedicament],
   templateUrl: './detail-article.html',
 })
 export class DetailArticle implements OnInit {
   private readonly stockService = inject(StockService);
+  private readonly resume = inject(ResumePharmacieService);
   private readonly messages = inject(MessageService);
   private readonly router = inject(Router);
   protected readonly referentiel = inject(ReferentielService);
 
   readonly id = input.required<string>();
+  /** Action ouverte à l'arrivée (paramètre d'URL). */
+  readonly ouvrir = input<Action | undefined>(undefined, { alias: 'action' });
+
+  protected readonly actions = ACTIONS;
+  protected readonly iconesMouvements = ICONES_MOUVEMENTS;
+  protected readonly action = signal<Action>('vente');
+  protected readonly confirmerRetrait = signal(false);
+  protected readonly toutHistorique = signal(false);
 
   protected readonly aujourdhui = aujourdhui();
   protected readonly etat = signal<Etat>('chargement');
@@ -50,10 +70,30 @@ export class DetailArticle implements OnInit {
   protected readonly mouvements = signal<Mouvement[]>([]);
   protected readonly modification = signal<ArticleStockModification>({ seuilMinimal: null, prixVente: null });
   protected readonly lot = signal<FormulaireLot>({ ...LOT_VIDE });
-  protected readonly mouvement = signal<FormulaireMouvement>({ ...MOUVEMENT_VIDE });
+  protected readonly vente = signal(VENTE_VIDE);
+  protected readonly comptage = signal(COMPTAGE_VIDE);
   protected readonly envoi = signal(false);
 
+  /** Lots du plus proche au plus lointain de sa péremption. */
+  protected readonly lots = computed(() =>
+    (this.article()?.lots ?? [])
+      .map((l) => {
+        const jours = joursRestants(l.datePeremption);
+        return { ...l, jours, urgence: l.estPerime ? 'perime' : jours <= 90 ? 'proche' : 'ok' };
+      })
+      .sort((a, b) => a.jours - b.jours),
+  );
+  protected readonly reservees = computed(() => this.lots().reduce((somme, l) => somme + l.quantiteReservee, 0));
+  protected readonly lotCompte = computed(() => this.lots().find((l) => l.id === this.comptage().lotId));
+  protected readonly ecart = computed(() => {
+    const reel = this.comptage().reel;
+    const lot = this.lotCompte();
+    return lot && reel !== null ? reel - lot.quantite : 0;
+  });
+
   ngOnInit(): void {
+    const action = this.ouvrir();
+    if (action && ACTIONS.some((a) => a.id === action)) this.action.set(action);
     this.referentiel.chargerMedicaments();
     this.charger();
   }
@@ -65,6 +105,8 @@ export class DetailArticle implements OnInit {
       mouvements: this.stockService.listerMouvements(this.id()),
     }).subscribe({
       next: ({ article, mouvements }) => {
+        // Rien à vendre : on propose d'abord d'enregistrer un lot
+        if (!this.article() && !this.ouvrir() && article.quantiteDisponible === 0) this.action.set('lot');
         this.article.set(article);
         this.mouvements.set(mouvements);
         this.modification.set({ seuilMinimal: article.seuilMinimal, prixVente: article.prixVente });
@@ -95,17 +137,34 @@ export class DetailArticle implements OnInit {
     });
   }
 
-  protected enregistrerMouvement(): void {
-    const { type, quantite, lotId, motif } = this.mouvement();
+  protected ajouterBoites(nombre: number): void {
+    this.vente.update((v) => ({ ...v, quantite: (v.quantite ?? 0) + nombre }));
+  }
+
+  protected vendre(): void {
+    const { quantite, motif } = this.vente();
     if (quantite === null) return;
+    this.enregistrer({ type: 'SORTIE', quantite, lotId: null, motif: motif || null }, 'Vente enregistrée.');
+  }
+
+  /** Choisit le lot à corriger, avec sa quantité actuelle comme point de départ. */
+  protected compter(lotId: string): void {
+    const lot = this.lots().find((l) => l.id === lotId);
+    this.comptage.set({ lotId, reel: lot?.quantite ?? null, motif: '' });
+  }
+
+  protected corriger(): void {
+    const { lotId, motif } = this.comptage();
+    this.enregistrer({ type: 'AJUSTEMENT', quantite: this.ecart(), lotId, motif: motif || null }, 'Quantité corrigée.');
+  }
+
+  private enregistrer(requete: MouvementRequete, texte: string): void {
     this.envoi.set(true);
-    const requete: MouvementRequete = {
-      type, quantite, lotId: type === 'AJUSTEMENT' ? lotId : null, motif: motif || null,
-    };
     this.stockService.enregistrerMouvement(this.id(), requete).subscribe({
       next: () => {
-        this.mouvement.set({ ...MOUVEMENT_VIDE });
-        this.reussir(type === 'SORTIE' ? 'Vente enregistrée.' : 'Ajustement enregistré.');
+        this.vente.set(VENTE_VIDE);
+        this.comptage.set(COMPTAGE_VIDE);
+        this.reussir(texte);
       },
       error: () => this.envoi.set(false),
     });
@@ -119,7 +178,6 @@ export class DetailArticle implements OnInit {
   }
 
   protected supprimer(): void {
-    if (!confirm('Retirer ce médicament du stock, avec tous ses lots ?')) return;
     this.stockService.supprimer(this.id()).subscribe({
       next: () => {
         this.messages.succes('Médicament retiré du stock.');
@@ -132,6 +190,7 @@ export class DetailArticle implements OnInit {
   private reussir(texte: string): void {
     this.envoi.set(false);
     this.messages.succes(texte);
+    this.resume.actualiser();
     this.charger();
   }
 }

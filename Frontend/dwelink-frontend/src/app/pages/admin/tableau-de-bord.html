@@ -1,68 +1,84 @@
-<h1>Tableau de bord</h1>
-
-<section class="grille grille-chiffres" aria-label="Chiffres clés">
-  <app-carte-chiffre titre="Pharmacies" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.total" />
-  <app-carte-chiffre titre="Pharmacies en attente" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.parStatut?.EN_ATTENTE" />
-  <app-carte-chiffre titre="Gardes en cours" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.gardesEnCours" />
-  <app-carte-chiffre titre="Membres en attente" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.membresEnAttente" />
-  <app-carte-chiffre titre="Notifications" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.total" />
-  <app-carte-chiffre titre="Notifications non lues" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.nonLues" />
-  <app-carte-chiffre titre="Médicaments" [etat]="medicaments.etat()" [valeur]="medicaments.donnees()" />
-  <app-carte-chiffre titre="Dons en attente" [etat]="dons.etat()" [valeur]="dons.donnees()" />
+<section class="bandeau-page bandeau-profil">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ aujourdhui | date: 'EEEE d MMMM' }}</span>
+    <h1>Bonjour {{ prenom() }}</h1>
+    <p>{{ nombreEnAttente() > 0 ? 'Des pharmacies attendent votre validation.' : "Voici l'activité de DweLink." }}</p>
+    <div class="bandeau-page-chips">
+      @if (nombreEnAttente() > 0) {
+        <a routerLink="/admin/pharmacies" class="chip-action"><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ nombreEnAttente() }} à valider</a>
+      }
+      <a routerLink="/principes-actifs" class="chip-action"><i class="bi bi-eyedropper" aria-hidden="true"></i>Principes actifs</a>
+    </div>
+  </div>
+  <app-personnage class="personnage-bandeau" [tenue]="profil.tenue()" [modele]="profil.personnage()" />
 </section>
 
-<section class="carte">
-  <div class="titre-page">
-    <h2>Pharmacies à valider</h2>
+<section class="admin-chiffres" aria-label="Chiffres clés">
+  <app-carte-chiffre titre="Pharmacies" icone="bi-shop" lien="/admin/pharmacies" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.total" />
+  <app-carte-chiffre titre="Pharmacies en attente" icone="bi-hourglass-split" teinte="peche" lien="/admin/pharmacies" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.parStatut?.EN_ATTENTE" />
+  <app-carte-chiffre titre="Médicaments" icone="bi-capsule" teinte="menthe" lien="/medicaments" [etat]="medicaments.etat()" [valeur]="medicaments.donnees()" />
+  <app-carte-chiffre titre="Dons en attente" icone="bi-heart" teinte="lavande" [etat]="dons.etat()" [valeur]="dons.donnees()" />
+  <app-carte-chiffre titre="Gardes en cours" icone="bi-moon-stars" teinte="lavande" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.gardesEnCours" />
+  <app-carte-chiffre titre="Membres en attente" icone="bi-people" teinte="peche" [etat]="pharmacies.etat()" [valeur]="pharmacies.donnees()?.membresEnAttente" />
+  <app-carte-chiffre titre="Notifications" icone="bi-bell" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.total" />
+  <app-carte-chiffre titre="Non lues" icone="bi-envelope" teinte="menthe" [etat]="notifications.etat()" [valeur]="notifications.donnees()?.nonLues" />
+</section>
+
+<section class="panneau admin-bloc">
+  <div class="admin-bloc-titre">
+    <h2>À valider</h2>
     @if (nombreEnAttente() > premieresEnAttente().length) {
-      <span class="discret">{{ premieresEnAttente().length }} affichées sur {{ nombreEnAttente() }}</span>
+      <a routerLink="/admin/pharmacies">Voir les {{ nombreEnAttente() }}</a>
     }
   </div>
-  <app-etat-liste [etat]="enAttente.etat()" [vide]="nombreEnAttente() === 0" messageVide="Aucune pharmacie en attente." (reessayer)="chargerEnAttente()" />
-  @if (premieresEnAttente().length > 0) {
-    <ul class="liste">
-      @for (p of premieresEnAttente(); track p.id) {
-        <li>
-          <span><a [routerLink]="['/pharmacies', p.id]">{{ p.nom }}</a>, {{ p.ville }} <span class="discret">(autorisation {{ p.numeroAutorisation }})</span></span>
-          <button type="button" class="bouton bouton-petit" [disabled]="envoi()" [attr.aria-label]="'Valider ' + p.nom" (click)="valider(p)">Valider</button>
-        </li>
-      }
-    </ul>
-  }
+  <app-etat-liste [etat]="enAttente.etat()" [vide]="nombreEnAttente() === 0" messageVide="Tout est à jour, aucune pharmacie en attente." (reessayer)="chargerEnAttente()" />
+  <ul class="admin-attente">
+    @for (p of premieresEnAttente(); track p.id) {
+      <li animate.leave="part-validee">
+        <span class="chiffre-icone"><i class="bi bi-shop" aria-hidden="true"></i></span>
+        <span><a [routerLink]="['/pharmacies', p.id]">{{ p.nom }}</a><small>{{ p.ville }}, autorisation {{ p.numeroAutorisation }}</small></span>
+        <button type="button" class="bouton-valider" [disabled]="envoi()" [attr.aria-label]="'Valider ' + p.nom" (click)="valider(p)"><i class="bi bi-check-lg" aria-hidden="true"></i>Valider</button>
+      </li>
+    }
+  </ul>
 </section>
 
-<div class="deux-blocs">
-  <section class="carte">
-    <h2>Pharmacies</h2>
+<div class="admin-graphiques">
+  <section class="panneau admin-bloc">
+    <h2>Pharmacies par statut</h2>
     <app-etat-liste [etat]="pharmacies.etat()" (reessayer)="chargerPharmacies()" />
-    @if (pharmacies.etat() === 'pret') {
-      <h3>Par statut</h3>
-      <app-barres [lignes]="parStatut()" />
-      <h3>Par ville</h3>
-      <app-barres [lignes]="parVille()" />
-    }
+    @if (pharmacies.etat() === 'pret') { <app-anneau [parts]="parStatut()" unite="pharmacies" /> }
   </section>
 
-  <section class="carte">
-    <h2>Notifications</h2>
+  <section class="panneau admin-bloc">
+    <h2>Pharmacies par ville</h2>
+    <app-etat-liste [etat]="pharmacies.etat()" (reessayer)="chargerPharmacies()" />
+    @if (pharmacies.etat() === 'pret') { <app-barres [lignes]="parVille()" /> }
+  </section>
+
+  <section class="panneau admin-bloc admin-large">
+    <h2>Notifications des 7 derniers jours</h2>
     <app-etat-liste [etat]="notifications.etat()" (reessayer)="chargerNotifications()" />
     @if (notifications.etat() === 'pret') {
-      <h3>7 derniers jours</h3>
-      <app-barres [lignes]="parJour()" />
-      <h3>Par type</h3>
-      <app-barres [lignes]="parType()" />
-      <h3>Par statut d'envoi</h3>
-      <app-barres [lignes]="parStatutEnvoi()" />
+      <ul class="colonnes">
+        @for (j of parJour(); track j.libelle; let i = $index) {
+          <li tabindex="0" [style.--h]="j.valeur / maximumParJour()" [style.--i]="i" [class.record]="j.valeur > 0 && j.valeur === maximumParJour()">
+            <span class="colonnes-zone"><span class="colonnes-barre"><b>{{ j.valeur }}</b></span></span>
+            <span class="colonnes-jour">{{ j.libelle }}</span>
+          </li>
+        }
+      </ul>
     }
   </section>
-</div>
 
-<section class="carte">
-  <h2>Raccourcis</h2>
-  <div class="actions">
-    <a class="bouton bouton-secondaire" routerLink="/admin/pharmacies">Valider les pharmacies</a>
-    <a class="bouton bouton-secondaire" routerLink="/admin/notifications">Envoyer une notification</a>
-    <a class="bouton bouton-secondaire" routerLink="/admin/medicaments/nouveau">Ajouter un médicament</a>
-    <a class="bouton bouton-secondaire" routerLink="/principes-actifs">Principes actifs</a>
-  </div>
-</section>
+  @if (notifications.etat() === 'pret') {
+    <section class="panneau admin-bloc">
+      <h2>Notifications par type</h2>
+      <app-barres [lignes]="parType()" />
+    </section>
+    <section class="panneau admin-bloc">
+      <h2>Notifications par envoi</h2>
+      <app-barres [lignes]="parStatutEnvoi()" />
+    </section>
+  }
+</div>
