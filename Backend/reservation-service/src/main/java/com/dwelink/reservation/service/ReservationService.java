@@ -37,7 +37,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.concurrent.ThreadLocalRandom;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -58,6 +60,7 @@ public class ReservationService {
             StatutReservation.EN_ATTENTE,
             StatutReservation.CONFIRMEE
     );
+    private static final DateTimeFormatter FORMAT_DATE_REFERENCE = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     private final ReservationRepository reservationRepository;
     private final CatalogueClient catalogueClient;
@@ -72,6 +75,7 @@ public class ReservationService {
         long actives = reservationRepository.countByPatientIdAndStatutIn(patientId, STATUTS_ACTIFS);
         if (actives >= MAX_RESERVATIONS_ACTIVES) {
             throw new ConflitException("Un patient ne peut pas avoir plus de 3 réservations actives");
+
         }
 
         PharmacieResponse pharmacie = trouverPharmacie(request.pharmacieId());
@@ -92,6 +96,7 @@ public class ReservationService {
         }
         reservation.enregistrerCreation(patientId);
         Reservation enregistree = reservationRepository.saveAndFlush(reservation);
+        enregistree.setReference("RES-" + enregistree.getId());
 
         ReservationStockResponse stockResponse = reserverStock(enregistree);
         try {
@@ -364,9 +369,11 @@ public class ReservationService {
     }
 
     private String genererReference() {
+        String date = LocalDate.now().format(FORMAT_DATE_REFERENCE);
         String reference;
         do {
-            reference = "RSV-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+            int numero = ThreadLocalRandom.current().nextInt(1000, 10000);
+            reference = "RES-" + date + "-" + numero;
         } while (reservationRepository.existsByReference(reference));
         return reference;
     }

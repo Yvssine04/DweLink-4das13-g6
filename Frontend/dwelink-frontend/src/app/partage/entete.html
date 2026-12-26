@@ -7,59 +7,59 @@
 
     @if (authentification.estConnecte()) {
       <button type="button" class="bouton bouton-secondaire bouton-menu" [attr.aria-expanded]="menuOuvert()"
-              aria-controls="menu-principal" (click)="menuOuvert.set(!menuOuvert())">Menu</button>
+              aria-controls="menu-principal" (click)="menuOuvert.set(!menuOuvert())"><i class="bi" [class.bi-list]="!menuOuvert()" [class.bi-x-lg]="menuOuvert()" aria-hidden="true"></i>Menu</button>
 
       <nav id="menu-principal" aria-label="Menu principal" [class.ouvert]="menuOuvert()">
         <details name="menu">
-          <summary>Pharmacies</summary>
+          <summary><i class="bi bi-shop" aria-hidden="true"></i>Pharmacies</summary>
           <div class="sous-menu">
-            <a routerLink="/pharmacies" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Toutes les pharmacies</a>
-            <a routerLink="/pharmacies/proches" routerLinkActive="actif">Près de moi</a>
+            <a routerLink="/pharmacies" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-buildings" aria-hidden="true"></i>Toutes les pharmacies</a>
+            <a routerLink="/pharmacies/proches" routerLinkActive="actif"><i class="bi bi-geo-alt" aria-hidden="true"></i>Près de moi</a>
           </div>
         </details>
         <details name="menu">
-          <summary>Médicaments</summary>
+          <summary><i class="bi bi-capsule" aria-hidden="true"></i>Médicaments</summary>
           <div class="sous-menu">
-            <a routerLink="/medicaments" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Catalogue</a>
-            <a routerLink="/disponibilite" routerLinkActive="actif">Où trouver un médicament</a>
-            <a routerLink="/principes-actifs" routerLinkActive="actif">Principes actifs</a>
+            <a routerLink="/medicaments" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-grid" aria-hidden="true"></i>Catalogue</a>
+            <a routerLink="/disponibilite" routerLinkActive="actif"><i class="bi bi-search" aria-hidden="true"></i>Où trouver un médicament</a>
+            <a routerLink="/principes-actifs" routerLinkActive="actif"><i class="bi bi-eyedropper" aria-hidden="true"></i>Principes actifs</a>
           </div>
         </details>
         <details name="menu">
-          <summary>Réservations</summary>
+          <summary><i class="bi bi-calendar2-check" aria-hidden="true"></i>Réservations</summary>
           <div class="sous-menu">
-            <a routerLink="/reservations" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Mes réservations</a>
-            <a routerLink="/reservations/nouvelle" routerLinkActive="actif">Réserver</a>
+            <a routerLink="/reservations" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-list-check" aria-hidden="true"></i>Mes réservations</a>
+            <a routerLink="/reservations/nouvelle" routerLinkActive="actif"><i class="bi bi-bag-plus" aria-hidden="true"></i>Réserver</a>
           </div>
         </details>
         <details name="menu">
-          <summary>Dons</summary>
+          <summary><i class="bi bi-heart-pulse" aria-hidden="true"></i>Dons</summary>
           <div class="sous-menu">
-            <a routerLink="/dons" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Mes dons</a>
-            <a routerLink="/dons/nouveau" routerLinkActive="actif">Proposer un don</a>
+            <a routerLink="/dons" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-box-seam" aria-hidden="true"></i>Mes dons</a>
+            <a routerLink="/dons/nouveau" routerLinkActive="actif"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
           </div>
         </details>
         @if (authentification.estPharmacien()) {
           <details name="menu">
-            <summary>Espace pharmacien</summary>
+            <summary><i class="bi bi-briefcase-fill" aria-hidden="true"></i>Espace pharmacien</summary>
             <div class="sous-menu">
-              <a routerLink="/pharmacien/pharmacie" routerLinkActive="actif">Mes pharmacies</a>
-              <a routerLink="/pharmacien/stock" routerLinkActive="actif">Stock</a>
-              <a routerLink="/pharmacien/reservations" routerLinkActive="actif">Réservations reçues</a>
-              <a routerLink="/pharmacien/dons" routerLinkActive="actif">Dons proposés</a>
-              <a routerLink="/pharmacien/controles" routerLinkActive="actif">Contrôles des dons</a>
-              <a routerLink="/pharmacien/remises" routerLinkActive="actif">Remises solidaires</a>
+              <a routerLink="/pharmacien/pharmacie" routerLinkActive="actif"><i class="bi bi-shop-window" aria-hidden="true"></i>Mes pharmacies</a>
+              <a routerLink="/pharmacien/stock" routerLinkActive="actif"><i class="bi bi-boxes" aria-hidden="true"></i>Stock</a>
+              <a routerLink="/pharmacien/reservations" routerLinkActive="actif"><i class="bi bi-inbox" aria-hidden="true"></i>Réservations reçues</a>
+              <a routerLink="/pharmacien/dons" routerLinkActive="actif"><i class="bi bi-heart" aria-hidden="true"></i>Dons proposés</a>
+              <a routerLink="/pharmacien/controles" routerLinkActive="actif"><i class="bi bi-clipboard2-check" aria-hidden="true"></i>Contrôles des dons</a>
+              <a routerLink="/pharmacien/remises" routerLinkActive="actif"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>Remises solidaires</a>
             </div>
           </details>
         }
         @if (authentification.estAdmin()) {
           <details name="menu">
-            <summary>Administration</summary>
+            <summary><i class="bi bi-speedometer2" aria-hidden="true"></i>Administration</summary>
             <div class="sous-menu">
-              <a routerLink="/admin/tableau-de-bord" routerLinkActive="actif">Tableau de bord</a>
-              <a routerLink="/admin/pharmacies" routerLinkActive="actif">Pharmacies</a>
-              <a routerLink="/admin/medicaments/nouveau" routerLinkActive="actif">Ajouter un médicament</a>
-              <a routerLink="/admin/notifications" routerLinkActive="actif">Envoyer une notification</a>
+              <a routerLink="/admin/tableau-de-bord" routerLinkActive="actif"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>Tableau de bord</a>
+              <a routerLink="/admin/pharmacies" routerLinkActive="actif"><i class="bi bi-patch-check" aria-hidden="true"></i>Pharmacies</a>
+              <a routerLink="/admin/medicaments/nouveau" routerLinkActive="actif"><i class="bi bi-plus-circle" aria-hidden="true"></i>Ajouter un médicament</a>
+              <a routerLink="/admin/notifications" routerLinkActive="actif"><i class="bi bi-megaphone" aria-hidden="true"></i>Envoyer une notification</a>
             </div>
           </details>
         }
@@ -67,24 +67,20 @@
     }
 
     <div class="compte">
+      <button type="button" class="bouton-theme" (click)="theme.basculer()"
+              [attr.aria-label]="theme.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'"
+              [title]="theme.theme() === 'dark' ? 'Mode clair' : 'Mode sombre'">
+        <i [class]="'bi ' + (theme.theme() === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars')" aria-hidden="true"></i>
+      </button>
       @if (authentification.estConnecte()) {
-        <a routerLink="/notifications" class="cloche"
-           [attr.aria-label]="'Notifications, ' + notifications.nonLues() + ' non lues'">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 0 0 4 0" />
-          </svg>
-          @if (notifications.nonLues() > 0) {
-            <span class="badge">{{ notifications.nonLues() > 99 ? '99+' : notifications.nonLues() }}</span>
-          }
-        </a>
+        <app-panneau-notifications />
         <details name="menu">
-          <summary>{{ authentification.nomComplet() }}</summary>
+          <summary><span class="avatar" aria-hidden="true">{{ initiales() }}</span><span class="compte-nom">{{ authentification.nomComplet() }}</span></summary>
           <div class="sous-menu sous-menu-droite">
-            <span class="discret">{{ authentification.libelleRole() }}</span>
-            <a routerLink="/mon-profil" routerLinkActive="actif">Mon profil</a>
-            <a routerLink="/notifications/preferences" routerLinkActive="actif">Préférences</a>
-            <button type="button" (click)="authentification.seDeconnecter()">Se déconnecter</button>
+            <span class="profil-resume"><strong>{{ authentification.nomComplet() }}</strong><span class="discret">{{ authentification.libelleRole() }}</span></span>
+            <a routerLink="/mon-profil" routerLinkActive="actif"><i class="bi bi-person-circle" aria-hidden="true"></i>Mon profil</a>
+            <a routerLink="/notifications/preferences" routerLinkActive="actif"><i class="bi bi-sliders" aria-hidden="true"></i>Préférences</a>
+            <button type="button" class="deconnexion" (click)="authentification.seDeconnecter()"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Se déconnecter</button>
           </div>
         </details>
       } @else {
@@ -93,7 +89,7 @@
           @if (page() !== '/inscription') {
             <a routerLink="/inscription" class="bouton bouton-secondaire">S'inscrire</a>
           }
-          <a routerLink="/connexion" class="bouton">Se connecter</a>
+          <a routerLink="/connexion" class="bouton"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Se connecter</a>
         }
       }
     </div>

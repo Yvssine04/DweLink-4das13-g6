@@ -1,58 +1,128 @@
-<a routerLink="/reservations" class="retour">Mes réservations</a>
+<a routerLink="/reservations" class="retour"><i class="bi bi-arrow-left" aria-hidden="true"></i>Mes réservations</a>
 <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
 
 @if (reservation(); as r) {
-  <div class="titre-page">
-    <h1>Réservation {{ r.reference }}</h1>
-    <app-statut [valeur]="r.statut" />
-  </div>
-
-  @if (r.statut === 'CONFIRMEE' && r.codeRetrait) {
-    <section class="carte code-retrait">
-      <h2>Code de retrait</h2>
-      <p class="code">{{ r.codeRetrait }}</p>
-      <p>Présentez ce code à la pharmacie avant le {{ r.dateLimiteRetrait | date: "d MMMM y 'à' HH:mm" }}.</p>
-    </section>
-  }
-
-  <section class="carte">
-    <dl class="fiche">
-      <dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', r.pharmacieId]">{{ referentiel.nomPharmacie(r.pharmacieId) }}</a></dd>
-      <dt>Créée le</dt><dd>{{ r.dateCreation | date: "d MMMM y 'à' HH:mm" }}</dd>
-      @if (r.statut === 'EN_ATTENTE') {
-        <dt>Réponse avant le</dt><dd>{{ r.dateLimiteReponse | date: "d MMMM y 'à' HH:mm" }}</dd>
-      }
-    </dl>
-    <div class="tableau">
-      <table>
-        <thead><tr><th>Médicament</th><th class="nombre">Quantité</th><th class="nombre">Prix unitaire</th><th>Ordonnance</th></tr></thead>
-        <tbody>
-          @for (l of r.lignes; track l.id) {
-            <tr>
-              <td>{{ l.nomMedicament }}</td>
-              <td class="nombre">{{ l.quantite }}</td>
-              <td class="nombre">{{ l.prixUnitaire | number: '1.3-3' }} DT</td>
-              <td>{{ l.ordonnanceRequise ? 'À présenter' : 'Non' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+  <section [class]="'resa-hero resa-' + r.statut">
+    <div class="resa-hero-haut">
+      <span class="resa-hero-icone" aria-hidden="true"><i class="bi bi-receipt-cutoff"></i></span>
+      <div class="resa-hero-texte">
+        <span class="resa-hero-surtitre">Réservation</span>
+        <h1>RES-{{ r.id }}</h1>
+        <p><i class="bi bi-shop" aria-hidden="true"></i>
+          <a [routerLink]="['/pharmacies', r.pharmacieId]">{{ referentiel.nomPharmacie(r.pharmacieId) }}</a>
+          <span class="resa-hero-sep" aria-hidden="true">•</span>
+          <i class="bi bi-calendar3" aria-hidden="true"></i>{{ r.dateCreation | date: "d MMMM y 'à' HH:mm" }}</p>
+        <app-statut [valeur]="r.statut" />
+      </div>
+      <div class="resa-hero-visuel" aria-hidden="true">
+        <img src="illustrations/patient.svg" alt="" width="420" height="260">
+      </div>
     </div>
-    <p><strong>Total : {{ total(r) | number: '1.3-3' }} DT</strong></p>
-    @if (r.statut === 'EN_ATTENTE' || r.statut === 'CONFIRMEE') {
-      <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="annuler()">Annuler la réservation</button>
-    }
-  </section>
 
-  <section class="carte">
-    <h2>Historique</h2>
-    <ul class="liste">
-      @for (h of historique(); track h.id) {
-        <li>
-          <span><app-statut [valeur]="h.nouveauStatut" /> {{ h.motif }}</span>
-          <span class="discret">{{ h.typeActeur | libelle }}, {{ h.dateChangement | date: 'dd/MM/y HH:mm' }}</span>
+    <ol class="resa-etapes resa-hero-etapes" aria-label="Avancement de la réservation">
+      @for (e of etapes(); track $index) {
+        <li [class]="'resa-etape etape-' + e.etat" [attr.aria-current]="e.etat === 'courante' ? 'step' : null" [style.--i]="$index">
+          <span class="resa-etape-icone" aria-hidden="true"><i class="bi" [class]="'bi ' + (e.etat === 'faite' ? 'bi-check-lg' : e.icone)"></i></span>
+          <span class="resa-etape-libelle">{{ e.libelle }}</span>
         </li>
       }
-    </ul>
+    </ol>
   </section>
+
+  <div class="resa-detail">
+    <div class="resa-detail-principal">
+      @if (r.statut === 'CONFIRMEE' && r.codeRetrait) {
+        <section class="ticket-retrait">
+          <div class="ticket-souche" aria-hidden="true">
+            <i class="bi bi-qr-code"></i>
+            <span>Retrait</span>
+          </div>
+          <div class="ticket-corps">
+            <h2>Votre code de retrait</h2>
+            <button type="button" class="ticket-code" (click)="copierCode(r.codeRetrait)" [attr.aria-label]="'Copier le code ' + r.codeRetrait" title="Cliquer pour copier">
+              @for (c of r.codeRetrait.split(''); track $index) { <span [style.--i]="$index">{{ c }}</span> }
+            </button>
+            <p><i class="bi bi-alarm" aria-hidden="true"></i>À présenter avant le <strong>{{ r.dateLimiteRetrait | date: "d MMMM y 'à' HH:mm" }}</strong></p>
+            <button type="button" class="bouton bouton-petit ticket-copier" (click)="copierCode(r.codeRetrait)">
+              <i class="bi bi-clipboard" aria-hidden="true"></i>Copier le code
+            </button>
+          </div>
+        </section>
+      }
+      @if (r.statut === 'EN_ATTENTE') {
+        <p class="alerte">La pharmacie doit répondre avant le {{ r.dateLimiteReponse | date: "d MMMM y 'à' HH:mm" }}. Vous recevrez une notification avec le code de retrait dès qu'elle confirme.</p>
+      }
+
+      <section class="carte">
+        <h2><i class="bi bi-capsule" aria-hidden="true"></i>Médicaments réservés</h2>
+        <div class="tableau">
+          <table>
+            <thead><tr><th>Médicament</th><th class="nombre">Quantité</th><th class="nombre">Prix unitaire</th><th class="nombre">Sous-total</th><th>Ordonnance</th></tr></thead>
+            <tbody>
+              @for (l of r.lignes; track l.id) {
+                <tr>
+                  <td><strong>{{ l.nomMedicament }}</strong></td>
+                  <td class="nombre">{{ l.quantite }}</td>
+                  <td class="nombre">{{ l.prixUnitaire | number: '1.3-3' }} DT</td>
+                  <td class="nombre">{{ l.quantite * l.prixUnitaire | number: '1.3-3' }} DT</td>
+                  <td>
+                    @if (l.ordonnanceRequise) {
+                      <span class="statut statut-attente">À présenter</span>
+                    } @else {
+                      <span class="statut statut-neutre">Non</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="resa-total">
+          <span>Total à payer en pharmacie</span>
+          <strong>{{ total(r) | number: '1.3-3' }} DT</strong>
+        </div>
+      </section>
+    </div>
+
+    <aside class="resa-detail-cote">
+      <section class="carte">
+        <h2><i class="bi bi-info-circle" aria-hidden="true"></i>Résumé</h2>
+        <dl class="resa-infos">
+          <div><dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', r.pharmacieId]">{{ referentiel.nomPharmacie(r.pharmacieId) }}</a></dd></div>
+          <div><dt>Créée le</dt><dd>{{ r.dateCreation | date: "d MMMM y 'à' HH:mm" }}</dd></div>
+          @if (r.statut === 'EN_ATTENTE') {
+            <div><dt>Réponse avant le</dt><dd>{{ r.dateLimiteReponse | date: "d MMMM y 'à' HH:mm" }}</dd></div>
+          }
+          @if (r.statut === 'CONFIRMEE') {
+            <div><dt>À retirer avant le</dt><dd>{{ r.dateLimiteRetrait | date: "d MMMM y 'à' HH:mm" }}</dd></div>
+          }
+          <div><dt>Boîtes</dt><dd>{{ quantiteTotale(r) }}</dd></div>
+          <div><dt>Total</dt><dd><strong>{{ total(r) | number: '1.3-3' }} DT</strong></dd></div>
+        </dl>
+        @if (r.statut === 'EN_ATTENTE' || r.statut === 'CONFIRMEE') {
+          <button type="button" class="bouton bouton-danger resa-annuler" [disabled]="envoi()" (click)="annuler()">
+            <i class="bi bi-x-circle" aria-hidden="true"></i>Annuler la réservation
+          </button>
+        }
+      </section>
+
+      <section class="carte">
+        <h2><i class="bi bi-clock-history" aria-hidden="true"></i>Historique</h2>
+        <ol class="chronologie">
+          @for (h of historique(); track h.id) {
+            <li>
+              <span class="chronologie-point" aria-hidden="true"></span>
+              <div>
+                <app-statut [valeur]="h.nouveauStatut" />
+                @if (h.motif) { <p class="chronologie-motif">{{ h.motif }}</p> }
+                <p class="discret chronologie-date">{{ h.typeActeur | libelle }} · {{ h.dateChangement | date: 'dd/MM/y HH:mm' }}</p>
+              </div>
+            </li>
+          } @empty {
+            <li class="discret">Aucun changement de statut.</li>
+          }
+        </ol>
+      </section>
+    </aside>
+  </div>
 }

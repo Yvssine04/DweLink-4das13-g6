@@ -1,33 +1,150 @@
-<section class="presentation">
+<section class="hero" aria-labelledby="titre-accueil">
+  <span class="hero-bulle hero-bulle-1" aria-hidden="true"></span>
+  <span class="hero-bulle hero-bulle-2" aria-hidden="true"></span>
+  <span class="hero-bulle hero-bulle-3" aria-hidden="true"></span>
   <div>
-    <h1>Trouvez votre médicament, réservez-le, donnez ce qui ne vous sert plus.</h1>
-    <p>DweLink relie les patients, les donateurs et les pharmacies.</p>
-    @if (authentification.estConnecte()) {
-      <div class="actions">
+    <span class="hero-pastille"><i class="bi bi-shield-check" aria-hidden="true"></i>Patients, donateurs et pharmacies réunis</span>
+    <h1 id="titre-accueil">Trouvez votre médicament, <span class="texte-degrade">réservez-le</span>, donnez ce qui ne vous sert plus.</h1>
+    <p class="hero-sous-titre">DweLink relie les patients, les donateurs et les pharmacies.</p>
+
+    <form class="hero-recherche" role="search" (ngSubmit)="rechercher()">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <label class="masque" for="recherche-accueil">Nom du médicament</label>
+      <input id="recherche-accueil" name="q" [(ngModel)]="recherche" [placeholder]="'Rechercher un médicament, ex : ' + exemple()" autocomplete="off">
+      <button class="bouton" type="submit"><i class="bi bi-arrow-right" aria-hidden="true"></i><span>Rechercher</span></button>
+    </form>
+
+    <div class="hero-actions">
+      @if (authentification.estConnecte()) {
         @if (authentification.estAdmin()) {
-          <a routerLink="/admin/tableau-de-bord" class="bouton">Tableau de bord</a>
+          <a routerLink="/admin/tableau-de-bord" class="bouton"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>Tableau de bord</a>
         } @else if (authentification.estPharmacien()) {
-          <a routerLink="/pharmacien/pharmacie" class="bouton">Mes pharmacies</a>
+          <a routerLink="/pharmacien/pharmacie" class="bouton"><i class="bi bi-shop-window" aria-hidden="true"></i>Mes pharmacies</a>
+          <a routerLink="/pharmacien/reservations" class="bouton bouton-secondaire"><i class="bi bi-inbox" aria-hidden="true"></i>Réservations reçues</a>
         } @else {
-          <a routerLink="/disponibilite" class="bouton">Rechercher un médicament</a>
+          <a routerLink="/disponibilite" class="bouton"><i class="bi bi-geo-alt" aria-hidden="true"></i>Rechercher un médicament</a>
+          <a routerLink="/dons/nouveau" class="bouton bouton-secondaire"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
         }
-      </div>
-    }
+      } @else {
+        <a routerLink="/inscription" class="bouton"><i class="bi bi-person-plus" aria-hidden="true"></i>Créer un compte</a>
+        <a routerLink="/connexion" class="bouton bouton-secondaire"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Se connecter</a>
+      }
+    </div>
+
+    <div class="hero-confiance">
+      <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Code de retrait</span>
+      <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Pharmacies de garde</span>
+      <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Dons contrôlés</span>
+    </div>
   </div>
-  <img src="logo.png" alt="Logo DweLink" width="621" height="584">
+  <div class="hero-visuel">
+    <div class="orbite" aria-hidden="true">
+      <span class="orbite-icone orbite-1" title="Médicaments"><i class="bi bi-capsule"></i></span>
+      <span class="orbite-icone orbite-2" title="Code de retrait"><i class="bi bi-qr-code"></i></span>
+      <span class="orbite-icone orbite-3" title="Dons"><i class="bi bi-heart-fill"></i></span>
+      <span class="orbite-icone orbite-4" title="Notifications"><i class="bi bi-bell-fill"></i></span>
+      <span class="orbite-icone orbite-5" title="Pharmacies de garde"><i class="bi bi-moon-stars-fill"></i></span>
+    </div>
+    <img src="illustrations/accueil.svg" alt="" width="520" height="440">
+    <div class="hero-flottant hero-flottant-1" aria-hidden="true">
+      <span class="hero-flottant-icone icone-verte"><i class="bi bi-check-lg"></i></span>
+      <span><strong>Réservation confirmée</strong><small>Votre code de retrait est prêt</small></span>
+    </div>
+    <div class="hero-flottant hero-flottant-2" aria-hidden="true">
+      <span class="hero-flottant-icone icone-nuit"><i class="bi bi-moon-stars-fill"></i></span>
+      <span><strong>Pharmacie de garde</strong><small>Ouverte cette nuit</small></span>
+    </div>
+    <div class="hero-flottant hero-flottant-3" aria-hidden="true">
+      <span class="hero-flottant-icone icone-rose"><i class="bi bi-heart-fill"></i></span>
+      <span><strong>Don accepté</strong><small>Merci pour votre geste</small></span>
+    </div>
+  </div>
 </section>
 
-<section class="grille grille-accueil" aria-label="Ce que vous pouvez faire">
-  <article class="carte">
-    <h2>Patients</h2>
-    <p>Voyez quelles pharmacies proches ont votre médicament, puis réservez-le. Un code de retrait vous est donné quand la pharmacie confirme.</p>
-  </article>
-  <article class="carte">
-    <h2>Donateurs</h2>
-    <p>Proposez vos médicaments inutilisés et non périmés à une pharmacie, qui les contrôle et les remet à des personnes dans le besoin.</p>
-  </article>
-  <article class="carte">
-    <h2>Pharmaciens</h2>
-    <p>Gérez votre pharmacie, ses horaires et ses gardes, votre stock, vos réservations et les dons reçus.</p>
-  </article>
+<div class="ruban" aria-label="Fonctionnalités de DweLink">
+  <div class="ruban-piste">
+    @for (tour of [0, 1]; track tour) {
+      <ul [attr.aria-hidden]="tour === 1 ? 'true' : null">
+        <li><i class="bi bi-search" aria-hidden="true"></i>Disponibilité en temps réel</li>
+        <li><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Pharmacies proches</li>
+        <li><i class="bi bi-moon-stars-fill" aria-hidden="true"></i>Pharmacies de garde</li>
+        <li><i class="bi bi-qr-code" aria-hidden="true"></i>Code de retrait</li>
+        <li><i class="bi bi-bell-fill" aria-hidden="true"></i>Notifications instantanées</li>
+        <li><i class="bi bi-gift-fill" aria-hidden="true"></i>Dons de médicaments</li>
+        <li><i class="bi bi-shield-check" aria-hidden="true"></i>Dons contrôlés par un pharmacien</li>
+        <li><i class="bi bi-capsule" aria-hidden="true"></i>Catalogue et principes actifs</li>
+      </ul>
+    }
+  </div>
+</div>
+
+<section class="section-accueil" aria-labelledby="titre-profils">
+  <div class="section-entete">
+    <span class="surtitre">Pour chacun</span>
+    <h2 id="titre-profils">Ce que vous pouvez faire</h2>
+  </div>
+  <div class="grille grille-accueil">
+    <article class="carte carte-profil profil-patient apparaitre">
+      <span class="icone-ronde" aria-hidden="true"><i class="bi bi-person-heart"></i></span>
+      <h2>Patients</h2>
+      <p>Voyez quelles pharmacies proches ont votre médicament, puis réservez-le. Un code de retrait vous est donné quand la pharmacie confirme.</p>
+      <a routerLink="/disponibilite" class="lien-fleche">Trouver un médicament <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="carte carte-profil profil-donateur apparaitre">
+      <span class="icone-ronde icone-verte" aria-hidden="true"><i class="bi bi-gift"></i></span>
+      <h2>Donateurs</h2>
+      <p>Proposez vos médicaments inutilisés et non périmés à une pharmacie, qui les contrôle et les remet à des personnes dans le besoin.</p>
+      <a routerLink="/dons/nouveau" class="lien-fleche">Proposer un don <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="carte carte-profil profil-pharmacien apparaitre">
+      <span class="icone-ronde icone-turquoise" aria-hidden="true"><i class="bi bi-shop"></i></span>
+      <h2>Pharmaciens</h2>
+      <p>Gérez votre pharmacie, ses horaires et ses gardes, votre stock, vos réservations et les dons reçus.</p>
+      <a routerLink="/pharmacien/pharmacie" class="lien-fleche">Espace pharmacien <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+  </div>
+</section>
+
+<section class="section-accueil" aria-labelledby="titre-etapes">
+  <div class="section-entete">
+    <span class="surtitre">Réservation</span>
+    <h2 id="titre-etapes">Votre médicament en 4 étapes</h2>
+  </div>
+  <ol class="etapes">
+    <li class="apparaitre">
+      <span class="icone-ronde" aria-hidden="true"><i class="bi bi-search"></i></span>
+      <h3>Cherchez</h3>
+      <p>Choisissez le médicament et votre position.</p>
+    </li>
+    <li class="apparaitre">
+      <span class="icone-ronde icone-turquoise" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+      <h3>Comparez</h3>
+      <p>Voyez les pharmacies proches qui l'ont en stock, avec le prix.</p>
+    </li>
+    <li class="apparaitre">
+      <span class="icone-ronde icone-orange" aria-hidden="true"><i class="bi bi-bag-check"></i></span>
+      <h3>Réservez</h3>
+      <p>La pharmacie confirme et vous recevez un code de retrait.</p>
+    </li>
+    <li class="apparaitre">
+      <span class="icone-ronde icone-verte" aria-hidden="true"><i class="bi bi-shop-window"></i></span>
+      <h3>Retirez</h3>
+      <p>Présentez le code en pharmacie pour récupérer votre médicament.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="bandeau-actions" aria-label="Accès rapides">
+  <div class="bandeau bandeau-bleu apparaitre">
+    <i class="bi bi-calendar2-check bi-lg" aria-hidden="true"></i>
+    <h2>Réserver un médicament</h2>
+    <p>Réservez dans une pharmacie proche et retirez-le avec votre code.</p>
+    <a routerLink="/reservations/nouvelle" class="bouton bouton-clair">Réserver <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <div class="bandeau bandeau-vert apparaitre">
+    <i class="bi bi-heart-pulse bi-lg" aria-hidden="true"></i>
+    <h2>Donner un médicament</h2>
+    <p>Vos médicaments inutilisés et non périmés peuvent aider quelqu'un.</p>
+    <a routerLink="/dons/nouveau" class="bouton bouton-clair">Proposer un don <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
 </section>
