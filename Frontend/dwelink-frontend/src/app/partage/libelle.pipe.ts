@@ -57,6 +57,7 @@ const LIBELLES: Record<string, string> = {
   AMBIANTE: 'Température ambiante',
   REFRIGEREE: 'Au réfrigérateur',
   // Stock
+  STOCK: 'Stock',
   ACHAT: 'Achat',
   DON: 'Don',
   ENTREE: 'Entrée',

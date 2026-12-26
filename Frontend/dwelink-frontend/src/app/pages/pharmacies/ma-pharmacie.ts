@@ -1,14 +1,17 @@
-import { Component, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Garde, GardeRequete, Horaire, HoraireRequete, JOURS_SEMAINE, Membre, PharmacieMembre } from '../../modeles/pharmacie.modele';
 import { ChoixPharmacie } from '../../partage/choix-pharmacie';
 import { Etat, EtatListe } from '../../partage/etat-liste';
-import { ListeGardes, ListeHoraires } from '../../partage/horaires-gardes';
+import { ListeHoraires } from '../../partage/horaires-gardes';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { Statut } from '../../partage/statut';
 import { PharmacieService } from '../../services/pharmacie.service';
+
+type Onglet = 'equipe' | 'horaires' | 'gardes';
 
 interface LigneHoraire extends HoraireRequete {
   ouvert: boolean;
@@ -27,9 +30,15 @@ function lignesHoraires(enregistres: Horaire[]): LigneHoraire[] {
   });
 }
 
+/** « 08:30 » devient 510. */
+function minutes(heure: string): number {
+  const [h, m] = heure.split(':').map(Number);
+  return h * 60 + m;
+}
+
 @Component({
   selector: 'app-ma-pharmacie',
-  imports: [FormsModule, RouterLink, ChoixPharmacie, EtatListe, LibellePipe, ListeGardes, ListeHoraires, Statut],
+  imports: [DatePipe, FormsModule, RouterLink, ChoixPharmacie, EtatListe, LibellePipe, ListeHoraires, Statut],
   templateUrl: './ma-pharmacie.html',
 })
 export class MaPharmacie {
@@ -49,8 +58,34 @@ export class MaPharmacie {
   protected readonly gardes = signal<Garde[]>([]);
   protected readonly garde = signal<GardeRequete>({ debut: '', fin: '' });
 
+  protected readonly onglet = signal<Onglet>('equipe');
+  /** getDay() commence le dimanche, JOURS_SEMAINE commence le lundi. */
+  protected readonly jourActuel = JOURS_SEMAINE[(new Date().getDay() + 6) % 7];
+
+  protected readonly demandes = computed(() => this.membres().filter((m) => m.statut === 'EN_ATTENTE').length);
+  protected readonly actifs = computed(() => this.membres().filter((m) => m.statut === 'ACTIF').length);
+  protected readonly plusieursPlages = computed(() => new Set(this.horaires().map((h) => h.jour)).size < this.horaires().length);
+  protected readonly resumeDuJour = computed(() => {
+    if (this.horaires().length === 0) return 'Aucun horaire enregistré';
+    const plages = this.horaires().filter((h) => h.jour === this.jourActuel);
+    if (plages.length === 0) return "Fermée aujourd'hui";
+    return "Aujourd'hui : " + plages.map((h) => `${h.heureOuverture.slice(0, 5)} - ${h.heureFermeture.slice(0, 5)}`).join(', ');
+  });
+  /** Gardes en cours et à venir d'abord, puis les gardes passées, de la plus récente à la plus ancienne. */
+  protected readonly gardesTriees = computed(() => {
+    const parDebut = [...this.gardes()].sort((a, b) => a.debut.localeCompare(b.debut));
+    const passees = parDebut.filter((g) => this.etatGarde(g) === 'passee').reverse();
+    return [...parDebut.filter((g) => this.etatGarde(g) !== 'passee'), ...passees];
+  });
+  protected readonly prochaineGarde = computed(() => this.gardesTriees().find((g) => this.etatGarde(g) !== 'passee') ?? null);
+
   protected choisir(pharmacie: PharmacieMembre): void {
     this.pharmacie.set(pharmacie);
+    // Rien de la pharmacie précédente ne doit rester affiché pendant le chargement
+    this.membres.set([]);
+    this.horaires.set([]);
+    this.gardes.set([]);
+    if (pharmacie.role !== 'TITULAIRE' && this.onglet() === 'equipe') this.onglet.set('horaires');
     this.garde.set({ debut: '', fin: '' });
     // La liste de l'équipe est réservée au titulaire
     if (pharmacie.role === 'TITULAIRE') this.chargerMembres(pharmacie.id);
@@ -99,6 +134,33 @@ export class MaPharmacie {
       },
       error: () => this.etatMembres.set('erreur'),
     });
+  }
+
+  protected etatGarde(garde: Garde): 'en-cours' | 'a-venir' | 'passee' {
+    const maintenant = Date.now();
+    if (new Date(garde.fin).getTime() <= maintenant) return 'passee';
+    return new Date(garde.debut).getTime() <= maintenant ? 'en-cours' : 'a-venir';
+  }
+
+  /** Place d'une heure sur la frise de 24 heures, en pourcentage. */
+  protected position(heure: string): number {
+    return heure ? (minutes(heure) / 1440) * 100 : 0;
+  }
+
+  protected largeur(ligne: LigneHoraire): number {
+    return Math.max(0, this.position(ligne.heureFermeture) - this.position(ligne.heureOuverture));
+  }
+
+  protected heuresInvalides(): boolean {
+    return this.lignes().some((h) => h.ouvert && (!h.heureOuverture || h.heureFermeture <= h.heureOuverture));
+  }
+
+  /** Copie les heures du premier jour ouvert sur les autres jours ouverts. */
+  protected copierPremierJour(): void {
+    const modele = this.lignes().find((h) => h.ouvert);
+    if (!modele) return;
+    const { heureOuverture, heureFermeture } = modele;
+    this.lignes.update((lignes) => lignes.map((h) => (h.ouvert ? { ...h, heureOuverture, heureFermeture } : h)));
   }
 
   protected enregistrerHoraires(id: number): void {

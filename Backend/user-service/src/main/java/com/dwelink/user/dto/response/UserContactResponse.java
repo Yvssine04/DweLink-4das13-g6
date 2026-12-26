@@ -6,15 +6,17 @@ public class UserContactResponse {
     private String prenom;
     private String nom;
     private String telephone;
+    private String adresse;
 
     public UserContactResponse() {}
 
-    public UserContactResponse(Long id, String email, String prenom, String nom, String telephone) {
+    public UserContactResponse(Long id, String email, String prenom, String nom, String telephone, String adresse) {
         this.id = id;
         this.email = email;
         this.prenom = prenom;
         this.nom = nom;
         this.telephone = telephone;
+        this.adresse = adresse;
     }
 
     public Long getId() { return id; }
@@ -31,4 +33,7 @@ public class UserContactResponse {
 
     public String getTelephone() { return telephone; }
     public void setTelephone(String telephone) { this.telephone = telephone; }
+
+    public String getAdresse() { return adresse; }
+    public void setAdresse(String adresse) { this.adresse = adresse; }
 }

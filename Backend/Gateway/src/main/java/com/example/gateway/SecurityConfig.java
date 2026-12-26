@@ -43,6 +43,9 @@ public class SecurityConfig {
                         // Lecture publique du catalogue
                         .pathMatchers(HttpMethod.GET, "/api/medicaments/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/principes-actifs/**").permitAll()
+                        // Coordonnées d'un utilisateur : API interne, appelée seulement entre microservices.
+                        // Un pharmacien les lit par /api/reservations/{id}/patient, qui vérifie sa pharmacie.
+                        .pathMatchers("/api/utilisateurs/*/contact").denyAll()
                         // Tout le reste : token Keycloak obligatoire
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))

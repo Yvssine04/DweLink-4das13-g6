@@ -1,12 +1,14 @@
 package com.dwelink.reservation.service;
 
 import com.dwelink.reservation.client.CatalogueClient;
+import com.dwelink.reservation.client.ContactPatientResponse;
 import com.dwelink.reservation.client.MedicamentResponse;
 import com.dwelink.reservation.client.PharmacieClient;
 import com.dwelink.reservation.client.PharmacieResponse;
 import com.dwelink.reservation.client.ReservationStockRequest;
 import com.dwelink.reservation.client.ReservationStockResponse;
 import com.dwelink.reservation.client.StockClient;
+import com.dwelink.reservation.client.UtilisateurClient;
 import com.dwelink.reservation.client.VerificationMembreResponse;
 import com.dwelink.reservation.dto.request.CreerReservationRequest;
 import com.dwelink.reservation.dto.request.LigneReservationRequest;
@@ -66,6 +68,7 @@ public class ReservationService {
     private final CatalogueClient catalogueClient;
     private final PharmacieClient pharmacieClient;
     private final StockClient stockClient;
+    private final UtilisateurClient utilisateurClient;
     private final ReservationProducteur reservationProducteur;
     private final ApplicationEventPublisher evenements;
     private final ObjectMapper objectMapper;
@@ -201,6 +204,15 @@ public class ReservationService {
         Reservation reservation = trouver(id);
         verifierAccesConsultation(reservation, utilisateurId, estPatient, estPharmacien);
         return reservation.getHistorique().stream().map(HistoriqueStatutResponse::from).toList();
+    }
+
+    /** Coordonnées du patient, réservées aux membres actifs de la pharmacie qui a reçu la réservation. */
+    @Transactional(readOnly = true)
+    public ContactPatientResponse contactPatient(Long id, Long pharmacienId) {
+        Reservation reservation = trouver(id);
+        verifierMembreActif(reservation.getPharmacieId(), pharmacienId);
+        return appelerService("user-service", "Patient introuvable : " + reservation.getPatientId(),
+                () -> utilisateurClient.trouverContact(reservation.getPatientId()));
     }
 
     @Scheduled(fixedRate = 60_000)

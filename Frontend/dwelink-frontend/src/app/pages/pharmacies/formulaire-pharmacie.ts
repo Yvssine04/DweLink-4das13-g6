@@ -23,6 +23,7 @@ export class FormulairePharmacie implements OnInit {
 
   protected readonly etat = signal<Etat>('pret');
   protected readonly envoi = signal(false);
+  protected readonly recherche = signal(false);
   protected readonly formulaire = signal<PharmacieRequete>({
     nom: '', numeroAutorisation: '', adresse: '', ville: '', latitude: null, longitude: null, telephone: '',
   });
@@ -42,6 +43,59 @@ export class FormulairePharmacie implements OnInit {
       },
       error: () => this.etat.set('erreur'),
     });
+  }
+
+  protected rempli(valeur: string | null): boolean {
+    return !!valeur?.trim();
+  }
+
+  /** Nombre de champs obligatoires déjà remplis, sur 3. */
+  protected remplis(): number {
+    const f = this.formulaire();
+    return [f.nom, f.numeroAutorisation, f.ville].filter((v) => this.rempli(v)).length;
+  }
+
+  protected localisee(): boolean {
+    const { latitude, longitude } = this.formulaire();
+    return latitude !== null && longitude !== null;
+  }
+
+  protected lieu(): string {
+    const f = this.formulaire();
+    return [f.adresse, f.ville].filter((v) => this.rempli(v)).join(', ');
+  }
+
+  protected localiser(): void {
+    this.recherche.set(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        this.recherche.set(false);
+        this.formulaire.update((f) => ({
+          ...f, latitude: Number(coords.latitude.toFixed(6)), longitude: Number(coords.longitude.toFixed(6)),
+        }));
+      },
+      () => {
+        this.recherche.set(false);
+        this.messages.erreur('Position indisponible. Autorisez la géolocalisation ou saisissez les coordonnées.');
+      },
+    );
+  }
+
+  /** Incline légèrement le formulaire vers la souris. Les angles sont lus par styles.css. */
+  protected incliner(evenement: PointerEvent): void {
+    if (evenement.pointerType !== 'mouse') return;
+    const scene = evenement.currentTarget as HTMLElement;
+    const cadre = scene.getBoundingClientRect();
+    const x = (evenement.clientX - cadre.left) / cadre.width - 0.5;
+    const y = (evenement.clientY - cadre.top) / cadre.height - 0.5;
+    scene.style.setProperty('--ry', `${(x * 5).toFixed(2)}deg`);
+    scene.style.setProperty('--rx', `${(y * -4).toFixed(2)}deg`);
+  }
+
+  protected redresser(evenement: PointerEvent): void {
+    const scene = evenement.currentTarget as HTMLElement;
+    scene.style.removeProperty('--rx');
+    scene.style.removeProperty('--ry');
   }
 
   protected enregistrer(): void {

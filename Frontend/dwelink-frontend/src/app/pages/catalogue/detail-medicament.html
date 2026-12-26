@@ -1,176 +1,91 @@
-<a routerLink="/medicaments" class="retour">
-  <i class="bi bi-arrow-left"></i> Retour au catalogue
-</a>
 <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
 
 @if (medicament(); as m) {
-
-  <!-- Bandeau hero -->
-  <div class="detail-hero" [class.detail-hero-retire]="m.statut === 'RETIRE'">
-    <div class="detail-hero-icone">
-      <i class="bi bi-capsule-pill"></i>
-    </div>
-    <div class="detail-hero-info">
+  <section class="bandeau-page bandeau-medoc" [class.retire]="m.statut === 'RETIRE'">
+    <div class="bandeau-page-texte">
+      <a routerLink="/medicaments" class="surtitre-clair medoc-retour"><i class="bi bi-arrow-left" aria-hidden="true"></i>Catalogue</a>
       <h1>{{ m.nomCommercial }}</h1>
-      <p class="detail-hero-sous-titre">
-        {{ m.forme | libelle }}
-        @if (m.laboratoire) { · {{ m.laboratoire }} }
-      </p>
-      <div class="detail-hero-badges">
-        <app-statut [valeur]="m.statut" />
-        @if (m.ordonnanceRequise) {
-          <span class="statut statut-attente">
-            <i class="bi bi-file-medical"></i> Sur ordonnance
-          </span>
-        }
-        @if (m.stupefiant) {
-          <span class="statut statut-negatif">
-            <i class="bi bi-exclamation-triangle"></i> Stupéfiant
-          </span>
-        }
+      <p>{{ m.forme | libelle }}@if (m.laboratoire) {, {{ m.laboratoire }}}</p>
+      <div class="bandeau-page-chips">
+        @if (m.statut === 'ACTIF') {
+          <a class="chip-action" routerLink="/disponibilite" [queryParams]="{ medicamentId: m.id }"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Trouver en pharmacie</a>
+        } @else { <span><i class="bi bi-slash-circle" aria-hidden="true"></i>Retiré du marché@if (m.dateRetrait) { le {{ m.dateRetrait | date: 'd MMMM y' }}}</span> }
+        <span><i [class]="'bi ' + (m.ordonnanceRequise ? 'bi-file-medical' : 'bi-check2-circle')" aria-hidden="true"></i>{{ m.ordonnanceRequise ? 'Sur ordonnance' : 'Sans ordonnance' }}</span>
+        @if (m.stupefiant) { <span><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Stupéfiant</span> }
       </div>
     </div>
-    @if (m.imageUrl) {
-      <img class="detail-hero-image" [src]="imagesUrl + '/' + m.imageUrl" [alt]="m.nomCommercial">
+    <app-visuel-medicament class="medoc-vedette" [medicament]="m" />
+  </section>
+
+  <ul class="medoc-infos">
+    <li><span class="chiffre-icone"><i class="bi bi-tag" aria-hidden="true"></i></span><div><small>Catégorie</small><strong>{{ m.categorie || 'Non renseignée' }}</strong></div></li>
+    <li class="teinte-menthe"><span class="chiffre-icone"><i class="bi bi-building" aria-hidden="true"></i></span><div><small>Laboratoire</small><strong>{{ m.laboratoire || 'Non renseigné' }}</strong></div></li>
+    <li class="teinte-lavande"><span class="chiffre-icone"><i [class]="'bi ' + (m.conditionConservation === 'REFRIGEREE' ? 'bi-snow' : 'bi-thermometer-half')" aria-hidden="true"></i></span><div><small>Conservation</small><strong>{{ m.conditionConservation | libelle }}</strong></div></li>
+    <li class="teinte-peche"><span class="chiffre-icone"><i class="bi bi-upc-scan" aria-hidden="true"></i></span><div><small>Code-barres</small><strong>{{ m.codeBarres }}</strong></div>
+      <button type="button" class="medoc-copier" [attr.aria-label]="copie() ? 'Code-barres copié' : 'Copier le code-barres'" (click)="copier(m.codeBarres)"><i [class]="'bi ' + (copie() ? 'bi-check-lg' : 'bi-copy')" aria-hidden="true"></i></button></li>
+  </ul>
+
+  <div class="medoc-blocs">
+    <section class="panneau">
+      <h2><i class="bi bi-eyedropper" aria-hidden="true"></i>Composition</h2>
+      <ul class="medoc-composition">
+        @for (c of m.compositions; track c.id; let i = $index) {
+          <li [class]="'teinte-' + ['ciel', 'menthe', 'lavande'][i % 3]" animate.leave="part-validee">
+            <span class="chiffre-icone"><i class="bi bi-hexagon-half" aria-hidden="true"></i></span>
+            <strong>{{ c.nomDci }}</strong><b>{{ c.dosage }} {{ c.unite }}</b>
+            @if (authentification.estAdmin() && m.compositions.length > 1) {
+              @if (aConfirmer() === c.id) {
+                <button type="button" class="bouton-refuser plein" (click)="supprimerComposition(m, c.id)">Retirer ?</button>
+                <button type="button" class="bouton-neutre" (click)="aConfirmer.set(null)">Non</button>
+              } @else {
+                <button type="button" class="bouton-refuser" [attr.aria-label]="'Retirer ' + c.nomDci" (click)="aConfirmer.set(c.id)"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+              }
+            }
+          </li>
+        }
+      </ul>
+      @if (authentification.estAdmin()) {
+        <details class="medoc-ajout">
+          <summary><i class="bi bi-plus-lg" aria-hidden="true"></i>Ajouter un principe actif</summary>
+          <form #f="ngForm" class="composition" (ngSubmit)="ajouterComposition(m, f)">
+            <label>Principe actif
+              <select name="principe" required [(ngModel)]="composition().principeActifId">
+                <option [ngValue]="null" disabled>Choisir…</option>
+                @for (p of principes(); track p.id) { <option [ngValue]="p.id">{{ p.nomDci }}</option> }
+              </select>
+            </label>
+            <label>Dosage <input type="number" name="dosage" step="any" min="0.0001" required [(ngModel)]="composition().dosage"></label>
+            <label>Unité <input name="unite" required [(ngModel)]="composition().unite"></label>
+            <button class="bouton-valider" [disabled]="f.invalid || envoi()">Ajouter</button>
+          </form>
+        </details>
+      }
+    </section>
+
+    @if (authentification.estAdmin() && m.statut === 'ACTIF') {
+      <section class="panneau medoc-gestion">
+        <h2><i class="bi bi-shield-lock" aria-hidden="true"></i>Gestion</h2>
+        <a class="bouton-neutre" [routerLink]="['/admin/medicaments', m.id, 'modifier']"><i class="bi bi-pencil" aria-hidden="true"></i>Modifier la fiche</a>
+        @if (confirmerRetrait()) {
+          <p role="alert">Retirer ce médicament du marché ? C'est définitif.</p>
+          <div><button type="button" class="bouton-refuser plein" (click)="retirer(m)">Oui, retirer</button>
+            <button type="button" class="bouton-neutre" (click)="confirmerRetrait.set(false)">Non</button></div>
+        } @else {
+          <button type="button" class="bouton-refuser" (click)="confirmerRetrait.set(true)"><i class="bi bi-slash-circle" aria-hidden="true"></i>Retirer du marché</button>
+        }
+      </section>
     }
   </div>
 
-  <!-- Fiche + actions -->
-  <div class="detail-grille">
-
-    <!-- Fiche technique -->
-    <section class="carte detail-section">
-      <h2 class="detail-section-titre">
-        <i class="bi bi-clipboard2-pulse"></i> Informations
-      </h2>
-      <dl class="fiche fiche-pro">
-        <dt>Forme</dt>       <dd>{{ m.forme | libelle }}</dd>
-        <dt>Code-barres</dt> <dd><code class="code-barres">{{ m.codeBarres }}</code></dd>
-        <dt>Ordonnance</dt>
-        <dd>
-          @if (m.ordonnanceRequise) {
-            <i class="bi bi-check-circle-fill" style="color:var(--vert)"></i> Obligatoire
-          } @else {
-            <i class="bi bi-x-circle" style="color:var(--texte-discret)"></i> Non obligatoire
-          }
-        </dd>
-        <dt>Stupéfiant</dt>
-        <dd>
-          @if (m.stupefiant) {
-            <i class="bi bi-exclamation-triangle-fill" style="color:var(--rouge)"></i> Oui
-          } @else {
-            <i class="bi bi-x-circle" style="color:var(--texte-discret)"></i> Non
-          }
-        </dd>
-        <dt>Conservation</dt><dd>{{ m.conditionConservation | libelle }}</dd>
-        <dt>Catégorie</dt>   <dd>{{ m.categorie || '—' }}</dd>
-        <dt>Laboratoire</dt> <dd>{{ m.laboratoire || '—' }}</dd>
-        @if (m.dateRetrait) {
-          <dt>Retiré le</dt>
-          <dd class="detail-date-retrait">
-            <i class="bi bi-calendar-x"></i>
-            {{ m.dateRetrait | date: 'd MMMM y' }}
-          </dd>
-        }
-      </dl>
-    </section>
-
-    <!-- Actions -->
-    <section class="carte detail-section">
-      <h2 class="detail-section-titre">
-        <i class="bi bi-lightning-charge"></i> Actions
-      </h2>
-      <div class="detail-actions">
-        @if (m.statut === 'ACTIF') {
-          <a class="bouton detail-action-btn" routerLink="/disponibilite" [queryParams]="{ medicamentId: m.id }">
-            <i class="bi bi-geo-alt"></i> Trouver en pharmacie
-          </a>
-          @if (authentification.estAdmin()) {
-            <a class="bouton bouton-secondaire detail-action-btn"
-               [routerLink]="['/admin/medicaments', m.id, 'modifier']">
-              <i class="bi bi-pencil-square"></i> Modifier la fiche
-            </a>
-            <button type="button" class="bouton bouton-danger detail-action-btn" (click)="retirer(m)">
-              <i class="bi bi-slash-circle"></i> Retirer du marché
-            </button>
-          }
-        } @else {
-          <p class="discret">
-            <i class="bi bi-info-circle"></i>
-            Ce médicament a été retiré du marché.
-          </p>
+  <section class="medoc-equivalents">
+    <h2>Médicaments équivalents</h2>
+    <p>Même forme et même composition.</p>
+    @if (equivalents().length > 0) {
+      <div class="medoc-rail">
+        @for (e of equivalents(); track e.id) {
+          <a [routerLink]="['/medicaments', e.id]"><app-visuel-medicament [medicament]="e" /><span><strong>{{ e.nomCommercial }}</strong><small>{{ e.laboratoire || (e.forme | libelle) }}</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         }
       </div>
-    </section>
-
-  </div>
-
-  <!-- Composition -->
-  <section class="carte detail-section">
-    <h2 class="detail-section-titre">
-      <i class="bi bi-eyedropper"></i> Composition
-    </h2>
-    <ul class="liste liste-composition">
-      @for (c of m.compositions; track c.id) {
-        <li class="composition-ligne">
-          <div class="composition-info">
-            <span class="composition-dci">{{ c.nomDci }}</span>
-            <span class="composition-dosage discret">{{ c.dosage }} {{ c.unite }}</span>
-          </div>
-          @if (authentification.estAdmin() && m.compositions.length > 1) {
-            <button type="button" class="bouton bouton-petit bouton-danger"
-                    (click)="supprimerComposition(m, c.id)">
-              <i class="bi bi-trash3"></i> Retirer
-            </button>
-          }
-        </li>
-      }
-    </ul>
-
-    @if (authentification.estAdmin()) {
-      <form #f="ngForm" class="ligne-formulaire" (ngSubmit)="ajouterComposition(m)">
-        <label>Principe actif
-          <select name="principe" required [(ngModel)]="composition().principeActifId">
-            <option [ngValue]="null" disabled>Choisir…</option>
-            @for (p of principes(); track p.id) {
-              <option [ngValue]="p.id">{{ p.nomDci }}</option>
-            }
-          </select>
-        </label>
-        <label>Dosage
-          <input type="number" name="dosage" step="any" min="0.0001" required
-                 [(ngModel)]="composition().dosage">
-        </label>
-        <label>Unité
-          <input name="unite" required [(ngModel)]="composition().unite">
-        </label>
-        <button class="bouton bouton-secondaire" [disabled]="f.invalid || envoi()">
-          <i class="bi bi-plus-circle"></i> Ajouter
-        </button>
-      </form>
-    }
+    } @else { <p class="medoc-aucun"><i class="bi bi-info-circle" aria-hidden="true"></i>Aucun équivalent dans le catalogue.</p> }
   </section>
-
-  <!-- Équivalents -->
-  <section class="carte detail-section">
-    <h2 class="detail-section-titre">
-      <i class="bi bi-arrow-left-right"></i> Médicaments équivalents
-    </h2>
-    <ul class="liste">
-      @for (e of equivalents(); track e.id) {
-        <li>
-          <a [routerLink]="['/medicaments', e.id]">
-            <i class="bi bi-capsule"></i> {{ e.nomCommercial }}
-          </a>
-          <span class="discret">{{ e.laboratoire }}</span>
-        </li>
-      } @empty {
-        <li class="discret">
-          <i class="bi bi-info-circle"></i>
-          Aucun médicament actif avec la même forme et composition.
-        </li>
-      }
-    </ul>
-  </section>
-
 }

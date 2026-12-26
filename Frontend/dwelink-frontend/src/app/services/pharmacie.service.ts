@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
@@ -13,6 +13,17 @@ import { parametres } from './parametres';
 export class PharmacieService {
   private readonly http = inject(HttpClient);
   private readonly url = environment.apiUrl + '/api/pharmacies';
+
+  /** Pharmacies à valider, affichées par le bouton et le menu de l'espace admin. */
+  readonly nombreEnAttente = signal(0);
+
+  /** Réservé au rôle ADMIN. */
+  actualiserEnAttente(): void {
+    this.trouverStatistiques().subscribe({
+      next: ({ parStatut }) => this.nombreEnAttente.set(parStatut?.EN_ATTENTE ?? 0),
+      error: () => this.nombreEnAttente.set(0),
+    });
+  }
 
   /** Le backend ne renvoie que les pharmacies validées. */
   rechercher(ville = '', deGarde = false): Observable<Pharmacie[]> {

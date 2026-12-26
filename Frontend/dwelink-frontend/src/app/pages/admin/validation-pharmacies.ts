@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Pharmacie, StatutPharmacie } from '../../modeles/pharmacie.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
+import { simplifier } from '../../partage/simplifier';
 import { PharmacieService } from '../../services/pharmacie.service';
 
 /** Toutes les pharmacies, un onglet par statut. */
@@ -15,39 +16,44 @@ export class ValidationPharmacies {
   private readonly pharmacieService = inject(PharmacieService);
   private readonly messages = inject(MessageService);
 
-  protected readonly onglets: { statut: StatutPharmacie; titre: string }[] = [
-    { statut: 'EN_ATTENTE', titre: 'En attente' },
-    { statut: 'VALIDEE', titre: 'Validées' },
-    { statut: 'SUSPENDUE', titre: 'Suspendues' },
+  protected readonly onglets: { statut: StatutPharmacie; titre: string; icone: string; couleur: string }[] = [
+    { statut: 'EN_ATTENTE', titre: 'En attente', icone: 'bi-hourglass-split', couleur: 'tuile-orange' },
+    { statut: 'VALIDEE', titre: 'Validées', icone: 'bi-check2-circle', couleur: 'tuile-verte' },
+    { statut: 'SUSPENDUE', titre: 'Suspendues', icone: 'bi-pause-circle', couleur: 'tuile-rose' },
   ];
   protected readonly statut = signal<StatutPharmacie>('EN_ATTENTE');
+  protected readonly recherche = signal('');
   protected readonly etat = signal<Etat>('chargement');
-  protected readonly pharmacies = signal<Pharmacie[]>([]);
   protected readonly envoi = signal(false);
+  /** Pharmacie dont le refus ou la suspension attend une confirmation. */
+  protected readonly aConfirmer = signal<number | null>(null);
+
+  /** Tous statuts confondus : changer d'onglet ne recharge rien. */
+  private readonly pharmacies = signal<Pharmacie[]>([]);
+  protected readonly nombres = computed(() => {
+    const nombres: Record<StatutPharmacie, number> = { EN_ATTENTE: 0, VALIDEE: 0, SUSPENDUE: 0 };
+    for (const p of this.pharmacies()) nombres[p.statut]++;
+    return nombres;
+  });
+  protected readonly affichees = computed(() => {
+    const recherche = simplifier(this.recherche());
+    return this.pharmacies().filter(
+      (p) => p.statut === this.statut() && simplifier(`${p.nom} ${p.ville} ${p.numeroAutorisation}`).includes(recherche),
+    );
+  });
 
   constructor() {
     this.charger();
   }
 
-  protected ouvrir(statut: StatutPharmacie): void {
-    this.statut.set(statut);
-    this.charger();
-  }
-
   protected charger(): void {
-    const statut = this.statut();
     this.etat.set('chargement');
-    this.pharmacies.set([]);
-    this.pharmacieService.listerPourAdmin(statut).subscribe({
+    this.pharmacieService.listerPourAdmin().subscribe({
       next: (pharmacies) => {
-        // Réponse tardive d'un autre onglet
-        if (this.statut() !== statut) return;
         this.pharmacies.set(pharmacies);
         this.etat.set('pret');
       },
-      error: () => {
-        if (this.statut() === statut) this.etat.set('erreur');
-      },
+      error: () => this.etat.set('erreur'),
     });
   }
 
@@ -56,14 +62,9 @@ export class ValidationPharmacies {
   }
 
   /** Le backend n'a pas de statut « refusée » : un refus suspend la pharmacie. */
-  protected refuser(pharmacie: Pharmacie): void {
-    if (!confirm(`Refuser la pharmacie « ${pharmacie.nom} » ?`)) return;
-    this.changerStatut(pharmacie, 'SUSPENDUE', `« ${pharmacie.nom} » est refusée.`);
-  }
-
   protected suspendre(pharmacie: Pharmacie): void {
-    if (!confirm(`Suspendre la pharmacie « ${pharmacie.nom} » ?`)) return;
-    this.changerStatut(pharmacie, 'SUSPENDUE', `« ${pharmacie.nom} » est suspendue.`);
+    const resultat = pharmacie.statut === 'EN_ATTENTE' ? 'refusée' : 'suspendue';
+    this.changerStatut(pharmacie, 'SUSPENDUE', `« ${pharmacie.nom} » est ${resultat}.`);
   }
 
   private changerStatut(pharmacie: Pharmacie, statut: StatutPharmacie, message: string): void {
@@ -71,8 +72,10 @@ export class ValidationPharmacies {
     this.pharmacieService.changerStatut(pharmacie.id, statut).subscribe({
       next: () => {
         this.envoi.set(false);
+        this.aConfirmer.set(null);
         this.messages.succes(message);
-        this.charger();
+        this.pharmacies.update((liste) => liste.map((p) => (p.id === pharmacie.id ? { ...p, statut } : p)));
+        this.pharmacieService.actualiserEnAttente();
       },
       error: () => this.envoi.set(false),
     });

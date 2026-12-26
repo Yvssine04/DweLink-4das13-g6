@@ -50,10 +50,10 @@ public class UserController {
     }
 
     @PatchMapping("/utilisateurs/moi")
-    @Operation(summary = "Modifier son profil", description = "Met à jour prénom, nom, téléphone, langue, rayon de recherche",
+    @Operation(summary = "Modifier son profil", description = "Met à jour prénom, nom, téléphone, adresse, langue, rayon de recherche",
                security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ProfilResponse> updateMyProfile(@AuthenticationPrincipal Jwt jwt,
-                                                          @RequestBody UpdateProfilRequest request) {
+                                                          @Valid @RequestBody UpdateProfilRequest request) {
         return ResponseEntity.ok(userService.updateCurrentUserProfile(extractUtilisateurId(jwt), request));
     }
 
