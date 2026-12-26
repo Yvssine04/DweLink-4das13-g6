@@ -110,7 +110,8 @@ public class ReservationService {
                 ligne.setPrixUnitaire(prix);
             }
             enregistree = reservationRepository.saveAndFlush(enregistree);
-            evenements.publishEvent(EvenementReservation.de(TypeEvenementReservation.RESERVATION_CREEE, enregistree, null));
+            evenements.publishEvent(EvenementReservation.de(
+                    TypeEvenementReservation.RESERVATION_CREEE, enregistree, null, pharmacie.titulaireId()));
             return toResponse(enregistree);
         } catch (RuntimeException ex) {
             reservationProducteur.envoyer(EvenementReservation.de(
