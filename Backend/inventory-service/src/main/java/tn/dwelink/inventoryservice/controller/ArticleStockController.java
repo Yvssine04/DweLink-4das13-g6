@@ -33,7 +33,7 @@ public class ArticleStockController {
 
     @Operation(summary = "Voir le stock d'une pharmacie")
     @GetMapping
-    @PreAuthorize("hasAnyRole('PHARMACIEN','ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public List<ArticleStockResponse> lister(@RequestParam Long pharmacieId) {
         return articleService.lister(pharmacieId);
     }
