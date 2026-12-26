@@ -6,7 +6,6 @@ import java.util.Map;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -32,15 +31,11 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Supervision et documentation
+                        // Supervision, documentation et images : publics
                         .requestMatchers("/actuator/**", "/v3/api-docs/**",
                                          "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        // Images statiques servies par le bind mount
                         .requestMatchers("/images/**").permitAll()
-                        // Lecture du catalogue : publique
-                        .requestMatchers(HttpMethod.GET, "/api/medicaments/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/principes-actifs/**").permitAll()
-                        // Tout le reste (écritures) : token Keycloak obligatoire
+                        // Toutes les requêtes API : token Keycloak obligatoire
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

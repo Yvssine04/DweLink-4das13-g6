@@ -38,11 +38,8 @@ public class SecurityConfig {
                                 "/*/v3/api-docs/**", "/webjars/**").permitAll()
                         // Routes publiques de user-service : inscription et connexion
                         .pathMatchers("/api/auth/**").permitAll()
-                        // Images des médicaments : publiques (servies par catalog-service via /images/**)
+                        // Images des médicaments : publiques (le navigateur les charge sans token)
                         .pathMatchers(HttpMethod.GET, "/images/**").permitAll()
-                        // Lecture publique du catalogue
-                        .pathMatchers(HttpMethod.GET, "/api/medicaments/**").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/principes-actifs/**").permitAll()
                         // Tout le reste : token Keycloak obligatoire
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
