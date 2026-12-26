@@ -40,9 +40,7 @@ public class SecurityConfig {
                         .pathMatchers("/api/auth/**").permitAll()
                         // Images des médicaments : publiques (le navigateur les charge sans token)
                         .pathMatchers(HttpMethod.GET, "/images/**").permitAll()
-                        // Lecture publique du catalogue
-                        .pathMatchers(HttpMethod.GET, "/api/medicaments/**").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/principes-actifs/**").permitAll()
+
                         // Coordonnées d'un utilisateur : API interne, appelée seulement entre microservices.
                         // Un pharmacien les lit par /api/reservations/{id}/patient, qui vérifie sa pharmacie.
                         .pathMatchers("/api/utilisateurs/*/contact").denyAll()
