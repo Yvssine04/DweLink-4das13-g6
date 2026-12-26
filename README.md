@@ -61,8 +61,8 @@ Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale
 - **Gateway** (Spring Cloud Gateway) : redirige `/api/**` vers le bon microservice, trouvé dans Eureka. Elle exige un token Keycloak, sauf pour `/api/auth/**` et la documentation Swagger.
 - **Eureka** : chaque microservice s'y enregistre sous son nom.
 - **OpenFeign** (appels synchrones) : `pharmacy-service` et `notification-service` appellent `user-service` ; `inventory-service` appelle `pharmacy-service`.
-- **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie un message JSON dans `pharmacieQueue` quand une pharmacie est créée ou change de statut. `notification-service` le reçoit et enregistre une notification, visible sur le site : l'administrateur est prévenu d'une pharmacie à valider, le titulaire du nouveau statut.
-- **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN). Ces deux services lisent aussi l'utilisateur dans le token : chacun ne voit que ses données.
+- **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie un message JSON dans `pharmacieQueue` quand une pharmacie est créée ou change de statut. `notification-service` le reçoit et enregistre une notification. `catalog-service` publie sur la clé `medicament.retire` quand un médicament est retiré du marché ; les consommateurs sont `reservation-service`, `inventory-service` et `donation-service`.
+- **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN), `catalog-service` (ADMIN), `reservation-service` (PATIENT, PHARMACIEN) et `notification-service` (ADMIN). `pharmacy-service`, `catalog-service` et `notification-service` lisent aussi l'utilisateur dans le token : chacun ne voit que ses données.
 - **Docker** : `Backend/docker-compose.yml` lance le frontend et une partie du backend (voir ci-dessous).
 
 ## Technologies
