@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 440" role="img" aria-labelledby="t" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="t">Une pharmacie DweLink, un téléphone avec une réservation confirmée et des médicaments</title>
+  <defs>
+    <linearGradient id="g-fond" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcecfa"/><stop offset="1" stop-color="#ddf3e6"/></linearGradient>
+    <linearGradient id="g-bleu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1479c4"/><stop offset="1" stop-color="#0b5a99"/></linearGradient>
+    <linearGradient id="g-vert" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34b36a"/><stop offset="1" stop-color="#1f7a2b"/></linearGradient>
+    <filter id="ombre" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0b3a63" flood-opacity=".16"/></filter>
+  </defs>
+  <style>
+    .entree { opacity: 0; transform-box: fill-box; transform-origin: center; animation-duration: .8s; animation-fill-mode: forwards; animation-timing-function: cubic-bezier(.2,.8,.25,1.15); }
+    .monter { animation-name: monter; } .gauche { animation-name: gauche; } .droite { animation-name: droite; }
+    .tomber { animation-name: tomber; animation-timing-function: cubic-bezier(.3,1.4,.5,1); }
+    .zoom { animation-name: zoom; } .tourner { animation-name: tourner; }
+    .trace { stroke-dasharray: 30; stroke-dashoffset: 30; animation: trace .6s ease-out 1.5s forwards; }
+    .battre { transform-box: fill-box; transform-origin: center; animation: battre 1.4s ease-in-out 2.4s infinite; }
+    .respirer { transform-box: fill-box; transform-origin: center; animation: respirer 3s ease-in-out 2s infinite; }
+    .onde { transform-box: fill-box; transform-origin: center; opacity: 0; animation: onde 2.2s ease-out 2.2s infinite; }
+    .scintiller { transform-box: fill-box; transform-origin: center; animation: scintiller 2.6s ease-in-out infinite; }
+    .fenetre { animation: fenetre 3.5s ease-in-out 2s infinite; }
+    @keyframes monter { from { opacity: 0; transform: translateY(50px); } to { opacity: 1; transform: none; } }
+    @keyframes gauche { from { opacity: 0; transform: translateX(-70px) rotate(-12deg); } to { opacity: 1; transform: none; } }
+    @keyframes droite { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+    @keyframes tomber { 0% { opacity: 0; transform: translateY(-110px); } 60% { opacity: 1; transform: translateY(8px); } 80% { transform: translateY(-5px); } 100% { opacity: 1; transform: none; } }
+    @keyframes zoom { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+    @keyframes tourner { from { opacity: 0; transform: translateY(-80px) rotate(-220deg); } to { opacity: 1; transform: none; } }
+    @keyframes trace { to { stroke-dashoffset: 0; } }
+    @keyframes battre { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 28% { transform: scale(1.08); } }
+    @keyframes respirer { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08) rotate(6deg); } }
+    @keyframes onde { 0% { opacity: .55; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.6); } }
+    @keyframes scintiller { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+    @keyframes fenetre { 0%, 100% { opacity: .9; } 50% { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .entree, .trace, .battre, .respirer, .onde, .scintiller, .fenetre { animation: none; opacity: 1; stroke-dashoffset: 0; } .onde { opacity: 0; } }
+  </style>
+  <circle class="entree zoom" style="animation-delay:0s" cx="270" cy="220" r="200" fill="url(#g-fond)"/>
+  <g class="entree zoom" style="animation-delay:.9s"><circle class="respirer" cx="455" cy="70" r="26" fill="#cfe7d8"/></g>
+  <g class="entree zoom" style="animation-delay:1s"><circle class="respirer" cx="70" cy="360" r="18" fill="#cfe2f4"/></g>
+  <g class="entree monter" style="animation-delay:.15s">
+  <!-- Pharmacie -->
+  <g filter="url(#ombre)">
+    <rect x="120" y="120" width="250" height="230" rx="18" fill="#fff"/>
+    <path d="M110 140 a20 20 0 0 1 20 -20 h230 a20 20 0 0 1 20 20 v26 h-270z" fill="url(#g-bleu)"/>
+    <path d="M110 166 h270 l-12 22 h-246z" fill="#0a4f86" opacity=".25"/>
+  </g>
+  <g fill="#fff"><rect x="135" y="166" width="30" height="20" rx="4" opacity=".9"/><rect x="175" y="166" width="30" height="20" rx="4" opacity=".7" class="fenetre"/><rect x="215" y="166" width="30" height="20" rx="4" opacity=".9"/><rect x="255" y="166" width="30" height="20" rx="4" opacity=".7" class="fenetre"/><rect x="295" y="166" width="30" height="20" rx="4" opacity=".9"/><rect x="335" y="166" width="30" height="20" rx="4" opacity=".7" class="fenetre"/></g>
+  <text x="245" y="150" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, sans-serif" font-weight="800" font-size="20" fill="#fff" letter-spacing="2">PHARMACIE</text>
+  <rect x="150" y="215" width="80" height="60" rx="10" fill="#e8f3fc"/>
+  <rect x="160" y="228" width="60" height="6" rx="3" fill="#b7d6ef"/><rect x="160" y="242" width="44" height="6" rx="3" fill="#b7d6ef"/><rect x="160" y="256" width="52" height="6" rx="3" fill="#b7d6ef"/>
+  <rect x="255" y="215" width="90" height="135" rx="10" fill="#eaf6ee"/>
+  <circle cx="330" cy="290" r="4" fill="#1f7a2b"/>
+  <rect x="150" y="290" width="80" height="60" rx="10" fill="#e8f3fc"/>
+  </g>
+  <g class="entree tourner" style="animation-delay:0.7s">
+  <!-- Croix -->
+  <g transform="translate(400 115)" filter="url(#ombre)">
+    <g class="respirer"><circle r="38" fill="url(#g-vert)"/>
+    <path d="M-9 -24 h18 v15 h15 v18 h-15 v15 h-18 v-15 h-15 v-18 h15z" fill="#fff"/></g>
+  </g>
+  </g>
+  <g class="entree gauche" style="animation-delay:0.45s">
+  <!-- Téléphone -->
+  <g transform="translate(36 150)" filter="url(#ombre)">
+    <rect width="112" height="200" rx="18" fill="#0f2433"/>
+    <rect x="7" y="9" width="98" height="182" rx="13" fill="#fff"/>
+    <rect x="40" y="16" width="32" height="5" rx="2.5" fill="#d7e2ea"/>
+    <rect x="17" y="32" width="78" height="38" rx="9" fill="#e8f3fc"/>
+    <circle cx="32" cy="51" r="8" fill="url(#g-bleu)"/>
+    <rect x="46" y="44" width="40" height="5" rx="2.5" fill="#9ec3e3"/><rect x="46" y="54" width="28" height="5" rx="2.5" fill="#c9dced"/>
+    <rect x="17" y="80" width="78" height="66" rx="9" fill="#eaf6ee"/>
+    <circle cx="56" cy="102" r="13" fill="url(#g-vert)"/>
+    <path class="trace" d="M50 102 l4.5 4.5 l8 -9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="30" y="122" width="52" height="5" rx="2.5" fill="#9fd3b0"/><rect x="38" y="132" width="36" height="5" rx="2.5" fill="#c4e6cf"/>
+    <rect x="17" y="156" width="78" height="22" rx="11" fill="url(#g-bleu)"/>
+    <rect x="36" y="164" width="40" height="6" rx="3" fill="#fff" opacity=".85"/>
+  </g>
+  </g>
+  <!-- Gélules -->
+  <g class="entree tomber" style="animation-delay:1.05s">
+  <g transform="translate(395 300) rotate(-35)" filter="url(#ombre)">
+    <rect x="-46" y="-17" width="92" height="34" rx="17" fill="#fff"/>
+    <path d="M0 -17 h29 a17 17 0 0 1 0 34 h-29z" fill="url(#g-bleu)"/>
+  </g>
+  </g>
+  <g class="entree droite" style="animation-delay:1.2s">
+  <g transform="translate(455 230) rotate(25)">
+    <rect x="-28" y="-11" width="56" height="22" rx="11" fill="#fff" stroke="#cfe0ec"/>
+    <path d="M0 -11 h17 a11 11 0 0 1 0 22 h-17z" fill="url(#g-vert)"/>
+  </g>
+  </g>
+  <g class="entree zoom" style="animation-delay:1.35s">
+  <!-- Coeur don -->
+  <g transform="translate(440 380)" filter="url(#ombre)">
+    <circle r="26" fill="#fff"/>
+    <path class="battre" d="M0 10 C-14 0 -14 -12 -6 -12 C-2 -12 0 -9 0 -7 C0 -9 2 -12 6 -12 C14 -12 14 0 0 10z" fill="#e0565b"/>
+  </g>
+  </g>
+  <!-- Repère -->
+  <ellipse class="onde" cx="250" cy="104" rx="26" ry="8" fill="none" stroke="#1479c4" stroke-width="3"/>
+  <g class="entree tomber" style="animation-delay:.95s">
+  <g transform="translate(250 60)" filter="url(#ombre)">
+    <path d="M0 40 C-22 14 -22 0 -22 -4 a22 22 0 0 1 44 0 c0 4 0 18 -22 44z" fill="url(#g-bleu)"/>
+    <circle cy="-4" r="8" fill="#fff"/>
+  </g>
+  </g>
+  <!-- Étincelles -->
+  <g fill="#fff">
+    <path class="scintiller" style="animation-delay:2s" d="M100 90 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" fill="#1479c4"/>
+    <path class="scintiller" style="animation-delay:2.9s" d="M480 150 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5z" fill="#34b36a"/>
+    <path class="scintiller" style="animation-delay:3.6s" d="M330 410 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#1479c4"/>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTowMDdiNjUwZC0yZGFmLTQ4OTgtYjViNi0zZDU3YjJjMmE0NWMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaL8qR1j/GKe2PIW7i3NhohsAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjNjM0MjI0Ny02ZTA5LTRmZGQtOTM0Yi01OTYzZTVkZGI4MWFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNolmhUABrB9K1BAk6gSe/c7AAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggVEZmjWaqMAz6Pf9gsm4UlbQNFpCXu+HMVDUBmU25u/WkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKJMdep+1YbyJOKaVTWrcN0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIDmrkX8evjFmBf7P7OA33y+Z3bMTpKSpWygeEHt2HmhAZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSH4Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjAwN2I2NTBkLTJkYWYtNDg5OC1iNWI2LTNkNTdiMmMyYTQ1Yy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjFhOTliNjM2LTMwOTQtNDUxOC1iMjFmLTA1MTEzYTk5MTJmM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBURmaNZqowDPo9/2CybhSVtA0WkJe74cxUNQGZTbm79aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggC+5qQ2sm3B0hROQ94D1MvyJtyk3OvzEFPww3+ltJgYSiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggJoyTQx1tfqzhjcGlpibFPfac/R3zNBzXvFA6vIADcNZ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHiNyGiYhvYWVHFLRea4pD+y1yuGQQb00XdTgnDvJ07aJVSKKtM07RbX7OgJCWBM30lX/Hi7nEKTTaNaVBjv2As=</c2pa:manifest></metadata></svg>
