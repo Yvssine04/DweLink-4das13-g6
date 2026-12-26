@@ -13,20 +13,20 @@ public record EvenementReservation(
         Long pharmacieId,
         String codeRetrait,
         String motif,
-        LocalDateTime date
+        LocalDateTime date,
+        Long pharmacienId
 ) {
 
+
     public static EvenementReservation de(TypeEvenementReservation type, Reservation reservation, String motif) {
+        return de(type, reservation, motif, null);
+    }
+
+    public static EvenementReservation de(TypeEvenementReservation type, Reservation reservation,
+                                          String motif, Long pharmacienId) {
         String code = type == TypeEvenementReservation.RESERVATION_CONFIRMEE ? reservation.getCodeRetrait() : null;
-        return new EvenementReservation(
-                type,
-                reservation.getId(),
-                reservation.getReference(),
-                reservation.getPatientId(),
-                reservation.getPharmacieId(),
-                code,
-                motif,
-                LocalDateTime.now()
-        );
+        return new EvenementReservation(type, reservation.getId(), reservation.getReference(),
+                reservation.getPatientId(), reservation.getPharmacieId(), code, motif,
+                LocalDateTime.now(), pharmacienId);
     }
 }

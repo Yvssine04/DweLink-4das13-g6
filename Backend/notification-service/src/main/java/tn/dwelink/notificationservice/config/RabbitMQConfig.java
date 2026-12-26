@@ -53,4 +53,16 @@ public class RabbitMQConfig {
     public MessageConverter convertisseurJson() {
         return new JacksonJsonMessageConverter();
     }
+    public static final String RESERVATION_QUEUE = "notification.reservation";
+    public static final String CLE_RESERVATION = "reservation.*";
+
+    @Bean
+    public Queue reservationQueue() {
+        return new Queue(RESERVATION_QUEUE, true);
+    }
+
+    @Bean
+    public Binding liaisonReservation(Queue reservationQueue, TopicExchange dwelinkExchange) {
+        return BindingBuilder.bind(reservationQueue).to(dwelinkExchange).with(CLE_RESERVATION);
+    }
 }
