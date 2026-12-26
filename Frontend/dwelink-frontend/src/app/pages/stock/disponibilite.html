@@ -1,29 +1,88 @@
-<h1>Où trouver un médicament</h1>
+<section class="bandeau-page">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Disponibilité</span>
+    <h1>Où trouver un médicament</h1>
+    <p>Choisissez le médicament, partagez votre position, et comparez les prix autour de vous.</p>
+    <div class="bandeau-page-chips">
+      <a routerLink="/medicaments" class="chip-action"><i class="bi bi-grid" aria-hidden="true"></i>Catalogue</a>
+    </div>
+  </div>
+  <img src="illustrations/medicaments.svg" alt="" width="420" height="260">
+</section>
 
-<form class="carte" (ngSubmit)="rechercher()">
-  <label>Médicament
-    <select name="medicament" required [(ngModel)]="medicament">
-      <option [ngValue]="null" disabled>Choisir…</option>
-      @for (m of referentiel.medicamentsActifs(); track m.id) { <option [ngValue]="m.id">{{ m.nomCommercial }}</option> }
-    </select>
-  </label>
-  <app-choix-position [(position)]="position" />
-  <button class="bouton" [disabled]="medicament() === null || !complete(position())">Rechercher</button>
-</form>
+<div class="feuille-scene dispo-scene">
+  <div class="panneau dispo">
+    <section class="dispo-etape" [class.faite]="choisi()" aria-labelledby="etape-medicament">
+      <h2 id="etape-medicament"><span class="dispo-numero">1</span>Quel médicament ?</h2>
+      @if (choisi(); as m) {
+        <div class="dispo-choisi">
+          <app-visuel-medicament [medicament]="m" />
+          <span><strong>{{ m.nomCommercial }}</strong><small>{{ m.forme | libelle }}@if (m.laboratoire) {, {{ m.laboratoire }}}</small></span>
+          <button type="button" class="bouton-neutre" (click)="changerMedicament()">Changer</button>
+        </div>
+      } @else {
+        <label class="recherche-pilule">
+          <span class="masque">Rechercher un médicament</span>
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" placeholder="Nom ou principe actif" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
+        </label>
+        <div class="dispo-suggestions">
+          @for (m of suggestions(); track m.id) {
+            <button type="button" (click)="choisir(m.id)"><i [class]="'bi ' + icones[m.forme]" aria-hidden="true"></i>{{ m.nomCommercial }}</button>
+          } @empty { <p>{{ recherche() ? 'Aucun médicament trouvé.' : 'Chargement…' }}</p> }
+        </div>
+      }
+    </section>
+
+    <section class="dispo-etape" [class.faite]="complete(position())" aria-labelledby="etape-position">
+      <h2 id="etape-position"><span class="dispo-numero">2</span>Où êtes-vous ?</h2>
+      <app-choix-position [(position)]="position" (valide)="rechercher()" />
+    </section>
+  </div>
+</div>
 
 @if (etat(); as e) {
   <app-etat-liste [etat]="e" [vide]="resultats().length === 0" (reessayer)="rechercher()"
-                  messageVide="Aucune pharmacie de ce rayon n'a ce médicament. Essayez un rayon plus grand." />
+                  messageVide="Aucune pharmacie à cette distance n'a ce médicament. Essayez une distance plus grande." />
+  @if (e === 'pret' && resultats().length > 0) {
+    <div class="dispo-titre">
+      <h2>{{ resultats().length }} pharmacie{{ resultats().length > 1 ? 's' : '' }} l'{{ resultats().length > 1 ? 'ont' : 'a' }} en stock</h2>
+      @if (resultats().length > 1) {
+        <div class="segments" role="group" aria-label="Trier">
+          <button type="button" class="segment" [attr.aria-pressed]="tri() === 'distance'" (click)="tri.set('distance')"><i class="bi bi-geo-alt" aria-hidden="true"></i>Plus proche</button>
+          <button type="button" class="segment" [attr.aria-pressed]="tri() === 'prix'" (click)="tri.set('prix')"><i class="bi bi-cash-coin" aria-hidden="true"></i>Moins cher</button>
+        </div>
+      }
+    </div>
+  }
 }
-<div class="grille">
-  @for (r of resultats(); track r.pharmacieId) {
-    <article class="carte">
-      <h2><a [routerLink]="['/pharmacies', r.pharmacieId]">{{ r.nomPharmacie }}</a></h2>
-      <p><strong>{{ r.prixVente | number: '1.3-3' }} DT</strong>, {{ r.quantiteDisponible }} en stock</p>
-      <p>{{ r.adresse }}<br>{{ r.ville }}, à {{ r.distanceKm | number: '1.1-2' }} km</p>
-      @if (r.telephone) { <p><a [href]="'tel:' + r.telephone">{{ r.telephone }}</a></p> }
-      <a class="bouton" routerLink="/reservations/nouvelle"
-         [queryParams]="{ pharmacieId: r.pharmacieId, medicamentId: medicamentCherche() }">Réserver</a>
+<div class="officines">
+  @for (r of tries(); track r.pharmacieId) {
+    <article [class]="'officine teinte-' + $index % 3" [style.--i]="$index">
+      <span class="officine-store" aria-hidden="true"></span>
+      <div class="officine-tete">
+        <span class="officine-logo" aria-hidden="true"><i class="bi bi-shop-window"></i></span>
+        <div>
+          <h2><a [routerLink]="['/pharmacies', r.pharmacieId]">{{ r.nomPharmacie }}</a></h2>
+          <span class="officine-ville"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>{{ r.ville }}</span>
+        </div>
+        <strong class="officine-distance">{{ r.distanceKm | number: '1.1-1' }} km</strong>
+      </div>
+      <div class="dispo-prix">
+        <strong>{{ r.prixVente | number: '1.3-3' }} <small>DT</small></strong>
+        @if (resultats().length > 1 && r.prixVente === prixMinimum()) { <span class="badge-menthe"><i class="bi bi-star-fill" aria-hidden="true"></i>Meilleur prix</span> }
+      </div>
+      <p class="dispo-stock" [class.bas]="r.quantiteDisponible <= 5"><span></span>{{ r.quantiteDisponible <= 5 ? 'Plus que ' + r.quantiteDisponible : r.quantiteDisponible }} en stock</p>
+      <ul>
+        @if (r.adresse) { <li><i class="bi bi-signpost-2" aria-hidden="true"></i>{{ r.adresse }}</li> }
+        @if (r.telephone) { <li><i class="bi bi-telephone" aria-hidden="true"></i><a [href]="'tel:' + r.telephone">{{ r.telephone }}</a></li> }
+      </ul>
+      <div class="officine-actions">
+        @if (!authentification.estPharmacien()) {
+          <a class="officine-principal" routerLink="/reservations/nouvelle" [queryParams]="{ pharmacieId: r.pharmacieId, medicamentId: medicament() }"><i class="bi bi-bag-plus" aria-hidden="true"></i>Réserver</a>
+        }
+        <a [routerLink]="['/pharmacies', r.pharmacieId]"><i class="bi bi-eye" aria-hidden="true"></i>Voir la fiche</a>
+      </div>
     </article>
   }
 </div>

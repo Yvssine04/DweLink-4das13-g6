@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -6,6 +6,7 @@ import {
   ArticleStock, ArticleStockModification, ArticleStockRequete, Disponibilite, Lot, LotRequete,
   Mouvement, MouvementRequete, StatutLot,
 } from '../modeles/stock.modele';
+import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
 
 /** POST /api/stock/reservations est interne (prévu pour reservation-service) : il n'est pas appelé ici. */
@@ -20,8 +21,12 @@ export class StockService {
     });
   }
 
-  lister(pharmacieId: number): Observable<ArticleStock[]> {
-    return this.http.get<ArticleStock[]>(this.url, { params: parametres({ pharmacieId }) });
+  /** silencieux : aucun message affiché si le service est arrêté. */
+  lister(pharmacieId: number, silencieux = false): Observable<ArticleStock[]> {
+    return this.http.get<ArticleStock[]>(this.url, {
+      params: parametres({ pharmacieId }),
+      context: new HttpContext().set(SANS_MESSAGE, silencieux),
+    });
   }
 
   trouver(id: string): Observable<ArticleStock> {

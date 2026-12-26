@@ -1,29 +1,82 @@
-<div class="page-etroite">
-  <h1>Mon profil</h1>
+<section class="bandeau-page bandeau-profil">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-person-circle" aria-hidden="true"></i>Mon profil</span>
+    <h1>{{ profilService.nomComplet() }}</h1>
+    <p>Vos informations et le personnage qui vous représente sur le site.</p>
+    <div class="bandeau-page-chips">
+      <a routerLink="/notifications/preferences" class="chip-action"><i class="bi bi-sliders" aria-hidden="true"></i>Préférences</a>
+      <span><i class="bi bi-person-badge" aria-hidden="true"></i>{{ authentification.libelleRole() }}</span>
+      @if (profilService.profil(); as p) { <span><i class="bi bi-shield-check" aria-hidden="true"></i>Compte {{ p.statut | libelle | lowercase }}</span> }
+    </div>
+  </div>
+  <app-personnage class="personnage-bandeau" [tenue]="profilService.tenue()" [modele]="profilService.personnage()" />
+</section>
 
-  <section class="carte">
-    <h2>Connexion</h2>
-    <dl class="fiche">
-      <dt>Identifiant</dt><dd>{{ authentification.identifiant() }}</dd>
-      <dt>Email</dt><dd>{{ authentification.email() }}</dd>
-      <dt>Accès</dt><dd>{{ authentification.libelleRole() }}</dd>
-    </dl>
-  </section>
+<app-etat-liste [etat]="etat()" [vide]="!profilService.profil()" (reessayer)="charger()"
+                messageVide="Aucun numéro d'utilisateur DweLink n'est associé à votre accès Keycloak." />
 
-  <section class="carte">
-    <h2>Compte DweLink</h2>
-    <app-etat-liste [etat]="etat()" [vide]="!profil()" (reessayer)="charger()"
-                    messageVide="Aucun numéro d'utilisateur DweLink n'est associé à votre accès Keycloak." />
-    @if (profil(); as p) {
-      <dl class="fiche">
-        <dt>Numéro d'utilisateur</dt><dd>{{ p.utilisateur.id }}</dd>
-        <dt>Nom</dt><dd>{{ p.contact.prenom }} {{ p.contact.nom }}</dd>
-        <dt>Email</dt><dd>{{ p.contact.email }}</dd>
-        <dt>Téléphone</dt><dd>{{ p.contact.telephone || 'Non renseigné' }}</dd>
-        <dt>Rôle</dt><dd>{{ p.utilisateur.role | libelle }}</dd>
-        <dt>État</dt><dd><app-statut [valeur]="p.utilisateur.statut" /></dd>
-      </dl>
-      <p class="aide">La modification du profil n'est pas encore disponible sur le site.</p>
-    }
-  </section>
-</div>
+@if (etat() === 'pret' && profilService.profil(); as p) {
+  @let f = formulaire();
+  <div class="creation">
+    <div class="feuille-scene">
+      <form #form="ngForm" class="feuille" (ngSubmit)="enregistrer()">
+        <fieldset class="feuille-bloc">
+          <legend><span class="feuille-icone"><i class="bi bi-pencil" aria-hidden="true"></i></span>Mes informations</legend>
+          <div class="feuille-champs">
+            <label>Prénom
+              <span class="champ-icone"><i class="bi bi-person" aria-hidden="true"></i>
+                <input name="prenom" required pattern=".*\S.*" maxlength="100" autocomplete="given-name" [ngModel]="f.prenom" (ngModelChange)="changer('prenom', $event)">
+              </span>
+            </label>
+            <label>Nom
+              <span class="champ-icone"><i class="bi bi-person" aria-hidden="true"></i>
+                <input name="nom" required pattern=".*\S.*" maxlength="100" autocomplete="family-name" [ngModel]="f.nom" (ngModelChange)="changer('nom', $event)">
+              </span>
+            </label>
+            <label class="champ-large"><span>Téléphone <small>(facultatif)</small></span>
+              <span class="champ-icone"><i class="bi bi-telephone" aria-hidden="true"></i>
+                <input type="tel" name="telephone" maxlength="20" pattern="[0-9+ .\-]*" autocomplete="tel" placeholder="+216 20 000 000" [ngModel]="f.telephone" (ngModelChange)="changer('telephone', $event)">
+              </span>
+            </label>
+            <label class="champ-large"><span>Adresse <small>(facultatif, visible par la pharmacie quand vous réservez)</small></span>
+              <span class="champ-icone"><i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <input name="adresse" maxlength="200" autocomplete="street-address" placeholder="12 rue de la Liberté, Tunis" [ngModel]="f.adresse" (ngModelChange)="changer('adresse', $event)">
+              </span>
+            </label>
+          </div>
+          @if (form.controls['telephone']?.invalid) { <p class="profil-erreur" role="alert">Le téléphone ne peut contenir que des chiffres, des espaces et le signe +.</p> }
+        </fieldset>
+
+        <fieldset class="feuille-bloc bloc-lavande">
+          <legend><span class="feuille-icone"><i class="bi bi-lock" aria-hidden="true"></i></span>Mon compte</legend>
+          <dl class="profil-compte">
+            <div><dt>Email</dt><dd>{{ p.email }}</dd></div>
+            <div><dt>Identifiant de connexion</dt><dd>{{ authentification.identifiant() }}</dd></div>
+            <div><dt>Numéro d'utilisateur</dt><dd>{{ p.id }}</dd></div>
+            @if (p.dateCreation) { <div><dt>Membre depuis</dt><dd>{{ p.dateCreation | date: 'd MMMM yyyy' }}</dd></div> }
+          </dl>
+        </fieldset>
+
+        <div class="profil-actions">
+          <button class="bouton feuille-envoyer" [disabled]="form.invalid || !modifie() || envoi()">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>{{ envoi() ? 'Envoi…' : modifie() ? 'Enregistrer' : 'Aucun changement' }}
+          </button>
+          @if (modifie()) { <button type="button" class="bouton bouton-secondaire" (click)="remplir(p)">Annuler</button> }
+        </div>
+      </form>
+    </div>
+
+    <aside class="panneau choix-personnage">
+      <h2>Mon personnage</h2>
+      <p>Choisissez celui qui vous ressemble.</p>
+      <div class="personnages" role="group" aria-label="Personnages">
+        @for (modele of modeles; track $index) {
+          <button type="button" [attr.aria-label]="'Personnage ' + ($index + 1)" [attr.aria-pressed]="profilService.personnage() === $index"
+                  (click)="profilService.choisirPersonnage($index)">
+            <app-personnage [portrait]="true" [tenue]="profilService.tenue()" [modele]="$index" />
+          </button>
+        }
+      </div>
+    </aside>
+  </div>
+}

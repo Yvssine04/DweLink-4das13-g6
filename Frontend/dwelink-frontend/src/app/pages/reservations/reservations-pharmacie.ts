@@ -1,27 +1,44 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Router } from '@angular/router';
+import { Observable, catchError, from, map, mergeMap, of } from 'rxjs';
 import { Pharmacie } from '../../modeles/pharmacie.modele';
 import { Reservation, STATUTS_RESERVATION, StatutReservation } from '../../modeles/reservation.modele';
+import { ContactPatient } from '../../modeles/utilisateur.modele';
 import { ChoixPharmacie } from '../../partage/choix-pharmacie';
 import { Etat, EtatListe } from '../../partage/etat-liste';
+import { IllustrationReservation } from '../../partage/illustration-reservation';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
-import { Statut } from '../../partage/statut';
+import { ReferentielService } from '../../partage/referentiel.service';
+import { ResumePharmacieService } from '../../partage/resume-pharmacie.service';
+import { VisuelMedicament } from '../../partage/visuel-medicament';
 import { ReservationService } from '../../services/reservation.service';
+import { FicheReservation } from './fiche-reservation';
 
 /** Motifs proposés en un clic ; le pharmacien peut toujours écrire le sien. */
 const MOTIFS_RAPIDES = ['Rupture de stock', 'Ordonnance obligatoire', 'Pharmacie fermée', 'Quantité trop importante'];
 
+/** Dernière étape des réservations qui n'aboutissent pas. */
+const FINS: Partial<Record<StatutReservation, { titre: string; icone: string }>> = {
+  REFUSEE: { titre: 'Refusée', icone: 'bi-x-lg' },
+  ANNULEE: { titre: 'Annulée', icone: 'bi-slash-lg' },
+  EXPIREE: { titre: 'Expirée', icone: 'bi-hourglass-bottom' },
+};
+
 @Component({
   selector: 'app-reservations-pharmacie',
-  imports: [DatePipe, DecimalPipe, FormsModule, ChoixPharmacie, EtatListe, LibellePipe, Statut],
+  imports: [DatePipe, DecimalPipe, FormsModule, ChoixPharmacie, EtatListe, FicheReservation, IllustrationReservation, LibellePipe, VisuelMedicament],
   templateUrl: './reservations-pharmacie.html',
 })
 export class ReservationsPharmacie {
   private readonly reservationService = inject(ReservationService);
+  private readonly router = inject(Router);
+  private readonly resume = inject(ResumePharmacieService);
   private readonly messages = inject(MessageService);
+
+  protected readonly referentiel = inject(ReferentielService);
 
   protected readonly statuts = STATUTS_RESERVATION;
   protected readonly motifsRapides = MOTIFS_RAPIDES;
@@ -30,7 +47,17 @@ export class ReservationsPharmacie {
   /** Toutes les réservations de la pharmacie ; les filtres s'appliquent dans le navigateur. */
   protected readonly toutes = signal<Reservation[]>([]);
   protected readonly envoi = signal(false);
-  protected readonly statut = signal<StatutReservation | ''>('EN_ATTENTE');
+  /** Coordonnées par numéro de patient ; null si elles n'ont pas pu être lues. */
+  protected readonly patients = signal<Record<number, ContactPatient | null>>({});
+  /** Réservation montrée dans la fenêtre de détails. */
+  protected readonly ouverte = signal<Reservation | null>(null);
+  /** Filtre gardé dans l'URL, pour que le menu puisse l'ouvrir directement ; « TOUTES » les montre toutes. */
+  readonly filtre = input<string>(undefined, { alias: 'statut' });
+  protected readonly statut = computed<StatutReservation | ''>(() => {
+    const filtre = this.filtre();
+    if (filtre === 'TOUTES') return '';
+    return STATUTS_RESERVATION.find((s) => s === filtre) ?? 'EN_ATTENTE';
+  });
   protected readonly recherche = signal('');
   /** Réservation dont le formulaire de refus est ouvert. */
   protected readonly refusOuvert = signal<number | null>(null);
@@ -47,6 +74,7 @@ export class ReservationsPharmacie {
           !texte ||
           ('res-' + r.id).includes(texte) ||
           String(r.patientId) === texte.replace(/\D/g, '') ||
+          this.nomPatient(r).toLowerCase().includes(texte) ||
           r.lignes.some((l) => l.nomMedicament.toLowerCase().includes(texte)),
       )
       .sort((a, b) => b.dateCreation.localeCompare(a.dateCreation));
@@ -56,6 +84,26 @@ export class ReservationsPharmacie {
       .filter((r) => r.statut === 'TERMINEE')
       .reduce((somme, r) => somme + this.total(r), 0),
   );
+
+  constructor() {
+    this.referentiel.chargerMedicaments();
+  }
+
+  protected filtrer(statut: StatutReservation | ''): void {
+    void this.router.navigate([], { queryParams: { statut: statut || 'TOUTES' }, replaceUrl: true, scroll: 'manual' });
+  }
+
+  /** Étapes de la réservation ; une réservation refusée, annulée ou expirée s'arrête à la deuxième. */
+  protected etapes(r: Reservation): { titre: string; icone: string; faite: boolean }[] {
+    const demandee = { titre: 'Demandée', icone: 'bi-send-fill', faite: true };
+    const fin = FINS[r.statut];
+    if (fin) return [demandee, { ...fin, faite: true }];
+    return [
+      demandee,
+      { titre: 'Confirmée', icone: 'bi-check-lg', faite: r.statut !== 'EN_ATTENTE' },
+      { titre: 'Retirée', icone: 'bi-bag-check-fill', faite: r.statut === 'TERMINEE' },
+    ];
+  }
 
   protected choisir(pharmacie: Pharmacie): void {
     this.pharmacie.set(pharmacie);
@@ -71,9 +119,37 @@ export class ReservationsPharmacie {
         if (this.pharmacie()?.id !== pharmacie.id) return;
         this.toutes.set(reservations);
         this.etat.set('pret');
+        this.chargerPatients(reservations);
       },
       error: () => this.etat.set('erreur'),
     });
+  }
+
+  /** Une seule demande par patient, quatre à la fois au plus. */
+  private chargerPatients(reservations: Reservation[]): void {
+    const parPatient = new Map(reservations.filter((r) => !this.patients()[r.patientId]).map((r) => [r.patientId, r]));
+    from(parPatient.values())
+      .pipe(
+        mergeMap(
+          (r) =>
+            this.reservationService.trouverPatient(r.id).pipe(
+              catchError(() => of(null)),
+              map((contact) => ({ [r.patientId]: contact })),
+            ),
+          4,
+        ),
+      )
+      .subscribe((contact) => this.patients.update((patients) => ({ ...patients, ...contact })));
+  }
+
+  protected nomPatient(r: Reservation): string {
+    const contact = this.patients()[r.patientId];
+    return contact ? `${contact.prenom} ${contact.nom}` : `Patient n° ${r.patientId}`;
+  }
+
+  protected ouvrir(r: Reservation): void {
+    this.ouverte.set(r);
+    if (!this.patients()[r.patientId]) this.chargerPatients([r]);
   }
 
   protected compte(statut: StatutReservation): number {
@@ -120,6 +196,7 @@ export class ReservationsPharmacie {
       next: () => {
         this.envoi.set(false);
         this.messages.succes(texte);
+        this.resume.actualiser();
         this.charger();
       },
       error: () => this.envoi.set(false),

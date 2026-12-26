@@ -1,8 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { HistoriqueStatut, Reservation, ReservationRequete, StatutReservation } from '../modeles/reservation.modele';
+import { ContactPatient } from '../modeles/utilisateur.modele';
+import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
 
 @Injectable({ providedIn: 'root' })
@@ -18,8 +20,12 @@ export class ReservationService {
     return this.http.get<Reservation[]>(`${this.url}/mes-reservations`, { params: parametres({ statut }) });
   }
 
-  listerPourPharmacie(pharmacieId: number, statut: StatutReservation | '' = ''): Observable<Reservation[]> {
-    return this.http.get<Reservation[]>(this.url, { params: parametres({ pharmacieId, statut }) });
+  /** silencieux : aucun message affiché si le service est arrêté. */
+  listerPourPharmacie(pharmacieId: number, statut: StatutReservation | '' = '', silencieux = false): Observable<Reservation[]> {
+    return this.http.get<Reservation[]>(this.url, {
+      params: parametres({ pharmacieId, statut }),
+      context: new HttpContext().set(SANS_MESSAGE, silencieux),
+    });
   }
 
   trouver(id: number): Observable<Reservation> {
@@ -28,6 +34,13 @@ export class ReservationService {
 
   listerHistorique(id: number): Observable<HistoriqueStatut[]> {
     return this.http.get<HistoriqueStatut[]>(`${this.url}/${id}/historique`);
+  }
+
+  /** Coordonnées du patient, réservées aux membres de la pharmacie. Aucun message affiché en cas d'erreur. */
+  trouverPatient(id: number): Observable<ContactPatient> {
+    return this.http.get<ContactPatient>(`${this.url}/${id}/patient`, {
+      context: new HttpContext().set(SANS_MESSAGE, true),
+    });
   }
 
   annuler(id: number): Observable<Reservation> {

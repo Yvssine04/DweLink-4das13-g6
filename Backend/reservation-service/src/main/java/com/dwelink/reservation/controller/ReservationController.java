@@ -1,5 +1,6 @@
 package com.dwelink.reservation.controller;
 
+import com.dwelink.reservation.client.ContactPatientResponse;
 import com.dwelink.reservation.dto.request.CreerReservationRequest;
 import com.dwelink.reservation.dto.request.RefuserReservationRequest;
 import com.dwelink.reservation.dto.request.TerminerReservationRequest;
@@ -83,6 +84,18 @@ public class ReservationController {
             @PathVariable Long id) {
         return ResponseEntity.ok(reservationService.trouver(
                 id, utilisateurCourant.id(), utilisateurCourant.aRole("PATIENT"), utilisateurCourant.aRole("PHARMACIEN")));
+    }
+
+    @Operation(summary = "Consulter les coordonnees du patient d'une reservation")
+    @ApiResponse(responseCode = "200", description = "Nom, email, telephone et adresse du patient")
+    @ApiResponse(responseCode = "403", description = "Acces interdit")
+    @ApiResponse(responseCode = "404", description = "Reservation ou patient introuvable")
+    @ApiResponse(responseCode = "503", description = "Service externe indisponible")
+    @GetMapping("/{id}/patient")
+    @PreAuthorize("hasRole('PHARMACIEN')")
+    public ResponseEntity<ContactPatientResponse> contactPatient(
+            @PathVariable Long id) {
+        return ResponseEntity.ok(reservationService.contactPatient(id, utilisateurCourant.id()));
     }
 
     @Operation(summary = "Confirmer une reservation en attente")

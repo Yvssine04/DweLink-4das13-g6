@@ -1,15 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Medicament, PrincipeActif } from '../../modeles/catalogue.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
-import { Statut } from '../../partage/statut';
+import { VisuelMedicament } from '../../partage/visuel-medicament';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { CatalogueService } from '../../services/catalogue.service';
-import { environment } from '../../../environments/environment';
 
 interface FormulaireComposition {
   principeActifId: number | null;
@@ -22,16 +21,13 @@ const TAILLE_MAX_IMAGE = 2 * 1024 * 1024;
 
 @Component({
   selector: 'app-detail-medicament',
-  imports: [DatePipe, FormsModule, RouterLink, EtatListe, LibellePipe, Statut],
+  imports: [DatePipe, FormsModule, RouterLink, EtatListe, LibellePipe, VisuelMedicament],
   templateUrl: './detail-medicament.html',
 })
 export class DetailMedicament {
   private readonly catalogueService = inject(CatalogueService);
   private readonly messages = inject(MessageService);
   protected readonly authentification = inject(AuthentificationService);
-
-  
-  protected readonly imagesUrl = environment.imagesUrl;
 
   readonly id = input.required({ transform: numberAttribute });
 
@@ -41,6 +37,11 @@ export class DetailMedicament {
   protected readonly principes = signal<PrincipeActif[]>([]);
   protected readonly composition = signal<FormulaireComposition>({ ...COMPOSITION_VIDE });
   protected readonly envoi = signal(false);
+  /** Composition dont le retrait attend une confirmation. */
+  protected readonly aConfirmer = signal<number | null>(null);
+  protected readonly confirmerRetrait = signal(false);
+  /** Vrai juste après la copie du code-barres. */
+  protected readonly copie = signal(false);
 
   constructor() {
     
@@ -60,6 +61,8 @@ export class DetailMedicament {
     this.etat.set('chargement');
     this.medicament.set(null);
     this.equivalents.set([]);
+    this.aConfirmer.set(null);
+    this.confirmerRetrait.set(false);
     this.catalogueService.trouver(this.id()).subscribe({
       next: (medicament) => {
         this.medicament.set(medicament);
@@ -77,8 +80,17 @@ export class DetailMedicament {
     });
   }
 
+  protected async copier(codeBarres: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(codeBarres);
+      this.copie.set(true);
+      setTimeout(() => this.copie.set(false), 1500);
+    } catch {
+      this.messages.erreur("Le code-barres n'a pas pu être copié.");
+    }
+  }
+
   protected retirer(m: Medicament): void {
-    if (!confirm(`Retirer « ${m.nomCommercial} » du marché ? Cette action est définitive.`)) return;
     const administrateurId = this.authentification.utilisateurId();
     if (!administrateurId) return;
     this.catalogueService.retirer(m.id, administrateurId).subscribe({
@@ -90,7 +102,7 @@ export class DetailMedicament {
     });
   }
 
-  protected ajouterComposition(m: Medicament): void {
+  protected ajouterComposition(m: Medicament, formulaire: NgForm): void {
     const { principeActifId, dosage, unite } = this.composition();
     if (principeActifId === null || dosage === null) return;
     this.envoi.set(true);
@@ -99,6 +111,7 @@ export class DetailMedicament {
         this.envoi.set(false);
         this.medicament.set(modifie);
         this.composition.set({ ...COMPOSITION_VIDE });
+        formulaire.form.markAsUntouched();
         this.messages.succes('Principe actif ajouté.');
         this.chargerEquivalents();
       },
@@ -107,11 +120,12 @@ export class DetailMedicament {
   }
 
   protected supprimerComposition(m: Medicament, compositionId: number): void {
-    if (!confirm('Retirer ce principe actif de la composition ?')) return;
     this.catalogueService.supprimerComposition(m.id, compositionId).subscribe({
       next: () => {
         this.messages.succes('Principe actif retiré.');
-        this.charger();
+        this.aConfirmer.set(null);
+        this.medicament.set({ ...m, compositions: m.compositions.filter((c) => c.id !== compositionId) });
+        this.chargerEquivalents();
       },
       error: () => {},
     });

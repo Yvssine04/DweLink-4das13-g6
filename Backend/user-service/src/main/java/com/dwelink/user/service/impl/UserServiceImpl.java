@@ -103,6 +103,7 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.hasText(request.getPrenom())) user.setPrenom(request.getPrenom());
         if (StringUtils.hasText(request.getNom())) user.setNom(request.getNom());
         if (request.getTelephone() != null) user.setTelephone(request.getTelephone());
+        if (request.getAdresse() != null) user.setAdresse(request.getAdresse());
         if (StringUtils.hasText(request.getLangue())) user.setLangue(request.getLangue());
         if (request.getRayonRechercheKm() != null) user.setRayonRechercheKm(request.getRayonRechercheKm());
 
@@ -240,7 +241,7 @@ public class UserServiceImpl implements UserService {
     public UserContactResponse getUserContactById(Long userId) {
         ProfilUtilisateur user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
-        return new UserContactResponse(user.getId(), user.getEmail(), user.getPrenom(), user.getNom(), user.getTelephone());
+        return new UserContactResponse(user.getId(), user.getEmail(), user.getPrenom(), user.getNom(), user.getTelephone(), user.getAdresse());
     }
 
     private ProfilResponse mapToProfilResponse(ProfilUtilisateur user) {
@@ -250,6 +251,7 @@ public class UserServiceImpl implements UserService {
         res.setPrenom(user.getPrenom());
         res.setNom(user.getNom());
         res.setTelephone(user.getTelephone());
+        res.setAdresse(user.getAdresse());
         res.setRole(user.getRole().name());
         res.setStatut(user.getStatut().name());
         res.setLangue(user.getLangue());

@@ -1,20 +1,50 @@
-<h1>Pharmacies</h1>
+<section class="bandeau-page">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-shop" aria-hidden="true"></i>Annuaire</span>
+    <h1>Pharmacies</h1>
+    <p>Trouvez une pharmacie vérifiée, ses coordonnées et ses gardes.</p>
+    <div class="bandeau-page-chips">
+      <a routerLink="/pharmacies/proches" class="chip-action"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>Près de moi</a>
+      @if (etat() === 'pret') {
+        <span><i class="bi bi-patch-check-fill" aria-hidden="true"></i>{{ pharmacies().length }} {{ deGarde() ? 'de garde' : pharmacies().length > 1 ? 'vérifiées' : 'vérifiée' }}</span>
+      }
+    </div>
+  </div>
+  <img src="illustrations/reservation.svg" alt="" width="420" height="260">
+</section>
 
-<form class="carte ligne-formulaire" (ngSubmit)="rechercher()">
-  <label>Ville <input name="ville" placeholder="Tunis" [(ngModel)]="ville"></label>
-  <label class="case"><input type="checkbox" name="deGarde" [(ngModel)]="deGarde"> De garde maintenant</label>
-  <button class="bouton">Rechercher</button>
-</form>
+<section class="barre-annuaire" aria-label="Filtres">
+  <label class="recherche-pilule">
+    <span class="masque">Rechercher une pharmacie</span>
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" placeholder="Nom, ville ou adresse" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
+  </label>
+  <label class="interrupteur">
+    <input type="checkbox" role="switch" [ngModel]="deGarde()" (ngModelChange)="changerGarde($event)">
+    <span><i class="bi bi-moon-stars-fill" aria-hidden="true"></i> De garde maintenant</span>
+  </label>
+  @if (villes().length > 1) {
+    <div class="segments" role="group" aria-label="Ville">
+      <button type="button" class="segment" [attr.aria-pressed]="ville() === ''" (click)="ville.set('')"><i class="bi bi-globe2" aria-hidden="true"></i>Toutes les villes</button>
+      @for (v of villes(); track v) {
+        <button type="button" class="segment" [attr.aria-pressed]="ville() === v" (click)="ville.set(v)"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i>{{ v }}</button>
+      }
+    </div>
+  }
+</section>
 
-<app-etat-liste [etat]="etat()" [vide]="pharmacies().length === 0" (reessayer)="rechercher()"
-                messageVide="Aucune pharmacie validée ne correspond à votre recherche." />
+<app-etat-liste [etat]="etat()" [vide]="pharmacies().length === 0" (reessayer)="charger()"
+                [messageVide]="deGarde() ? 'Aucune pharmacie n\'est de garde en ce moment.' : 'Aucune pharmacie validée pour le moment.'" />
 
-<div class="grille">
-  @for (p of pharmacies(); track p.id) {
-    <article class="carte">
-      <h2><a [routerLink]="['/pharmacies', p.id]">{{ p.nom }}</a></h2>
-      <p>{{ p.adresse }}<br>{{ p.ville }}</p>
-      @if (p.telephone) { <p><a [href]="'tel:' + p.telephone">{{ p.telephone }}</a></p> }
-    </article>
+@if (etat() === 'pret' && pharmacies().length > 0 && filtrees().length === 0) {
+  <div class="etat">
+    <p>Aucune pharmacie ne correspond à votre recherche.</p>
+    <button type="button" class="bouton bouton-secondaire" (click)="effacer()">Effacer les filtres</button>
+  </div>
+}
+
+<div class="officines">
+  @for (p of filtrees(); track p.id) {
+    <app-carte-pharmacie [pharmacie]="p" [teinte]="$index" />
   }
 </div>

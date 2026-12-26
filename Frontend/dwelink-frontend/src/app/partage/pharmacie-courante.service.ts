@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { AuthentificationService } from '../securite/authentification.service';
 
 /**
@@ -9,12 +9,16 @@ import { AuthentificationService } from '../securite/authentification.service';
 export class PharmacieCouranteService {
   private readonly authentification = inject(AuthentificationService);
 
+  /** Pharmacie ouverte en ce moment. */
+  readonly id = signal<number | null>(this.lire());
+
   lire(): number | null {
     return Number(localStorage.getItem(this.cle())) || null;
   }
 
   choisir(id: number): void {
     localStorage.setItem(this.cle(), String(id));
+    this.id.set(id);
   }
 
   private cle(): string {

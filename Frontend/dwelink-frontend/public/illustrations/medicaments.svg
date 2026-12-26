@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" aria-hidden="true">
+  <defs>
+    <linearGradient id="md-vert" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ad9b4"/><stop offset="1" stop-color="#3fa67f"/></linearGradient>
+    <linearGradient id="md-bleu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9dd0f0"/><stop offset="1" stop-color="#4a93c4"/></linearGradient>
+    <linearGradient id="md-peche" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8cfa8"/><stop offset="1" stop-color="#e39a63"/></linearGradient>
+    <filter id="md-ombre" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#04263f" flood-opacity=".25"/></filter>
+  </defs>
+  <style>
+    g { transform-box: fill-box; transform-origin: center; }
+    .a { animation: flotte 6s ease-in-out infinite; }
+    .b { animation: flotte 7s -2s ease-in-out infinite; }
+    .c { animation: flotte 5s -3s ease-in-out infinite; }
+    .d { animation: tourne 9s ease-in-out infinite; }
+    @keyframes flotte { 50% { transform: translateY(-9px); } }
+    @keyframes tourne { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(14deg) translateY(-7px); } }
+    @media (prefers-reduced-motion: reduce) { g { animation: none !important; } }
+  </style>
+  <circle cx="215" cy="135" r="112" fill="#fff" opacity=".12"/>
+  <ellipse cx="215" cy="232" rx="150" ry="10" fill="#04263f" opacity=".16"/>
+  <!-- Boîte -->
+  <g class="a" filter="url(#md-ombre)">
+    <path d="M92 104l22-16h92l-20 16z" fill="#d6e6f0"/><path d="M186 104l20-16v116l-20 20z" fill="#b9d2e2"/>
+    <rect x="92" y="104" width="94" height="120" rx="4" fill="#fff"/>
+    <rect x="92" y="180" width="94" height="22" fill="url(#md-bleu)"/>
+    <path d="M133 122h12v14h14v12h-14v14h-12v-14h-14v-12h14z" fill="#3fa67f"/>
+  </g>
+  <!-- Flacon -->
+  <g class="b" filter="url(#md-ombre)">
+    <rect x="238" y="66" width="52" height="24" rx="6" fill="#fff"/><path d="M246 72v12M255 72v12M264 72v12M273 72v12M282 72v12" stroke="#c5d8e4" stroke-width="3" stroke-linecap="round"/>
+    <path d="M242 90h44v10c14 6 20 16 20 30v80a14 14 0 0 1-14 14h-56a14 14 0 0 1-14-14v-80c0-14 6-24 20-30z" fill="url(#md-peche)"/>
+    <rect x="222" y="138" width="84" height="54" fill="#fff"/><path d="M236 154h56M236 166h42M236 178h50" stroke="#e7b48b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M234 122c2-8 6-12 12-14" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".6"/>
+  </g>
+  <!-- Plaquette -->
+  <g class="c" filter="url(#md-ombre)">
+    <rect x="302" y="146" width="76" height="80" rx="12" fill="#e8f1f7" transform="rotate(9 340 186)"/>
+    <g fill="url(#md-vert)"><circle cx="326" cy="165" r="10"/><circle cx="352" cy="169" r="10"/><circle cx="322" cy="190" r="10"/><circle cx="348" cy="194" r="10"/><circle cx="318" cy="214" r="9" fill="#cfdde7"/><circle cx="344" cy="218" r="9"/></g>
+  </g>
+  <!-- Gélule -->
+  <g class="d" filter="url(#md-ombre)">
+    <path d="M118 62a17 17 0 0 1 0-34h26v34z" fill="url(#md-bleu)"/><path d="M144 28h26a17 17 0 0 1 0 34h-26z" fill="#fff"/><path d="M118 36h20" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g fill="#fff"><circle cx="330" cy="60" r="9" opacity=".85"/><circle cx="360" cy="96" r="5" opacity=".6"/><circle cx="66" cy="82" r="6" opacity=".6"/><circle cx="212" cy="34" r="4" opacity=".7"/></g>
+</svg>

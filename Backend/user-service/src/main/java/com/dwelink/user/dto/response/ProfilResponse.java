@@ -8,6 +8,7 @@ public class ProfilResponse {
     private String prenom;
     private String nom;
     private String telephone;
+    private String adresse;
     private String role;
     private String statut;
     private String langue;
@@ -30,6 +31,9 @@ public class ProfilResponse {
 
     public String getTelephone() { return telephone; }
     public void setTelephone(String telephone) { this.telephone = telephone; }
+
+    public String getAdresse() { return adresse; }
+    public void setAdresse(String adresse) { this.adresse = adresse; }
 
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }

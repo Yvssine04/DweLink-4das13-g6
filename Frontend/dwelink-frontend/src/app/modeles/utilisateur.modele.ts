@@ -20,6 +20,27 @@ export interface AuthReponse {
   statut: StatutCompte;
 }
 
+/** ProfilResponse : GET et PATCH /api/utilisateurs/moi */
+export interface Profil {
+  id: number;
+  email: string;
+  prenom: string;
+  nom: string;
+  telephone: string | null;
+  adresse: string | null;
+  role: RoleUtilisateur;
+  statut: StatutCompte;
+  dateCreation: string | null;
+}
+
+/** L'email et le rôle ne sont pas modifiables par l'utilisateur. */
+export interface ProfilRequete {
+  prenom: string;
+  nom: string;
+  telephone: string;
+  adresse: string;
+}
+
 /** UserInternalResponse : GET /api/utilisateurs/{id} */
 export interface Utilisateur {
   id: number;
@@ -30,11 +51,12 @@ export interface Utilisateur {
   statut: StatutCompte;
 }
 
-/** UserContactResponse : GET /api/utilisateurs/{id}/contact */
-export interface ContactUtilisateur {
+/** Coordonnées du patient d'une réservation : GET /api/reservations/{id}/patient */
+export interface ContactPatient {
   id: number;
   email: string;
   prenom: string;
   nom: string;
   telephone: string | null;
+  adresse: string | null;
 }

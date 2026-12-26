@@ -31,6 +31,9 @@ public class ProfilUtilisateur {
     @Column(length = 50)
     private String telephone;
 
+    @Column(length = 200)
+    private String adresse;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private RoleUtilisateur role;
@@ -86,6 +89,9 @@ public class ProfilUtilisateur {
 
     public String getTelephone() { return telephone; }
     public void setTelephone(String telephone) { this.telephone = telephone; }
+
+    public String getAdresse() { return adresse; }
+    public void setAdresse(String adresse) { this.adresse = adresse; }
 
     public RoleUtilisateur getRole() { return role; }
     public void setRole(RoleUtilisateur role) { this.role = role; }
