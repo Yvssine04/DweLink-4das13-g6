@@ -12,7 +12,7 @@ Sept microservices Spring Boot, une Gateway et un serveur Eureka. Présentation 
 | `pharmacy-service` | 8082 | `pharmacy-service` | PostgreSQL `pharmacie_db` | 4.1.2 | oui |
 | `catalog-service` | 8083 | `catalog-service` | PostgreSQL `catalogue_db` | 4.1.2 | non |
 | `inventory-service` | 8084 | `inventory-service` | MongoDB `stock_db` | 4.1.3 | non |
-| `reservation-service` | 8085 | `reservation-service` | MySQL `reservation_db` | 3.2.5 | non |
+| `reservation-service` | 8085 | `reservation-service` | MySQL `reservation_db` | 3.2.5 | oui |
 | `donation-service` | 8086 | `donation-service` | PostgreSQL `don_db` | 3.2.5 | non |
 | `notification-service` | 8087 | `notification-service` | MongoDB `notification_db` | 4.1.2 | oui |
 
@@ -55,10 +55,11 @@ Chaque conteneur reçoit `TZ: Africa/Tunis`. Java, PostgreSQL et MongoDB lisent 
 | Conteneur | Port sur le PC | Port dans Docker |
 |---|---|---|
 | PostgreSQL 16 | 5433 | 5432 |
+| MySQL 8 | 3307 | 3306 |
 | MongoDB 8 | 27018 | 27017 |
 | RabbitMQ 4 | 5673, console 15673 | 5672, 15672 |
 | Keycloak 26.3.1 | 8180 | 8180 |
-| Eureka, Gateway, user, pharmacy, notification | voir « Modules » | identique |
+| Eureka, Gateway, user, pharmacy, catalog, reservation, notification | voir « Modules » | identique |
 | Frontend (nginx) | 4200 | 80 |
 | `donnees-test` | – | – |
 
@@ -70,7 +71,7 @@ Chaque conteneur reçoit `TZ: Africa/Tunis`. Java, PostgreSQL et MongoDB lisent 
 2. Générer les jars, car les Dockerfile copient `target/*.jar`. Depuis `Backend/`, en PowerShell :
 
    ```powershell
-   foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'notification-service') {
+   foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'catalog-service', 'reservation-service', 'notification-service') {
      .\pharmacy-service\mvnw.cmd -f "$service/pom.xml" clean package -DskipTests
    }
    ```
@@ -88,8 +89,8 @@ Chaque conteneur reçoit `TZ: Africa/Tunis`. Java, PostgreSQL et MongoDB lisent 
 | Ordre | Composant | Conteneurs |
 |---|---|---|
 | 1 | Eureka | `eureka-server` |
-| 2 | Bases de données | `postgres`, `mongo` (avec `rabbitmq` et `keycloak`) |
-| 3 | Microservices | `user-service`, `pharmacy-service`, `notification-service`, puis `donnees-test` |
+| 2 | Bases de données | `postgres`, `mysql`, `mongo` (avec `rabbitmq` et `keycloak`) |
+| 3 | Microservices | `user-service`, `pharmacy-service`, `catalog-service`, `reservation-service`, `notification-service`, puis `donnees-test` |
 | 4 | Gateway (port 5000) | `gateway` |
 | 5 | Angular (port 4200) | `frontend` |
 
@@ -122,13 +123,11 @@ Après une modification du code Java, il faut régénérer le jar du service ava
 
 ## Lancer les autres services
 
-`catalog-service`, `inventory-service`, `reservation-service` et `donation-service` se lancent sur le PC, avec Eureka démarré.
+`inventory-service` et `donation-service` se lancent sur le PC, avec Eureka démarré.
 
 | Service | À préparer |
 |---|---|
-| `catalog-service` | Base `catalogue_db`, copier `application.properties.example` et y mettre le mot de passe PostgreSQL |
 | `inventory-service` | MongoDB sur 27017, copier `application.properties.example` |
-| `reservation-service` | MySQL sur 3306 (la base est créée automatiquement), variables `DB_USERNAME` et `DB_PASSWORD` |
 | `donation-service` | Base `don_db`, copier `application.properties.example`, variables `DB_URL` et `DB_PASSWORD` |
 
 Pour utiliser les bases du docker-compose, remplacer le port PostgreSQL par 5433 et le port MongoDB par 27018.
@@ -155,6 +154,7 @@ Puis, depuis `Backend/` :
 |---|---|---|
 | `gateway` | – | Connexion du formulaire Angular et de Postman (client public) |
 | `pharmacy-service` | `ADMIN`, `PHARMACIEN` | Rôles vérifiés par `pharmacy-service` |
+| `reservation-service` | `PATIENT`, `PHARMACIEN` | Rôles vérifiés par `reservation-service` |
 | `notification-service` | `ADMIN` | Rôle vérifié par `notification-service` |
 
 Le token contient aussi `utilisateurId`, le numéro de l'utilisateur dans `user-service`.
@@ -225,10 +225,10 @@ Le dossier « 0. Obtenir un token » connecte les trois utilisateurs de test et 
 ## Sécurité : état actuel
 
 - La **Gateway** exige un token Keycloak, sauf pour `/api/auth/**` et Swagger. Elle n'accepte les appels d'un navigateur que depuis http://localhost:4200 (CORS).
-- `pharmacy-service` et `notification-service` vérifient aussi le token et les rôles, et lisent l'utilisateur dans le token (`securite/UtilisateurCourant.java`) :
-  - `notification-service` ignore l'en-tête `X-Utilisateur-Id`. Chacun ne lit et ne modifie que ses notifications et ses préférences ; celle d'un autre renvoie 403.
-  - `pharmacy-service` accepte cet en-tête seulement s'il est égal au claim, sinon il répond 403.
+- `pharmacy-service`, `reservation-service` et `notification-service` vérifient aussi le token et les rôles, et lisent l'utilisateur dans le token (`securite/UtilisateurCourant.java`) :
+  - `notification-service` et `reservation-service` ignorent les en-têtes d'identité (`X-Utilisateur-Id` / `X-User-Id`). Chacun ne lit et ne modifie que ses propres ressources (ou celles de sa pharmacie pour le pharmacien).
+  - `pharmacy-service` accepte `X-Utilisateur-Id` seulement s'il est égal au claim, sinon il répond 403.
 - `user-service` utilise son **propre JWT**, que la Gateway refuse. `/api/utilisateurs/moi`, `/api/utilisateurs/{id}/statut` et `/api/demandes-pharmacien/**` ne sont donc utilisables qu'en direct, sur le port 8081.
-- `catalog-service`, `inventory-service`, `reservation-service` et `donation-service` ne vérifient pas les rôles.
+- `inventory-service` et `donation-service` ne vérifient pas les rôles.
 
 Exemples de requêtes pour `user-service` : [API_ENDPOINTS_GUIDE.md](API_ENDPOINTS_GUIDE.md).

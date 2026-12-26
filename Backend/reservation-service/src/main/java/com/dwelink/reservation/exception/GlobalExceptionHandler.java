@@ -3,6 +3,7 @@ package com.dwelink.reservation.exception;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -29,14 +30,34 @@ public class GlobalExceptionHandler {
         return reponse(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> roleInsuffisant(AccessDeniedException ex) {
+        return reponse(HttpStatus.FORBIDDEN, "Accès refusé : rôle insuffisant pour cette opération");
+    }
+
     @ExceptionHandler(ReservationIntrouvableException.class)
     public ResponseEntity<Map<String, Object>> introuvable(ReservationIntrouvableException ex) {
+        return reponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(RessourceIntrouvableException.class)
+    public ResponseEntity<Map<String, Object>> ressourceIntrouvable(RessourceIntrouvableException ex) {
         return reponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(ConflitException.class)
     public ResponseEntity<Map<String, Object>> conflit(ConflitException ex) {
         return reponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ReponseDistanteInvalideException.class)
+    public ResponseEntity<Map<String, Object>> reponseDistanteInvalide(ReponseDistanteInvalideException ex) {
+        return reponse(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<Map<String, Object>> serviceIndisponible(ServiceIndisponibleException ex) {
+        return reponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

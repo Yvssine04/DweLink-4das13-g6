@@ -75,7 +75,7 @@ Angular 22 · Java 17 · Spring Boot · Spring Cloud (Gateway, Eureka, OpenFeign
 
 Prérequis : Docker Desktop et un JDK 17 ou plus récent.
 
-Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MongoDB, `user-service`, `pharmacy-service`, `notification-service` et le frontend. Il faut d'abord générer les jars des services Java (PowerShell, depuis la racine du dépôt) :
+Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MySQL, MongoDB, `user-service`, `pharmacy-service`, `catalog-service`, `reservation-service`, `notification-service` et le frontend. Il faut d'abord générer les jars des services Java (PowerShell, depuis la racine du dépôt) :
 
 ```powershell
 # Une seule fois : fichiers de configuration locaux, non versionnés
@@ -83,7 +83,7 @@ Copy-Item Backend/pharmacy-service/src/main/resources/application.properties.exa
 Copy-Item Backend/notification-service/src/main/resources/application.properties.example Backend/notification-service/src/main/resources/application.properties
 
 # Génération des jars
-foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'notification-service') {
+foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'catalog-service', 'reservation-service', 'notification-service') {
   .\Backend\pharmacy-service\mvnw.cmd -f "Backend/$service/pom.xml" clean package -DskipTests
 }
 
@@ -95,8 +95,8 @@ L'application s'ouvre sur http://localhost:4200. Les composants démarrent dans 
 | Ordre | Composant | Conteneurs |
 |---|---|---|
 | 1 | Eureka | `eureka-server` |
-| 2 | Bases de données | `postgres`, `mongo` (avec `rabbitmq` et `keycloak`) |
-| 3 | Microservices | `user-service`, `pharmacy-service`, `notification-service`, puis `donnees-test` |
+| 2 | Bases de données | `postgres`, `mysql`, `mongo` (avec `rabbitmq` et `keycloak`) |
+| 3 | Microservices | `user-service`, `pharmacy-service`, `catalog-service`, `reservation-service`, `notification-service`, puis `donnees-test` |
 | 4 | Gateway (port 5000) | `gateway` |
 | 5 | Angular (port 4200) | `frontend` |
 
@@ -111,7 +111,7 @@ docker compose -f Backend/docker-compose.yml down -v   # supprime aussi les volu
 docker compose -f Backend/docker-compose.yml up -d
 ```
 
-`catalog-service`, `inventory-service`, `reservation-service` et `donation-service` ne sont pas dans le docker-compose. Ils se lancent à part : voir [Backend/README.md](Backend/README.md).
+`inventory-service` et `donation-service` ne sont pas dans le docker-compose. Ils se lancent à part : voir [Backend/README.md](Backend/README.md).
 
 ### 2. Frontend en développement
 
