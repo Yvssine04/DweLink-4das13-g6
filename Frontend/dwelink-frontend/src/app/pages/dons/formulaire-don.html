@@ -18,7 +18,7 @@
         <div class="feuille-jauge" aria-hidden="true"><span [style.width.%]="remplis() * 25"></span></div>
       </div>
 
-      <fieldset class="feuille-bloc" [class.complet]="medicament()">
+      <fieldset class="feuille-bloc" [class.complet]="nomMedicament()">
         <legend><span class="feuille-icone"><i class="bi bi-capsule" aria-hidden="true"></i></span>Quel médicament donnez-vous ?</legend>
         @if (medicament(); as m) {
           <div class="don-choisi">
@@ -26,6 +26,11 @@
             <div><strong>{{ m.nomCommercial }}</strong><small>{{ m.forme | libelle }}@if (m.laboratoire) { · {{ m.laboratoire }} }</small></div>
             <button type="button" class="bouton bouton-secondaire bouton-petit" (click)="medicamentId.set(null)">Changer</button>
           </div>
+        } @else if (horsListe()) {
+          <label>Nom du médicament (écrit sur la boîte)
+            <input name="nomLibre" required minlength="2" [maxlength]="nomMax" autocomplete="off" [ngModel]="nomLibre()" (ngModelChange)="nomLibre.set($event)">
+          </label>
+          <button type="button" class="bouton bouton-secondaire bouton-petit don-hors-liste" (click)="ecrireLeNom(false)">Choisir plutôt dans la liste</button>
         } @else {
           <label class="champ-icone">
             <span class="masque">Rechercher un médicament</span>
@@ -41,6 +46,7 @@
             } @empty { <p class="discret">Aucun médicament du catalogue ne porte ce nom.</p> }
           </div>
           @if (medicamentsTrouves().length > 6) { <p class="aide">{{ medicamentsTrouves().length - 6 }} autre(s) : précisez le nom.</p> }
+          <button type="button" class="bouton bouton-secondaire bouton-petit don-hors-liste" (click)="ecrireLeNom(true)"><i class="bi bi-pencil" aria-hidden="true"></i>Mon médicament n'est pas dans la liste</button>
         }
       </fieldset>
 
@@ -106,7 +112,7 @@
         @if (quantite()) { <span class="don-boites"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ quantite() }} boîte(s)</span> }
       </div>
       <div class="apercu-corps">
-        <h3 [class.vide]="!medicament()">{{ medicament()?.nomCommercial ?? 'Votre médicament' }}</h3>
+        <h3 [class.vide]="!nomMedicament()">{{ nomMedicament() ?? 'Votre médicament' }}</h3>
         <ul>
           <li [class.vide]="!pharmacie()"><i class="bi bi-shop" aria-hidden="true"></i>{{ pharmacie()?.nom ?? 'Pharmacie à choisir' }}</li>
           <li [class.vide]="!datePeremption()"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ datePeremption() ? 'Périme le ' + (datePeremption() | date: 'd MMMM y') : 'Date de péremption' }}</li>

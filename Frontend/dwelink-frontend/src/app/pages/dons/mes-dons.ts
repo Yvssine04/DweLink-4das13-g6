@@ -40,7 +40,7 @@ export class MesDons implements OnInit {
     const texte = simplifier(this.recherche());
     return this.dons().filter((d) =>
       (!statut || d.statut === statut)
-      && simplifier(`${this.referentiel.nomMedicament(d.medicamentId)} ${this.referentiel.nomPharmacie(d.pharmacieId)}`).includes(texte));
+      && simplifier(`${this.referentiel.nomMedicamentDon(d)} ${this.referentiel.nomPharmacie(d.pharmacieId)}`).includes(texte));
   });
 
   ngOnInit(): void {

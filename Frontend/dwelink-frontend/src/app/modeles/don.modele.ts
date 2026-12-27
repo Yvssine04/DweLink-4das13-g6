@@ -5,7 +5,9 @@ export type StatutDon = (typeof STATUTS_DON)[number];
 export interface DonBase {
   donateurId: number;
   pharmacieId: number;
-  medicamentId: number;
+  /** null pour un médicament hors catalogue : son nom est alors dans nomMedicament. */
+  medicamentId: number | null;
+  nomMedicament?: string | null;
   quantite: number;
   /** Format yyyy-MM-dd */
   datePeremption: string;
@@ -65,9 +67,9 @@ export interface PageDons {
   totalElements: number;
 }
 
-/** Requetes securisees : identite extraite du JWT par le backend. */
+/** Requetes securisees : identite extraite du JWT par le backend. medicamentId ou nomMedicament, jamais les deux. */
 export type CreationDonRequete = Pick<DonBase,
-  'pharmacieId' | 'medicamentId' | 'quantite' | 'datePeremption'>;
+  'pharmacieId' | 'medicamentId' | 'nomMedicament' | 'quantite' | 'datePeremption'>;
 
 export type CreationControleDonRequete = Omit<ControleDonRequete,
   'pharmacienId' | 'don'>;

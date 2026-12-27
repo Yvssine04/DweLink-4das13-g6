@@ -1,6 +1,7 @@
 package tn.dwelink.donationservice.entity;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -39,8 +40,11 @@ public class Don {
     @NotNull
     private Long pharmacieId;
 
-    @NotNull
+    /** Null pour un médicament hors catalogue : son nom est alors dans nomMedicament. */
     private Long medicamentId;
+
+    @Column(length = 120)
+    private String nomMedicament;
 
     @NotNull
     @Positive

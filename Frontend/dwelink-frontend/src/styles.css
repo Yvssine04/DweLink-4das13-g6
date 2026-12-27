@@ -3634,6 +3634,7 @@ html:has(.fiche-resa[open]) { overflow: hidden; }
 .don-choix strong, .don-choix small, .don-choisi strong, .don-choisi small { display: block; line-height: 1.35; overflow-wrap: anywhere; }
 .don-choix small, .don-choisi small { color: var(--texte-discret); }
 .don-choisi { border-color: var(--menthe); }
+.don-hors-liste { margin-top: 0.8rem; }
 .don-choisi > div { flex: 1; min-width: 0; }
 .don-choix .visuel, .don-choisi .visuel, .don-croix { width: 2.9rem; height: 2.9rem; border-radius: 13px; font-size: 1.4rem; }
 .don-choix .visuel img, .don-choisi .visuel img { padding: 0.2rem; }

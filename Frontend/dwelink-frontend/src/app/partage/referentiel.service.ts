@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Medicament } from '../modeles/catalogue.modele';
+import { DonBase } from '../modeles/don.modele';
 import { Pharmacie } from '../modeles/pharmacie.modele';
 import { CatalogueService } from '../services/catalogue.service';
 import { PharmacieService } from '../services/pharmacie.service';
@@ -30,12 +31,17 @@ export class ReferentielService {
     this.pharmacieService.rechercher().subscribe({ next: (liste) => this.pharmacies.set(liste), error: () => {} });
   }
 
-  medicament(id: number): Medicament | undefined {
-    return this.medicamentsParId().get(id);
+  medicament(id: number | null): Medicament | undefined {
+    return id === null ? undefined : this.medicamentsParId().get(id);
   }
 
   nomMedicament(id: number): string {
     return this.medicament(id)?.nomCommercial ?? `Médicament n° ${id}`;
+  }
+
+  /** Nom du catalogue, ou nom écrit par le donateur si le médicament n'y est pas. */
+  nomMedicamentDon(don: Pick<DonBase, 'medicamentId' | 'nomMedicament'>): string {
+    return don.medicamentId === null ? (don.nomMedicament ?? 'Médicament hors catalogue') : this.nomMedicament(don.medicamentId);
   }
 
   nomPharmacie(id: number): string {

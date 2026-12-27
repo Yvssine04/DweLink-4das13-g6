@@ -80,7 +80,7 @@
           <span class="don-boites"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ d.quantite }} boîte(s)</span>
         </div>
         <div class="don-carte-corps">
-          <h2>{{ referentiel.nomMedicament(d.medicamentId) }}</h2>
+          <h2>{{ referentiel.nomMedicamentDon(d) }}</h2>
           <p class="don-lieu"><i class="bi bi-shop" aria-hidden="true"></i>{{ referentiel.nomPharmacie(d.pharmacieId) }}</p>
           <ol class="don-parcours" aria-label="Avancement du don">
             @for (e of etapes(d); track $index) { <li [class]="e.etat">{{ e.libelle }}</li> }

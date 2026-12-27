@@ -21,7 +21,9 @@
             @for (d of affiches(); track d.id) {
               <tr>
                 <td><a [routerLink]="['/dons', d.id]">N° {{ d.id }}</a></td>
-                <td>{{ referentiel.nomMedicament(d.medicamentId) }}</td>
+                <td>{{ referentiel.nomMedicamentDon(d) }}
+                  @if (d.medicamentId === null) { <span class="badge-peche">Médicament hors catalogue</span> }
+                </td>
                 <td class="nombre">{{ d.quantite }}</td>
                 <td>{{ d.datePeremption | date: 'dd/MM/y' }}</td>
                 <td><app-statut [valeur]="d.statut" /></td>

@@ -10,7 +10,6 @@ import org.springframework.web.server.ResponseStatusException;
 import tn.dwelink.donationservice.entity.ControleDon;
 import tn.dwelink.donationservice.entity.Don;
 import tn.dwelink.donationservice.entity.RemiseSolidaire;
-import tn.dwelink.donationservice.client.MedicamentResponse;
 import tn.dwelink.donationservice.client.PharmacieResponse;
 import tn.dwelink.donationservice.enums.StatutDon;
 import tn.dwelink.donationservice.producteur.EvenementDon;
@@ -22,6 +21,9 @@ import java.util.List;
 
 @Service
 public class DonServiceImpl implements IDonService {
+
+    private static final int NOM_MIN = 2;
+    private static final int NOM_MAX = 120;
 
     private final DonRepository donRepository;
     private final DonValidationService donValidationService;
@@ -37,13 +39,13 @@ public class DonServiceImpl implements IDonService {
     @Override
     @Transactional
     public Don addDon(Don don) {
-        MedicamentResponse medicament = donValidationService.verifierMedicament(don.getMedicamentId());
+        String nomMedicament = verifierMedicament(don);
         PharmacieResponse pharmacie = donValidationService.verifierPharmacie(don.getPharmacieId());
         prepareRelations(don);
         Don enregistre = donRepository.save(don);
         eventPublisher.publishEvent(new EvenementDon(
                 TypeEvenementDon.DON_PROPOSE, enregistre.getId(), pharmacie.titulaireId(),
-                medicament.nomCommercial(), pharmacie.nom(), enregistre.getQuantite(), LocalDateTime.now()));
+                nomMedicament, pharmacie.nom(), enregistre.getQuantite(), LocalDateTime.now()));
         return enregistre;
     }
 
@@ -51,7 +53,7 @@ public class DonServiceImpl implements IDonService {
     @Transactional
     public Don updateDon(Long id, Don don) {
         retrieveDon(id);
-        donValidationService.verifierMedicament(don.getMedicamentId());
+        verifierMedicament(don);
         donValidationService.verifierPharmacie(don.getPharmacieId());
         don.setId(id);
         prepareRelations(don);
@@ -153,11 +155,33 @@ public class DonServiceImpl implements IDonService {
                     "Seul un don accepte peut etre marque comme recu");
         }
 
-        donValidationService.verifierMedicament(don.getMedicamentId());
+        verifierMedicament(don);
         donValidationService.verifierPharmacie(don.getPharmacieId());
 
         don.setStatut(StatutDon.RECU);
         return donRepository.save(don);
+    }
+
+    /**
+     * Le don porte soit un medicament du catalogue, verifie aupres de catalog-service, soit un nom libre.
+     * Renvoie le nom du medicament.
+     */
+    private String verifierMedicament(Don don) {
+        if (don.getMedicamentId() != null) {
+            don.setNomMedicament(null);
+            return donValidationService.verifierMedicament(don.getMedicamentId()).nomCommercial();
+        }
+        String nom = don.getNomMedicament() == null ? "" : don.getNomMedicament().trim();
+        if (nom.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Choisissez un médicament de la liste ou écrivez son nom");
+        }
+        if (nom.length() < NOM_MIN || nom.length() > NOM_MAX) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le nom du médicament doit contenir entre " + NOM_MIN + " et " + NOM_MAX + " caractères");
+        }
+        don.setNomMedicament(nom);
+        return nom;
     }
 
     private void verifierDonEnAttente(Don don) {

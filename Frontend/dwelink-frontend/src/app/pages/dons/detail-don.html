@@ -11,7 +11,8 @@
       <app-visuel-medicament [medicament]="referentiel.medicament(d.medicamentId) ?? sansVisuel" />
       <div class="resa-hero-texte">
         <span class="resa-hero-surtitre">Don n° {{ d.id }}</span>
-        <h1>{{ referentiel.nomMedicament(d.medicamentId) }}</h1>
+        <h1>{{ referentiel.nomMedicamentDon(d) }}</h1>
+        @if (d.medicamentId === null && authentification.estPharmacien()) { <span class="badge-peche">Médicament hors catalogue</span> }
         <p><i class="bi bi-box-seam" aria-hidden="true"></i>{{ d.quantite }} boîte(s)
           <span class="resa-hero-sep" aria-hidden="true">•</span>
           <i class="bi bi-shop" aria-hidden="true"></i><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></p>
@@ -144,7 +145,10 @@
       <section class="carte">
         <h2><i class="bi bi-info-circle" aria-hidden="true"></i>Résumé</h2>
         <dl class="resa-infos">
-          <div><dt>Médicament</dt><dd><a [routerLink]="['/medicaments', d.medicamentId]">{{ referentiel.nomMedicament(d.medicamentId) }}</a></dd></div>
+          <div><dt>Médicament</dt><dd>
+            @if (d.medicamentId !== null) { <a [routerLink]="['/medicaments', d.medicamentId]">{{ referentiel.nomMedicamentDon(d) }}</a> }
+            @else { {{ referentiel.nomMedicamentDon(d) }} }
+          </dd></div>
           <div><dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></dd></div>
           @if (!estDonateur()) { <div><dt>Donateur</dt><dd>{{ nomDonateur() || ("N° " + d.donateurId) }}</dd></div> }
           <div><dt>Boîtes</dt><dd>{{ d.quantite }}</dd></div>
