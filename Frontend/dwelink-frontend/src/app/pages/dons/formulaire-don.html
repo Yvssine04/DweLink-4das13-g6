@@ -1,28 +1,122 @@
-<div class="page-etroite">
-  <a routerLink="/dons" class="retour">Mes dons</a>
-  <h1>{{ id() ? 'Modifier le don' : 'Proposer un don' }}</h1>
-  <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+<section class="bandeau-page">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-gift-fill" aria-hidden="true"></i>Espace donateur</span>
+    <h1>Proposer un don</h1>
+    <p>Choisissez le médicament et la pharmacie. Elle est prévenue tout de suite et vous répond sur DweLink.</p>
+    <div class="bandeau-page-chips">
+      <a routerLink="/dons" class="chip-action"><i class="bi bi-arrow-left" aria-hidden="true"></i>Mes dons</a>
+    </div>
+  </div>
+  <img src="illustrations/don.svg" alt="" width="420" height="260">
+</section>
 
-  @if (etat() === 'pret') {
-    <form #f="ngForm" class="carte" (ngSubmit)="enregistrer()">
-      <label>Médicament
-        <select name="medicament" required [(ngModel)]="formulaire().medicamentId">
-          <option [ngValue]="null" disabled>Choisir…</option>
-          @for (m of referentiel.medicamentsActifs(); track m.id) { <option [ngValue]="m.id">{{ m.nomCommercial }}</option> }
-        </select>
-      </label>
-      <label>Pharmacie
-        <select name="pharmacie" required [(ngModel)]="formulaire().pharmacieId">
-          <option [ngValue]="null" disabled>Choisir…</option>
-          @for (p of referentiel.pharmacies(); track p.id) { <option [ngValue]="p.id">{{ p.nom }}, {{ p.ville }}</option> }
-        </select>
-      </label>
-      <label>Nombre de boîtes <input type="number" name="quantite" step="1" min="1" required [(ngModel)]="formulaire().quantite"></label>
-      <label>Date de péremption
-        <input type="date" name="datePeremption" required [min]="aujourdhui" [(ngModel)]="formulaire().datePeremption">
-      </label>
-      <p class="aide">Les médicaments périmés ne sont pas acceptés. La pharmacie contrôlera les boîtes.</p>
-      <button class="bouton" [disabled]="f.invalid || envoi()">{{ id() ? 'Enregistrer' : 'Proposer le don' }}</button>
+<div class="creation">
+  <div class="feuille-scene">
+    <form #f="ngForm" class="feuille" (ngSubmit)="enregistrer()">
+      <div class="feuille-progression">
+        <span>{{ remplis() === 4 ? 'Tout est prêt' : remplis() + ' sur 4 informations' }}</span>
+        <div class="feuille-jauge" aria-hidden="true"><span [style.width.%]="remplis() * 25"></span></div>
+      </div>
+
+      <fieldset class="feuille-bloc" [class.complet]="medicament()">
+        <legend><span class="feuille-icone"><i class="bi bi-capsule" aria-hidden="true"></i></span>Quel médicament donnez-vous ?</legend>
+        @if (medicament(); as m) {
+          <div class="don-choisi">
+            <app-visuel-medicament [medicament]="m" />
+            <div><strong>{{ m.nomCommercial }}</strong><small>{{ m.forme | libelle }}@if (m.laboratoire) { · {{ m.laboratoire }} }</small></div>
+            <button type="button" class="bouton bouton-secondaire bouton-petit" (click)="medicamentId.set(null)">Changer</button>
+          </div>
+        } @else {
+          <label class="champ-icone">
+            <span class="masque">Rechercher un médicament</span>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="rechercheMedicament" placeholder="Nom écrit sur la boîte" autocomplete="off" [ngModel]="rechercheMedicament()" (ngModelChange)="rechercheMedicament.set($event)">
+          </label>
+          <div class="don-choix">
+            @for (m of medicamentsTrouves().slice(0, 6); track m.id) {
+              <button type="button" (click)="medicamentId.set(m.id)">
+                <app-visuel-medicament [medicament]="m" />
+                <span><strong>{{ m.nomCommercial }}</strong><small>{{ m.forme | libelle }}</small></span>
+              </button>
+            } @empty { <p class="discret">Aucun médicament du catalogue ne porte ce nom.</p> }
+          </div>
+          @if (medicamentsTrouves().length > 6) { <p class="aide">{{ medicamentsTrouves().length - 6 }} autre(s) : précisez le nom.</p> }
+        }
+      </fieldset>
+
+      <fieldset class="feuille-bloc bloc-menthe" [class.complet]="pharmacie()">
+        <legend><span class="feuille-icone"><i class="bi bi-shop" aria-hidden="true"></i></span>Où le déposer ?</legend>
+        @if (pharmacie(); as p) {
+          <div class="don-choisi">
+            <span class="don-croix" aria-hidden="true"><i class="bi bi-shop-window"></i></span>
+            <div><strong>{{ p.nom }}</strong><small>{{ p.adresse || p.ville }}</small></div>
+            <button type="button" class="bouton bouton-secondaire bouton-petit" (click)="pharmacieChoisie.set(null)">Changer</button>
+          </div>
+        } @else {
+          <label class="champ-icone">
+            <span class="masque">Rechercher une pharmacie</span>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="recherchePharmacie" placeholder="Nom ou ville" autocomplete="off" [ngModel]="recherchePharmacie()" (ngModelChange)="recherchePharmacie.set($event)">
+          </label>
+          <div class="don-choix">
+            @for (p of pharmaciesTrouvees().slice(0, 6); track p.id) {
+              <button type="button" (click)="pharmacieChoisie.set(p.id)">
+                <span class="don-croix" aria-hidden="true"><i class="bi bi-shop-window"></i></span>
+                <span><strong>{{ p.nom }}</strong><small>{{ p.ville }}</small></span>
+              </button>
+            } @empty { <p class="discret">Aucune pharmacie trouvée.</p> }
+          </div>
+          @if (pharmaciesTrouvees().length > 6) { <p class="aide">{{ pharmaciesTrouvees().length - 6 }} autre(s) : précisez le nom ou la ville.</p> }
+        }
+      </fieldset>
+
+      <fieldset class="feuille-bloc bloc-lavande" [class.complet]="quantite() && datePeremption()">
+        <legend><span class="feuille-icone"><i class="bi bi-box-seam" aria-hidden="true"></i></span>Les boîtes</legend>
+        <div class="feuille-champs">
+          <label>Nombre de boîtes
+            <span class="quantite">
+              <button type="button" aria-label="Une boîte de moins" [disabled]="(quantite() ?? 1) <= 1" (click)="ajouter(-1)"><i class="bi bi-dash-lg" aria-hidden="true"></i></button>
+              <input type="number" name="quantite" step="1" min="1" required [ngModel]="quantite()" (ngModelChange)="quantite.set($event)">
+              <button type="button" aria-label="Une boîte de plus" (click)="ajouter(1)"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+            </span>
+          </label>
+          <label>Date de péremption
+            <input type="date" name="datePeremption" required [min]="aujourdhui" [ngModel]="datePeremption()" (ngModelChange)="datePeremption.set($event)">
+          </label>
+        </div>
+        @if (bientotPerime()) {
+          <p class="don-alerte"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>La date est proche : la pharmacie pourrait refuser ces boîtes.</p>
+        } @else {
+          <p class="aide">Si les dates diffèrent, indiquez la plus proche. Les médicaments périmés ne sont pas acceptés.</p>
+        }
+      </fieldset>
+
+      <button class="bouton feuille-envoyer" [disabled]="f.invalid || remplis() < 4 || envoi()">
+        <i class="bi bi-send" aria-hidden="true"></i>{{ envoi() ? 'Envoi…' : 'Proposer le don' }}
+      </button>
     </form>
-  }
+  </div>
+
+  <aside class="apercu-pharmacie" aria-label="Aperçu du don">
+    <h2><i class="bi bi-eye" aria-hidden="true"></i>Votre colis solidaire</h2>
+    <article class="apercu-carte don-colis">
+      <div class="don-colis-haut">
+        <app-visuel-medicament [medicament]="medicament() ?? sansVisuel" />
+        <span class="don-ruban" aria-hidden="true"><i class="bi bi-heart-fill"></i></span>
+        @if (quantite()) { <span class="don-boites"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ quantite() }} boîte(s)</span> }
+      </div>
+      <div class="apercu-corps">
+        <h3 [class.vide]="!medicament()">{{ medicament()?.nomCommercial ?? 'Votre médicament' }}</h3>
+        <ul>
+          <li [class.vide]="!pharmacie()"><i class="bi bi-shop" aria-hidden="true"></i>{{ pharmacie()?.nom ?? 'Pharmacie à choisir' }}</li>
+          <li [class.vide]="!datePeremption()"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ datePeremption() ? 'Périme le ' + (datePeremption() | date: 'd MMMM y') : 'Date de péremption' }}</li>
+        </ul>
+      </div>
+    </article>
+    <ol class="don-ensuite">
+      <li><strong>La pharmacie répond</strong><span>Vous recevez une notification.</span></li>
+      <li><strong>Vous déposez les boîtes</strong><span>Elle contrôle l'emballage et la date.</span></li>
+      <li><strong>Elle les remet</strong><span>Vous suivez chaque remise.</span></li>
+    </ol>
+  </aside>
 </div>

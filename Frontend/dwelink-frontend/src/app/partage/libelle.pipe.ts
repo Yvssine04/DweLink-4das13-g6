@@ -43,6 +43,8 @@ const LIBELLES: Record<string, string> = {
   INFORMATION: 'Information',
   GARDE: 'Garde',
   PHARMACIE: 'Pharmacie',
+  UTILISATEUR: 'Utilisateur',
+  DEMANDE_PHARMACIEN: 'Demande pharmacien',
   // Catalogue
   COMPRIME: 'Comprimé',
   GELULE: 'Gélule',

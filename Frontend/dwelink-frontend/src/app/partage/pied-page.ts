@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthentificationService } from '../securite/authentification.service';
  
 @Component({
   selector: 'app-pied-page',
@@ -28,7 +29,7 @@ import { RouterLink } from '@angular/router';
           <ul>
             <li><a routerLink="/pharmacies">Pharmacies</a></li>
             <li><a routerLink="/reservations/nouvelle">Réserver</a></li>
-            <li><a routerLink="/dons/nouveau">Proposer un don</a></li>
+            @if (authentification.peutProposerDon()) { <li><a routerLink="/dons/nouveau">Proposer un don</a></li> }
           </ul>
         </nav>
         <nav aria-label="Compte">
@@ -47,5 +48,7 @@ import { RouterLink } from '@angular/router';
     </footer>
   `,
 })
-export class PiedPage {}
+export class PiedPage {
+  protected readonly authentification = inject(AuthentificationService);
+}
  

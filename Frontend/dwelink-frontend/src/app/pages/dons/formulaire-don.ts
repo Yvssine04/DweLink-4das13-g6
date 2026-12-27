@@ -1,76 +1,80 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Don } from '../../modeles/don.modele';
-import { aujourdhui } from '../../partage/dates';
-import { Etat, EtatListe } from '../../partage/etat-liste';
+import { aujourdhui, joursRestants } from '../../partage/dates';
+import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
+import { simplifier } from '../../partage/simplifier';
+import { SANS_VISUEL, VisuelMedicament } from '../../partage/visuel-medicament';
 import { DonService } from '../../services/don.service';
 
-interface ChampsDon {
-  pharmacieId: number | null;
-  medicamentId: number | null;
-  quantite: number | null;
-  datePeremption: string;
-}
+/** En dessous de ce délai, on prévient le donateur que la pharmacie peut refuser. */
+const JOURS_ALERTE = 60;
 
-/** Proposition (sans identifiant dans l'URL) ou modification d'un don en attente. */
+/** Proposition d'un don à une pharmacie, avec un aperçu qui se remplit pendant la saisie. */
 @Component({
   selector: 'app-formulaire-don',
-  imports: [FormsModule, RouterLink, EtatListe],
+  imports: [DatePipe, FormsModule, RouterLink, LibellePipe, VisuelMedicament],
   templateUrl: './formulaire-don.html',
 })
 export class FormulaireDon implements OnInit {
   private readonly donService = inject(DonService);
   private readonly messages = inject(MessageService);
   private readonly router = inject(Router);
-  protected readonly referentiel = inject(ReferentielService);
+  private readonly referentiel = inject(ReferentielService);
 
-  readonly id = input<string>();
   /** Pharmacie présélectionnée (paramètre d'URL). */
   readonly pharmacieId = input<string>();
 
   protected readonly aujourdhui = aujourdhui();
-  protected readonly etat = signal<Etat>('pret');
+  protected readonly sansVisuel = SANS_VISUEL;
   protected readonly envoi = signal(false);
-  protected readonly formulaire = signal<ChampsDon>({
-    pharmacieId: null, medicamentId: null, quantite: null, datePeremption: '',
+
+  protected readonly medicamentId = signal<number | null>(null);
+  protected readonly pharmacieChoisie = linkedSignal<number | null>(() => Number(this.pharmacieId()) || null);
+  protected readonly quantite = signal<number | null>(1);
+  protected readonly datePeremption = signal('');
+  protected readonly rechercheMedicament = signal('');
+  protected readonly recherchePharmacie = signal('');
+
+  protected readonly medicament = computed(() => this.referentiel.medicamentsActifs().find((m) => m.id === this.medicamentId()));
+  protected readonly pharmacie = computed(() => this.referentiel.pharmacies().find((p) => p.id === this.pharmacieChoisie()));
+  protected readonly medicamentsTrouves = computed(() => {
+    const texte = simplifier(this.rechercheMedicament());
+    return this.referentiel.medicamentsActifs().filter((m) => simplifier(m.nomCommercial).includes(texte));
   });
-  private don: Don | null = null;
+  protected readonly pharmaciesTrouvees = computed(() => {
+    const texte = simplifier(this.recherchePharmacie());
+    return this.referentiel.pharmacies().filter((p) => simplifier(`${p.nom} ${p.ville}`).includes(texte));
+  });
+  protected readonly bientotPerime = computed(() => {
+    const date = this.datePeremption();
+    return !!date && joursRestants(date) < JOURS_ALERTE;
+  });
+  /** Nombre d'informations déjà données, sur 4. */
+  protected readonly remplis = computed(() =>
+    [this.medicament(), this.pharmacie(), this.quantite(), this.datePeremption()].filter(Boolean).length);
 
   ngOnInit(): void {
     this.referentiel.chargerMedicaments();
     this.referentiel.chargerPharmacies();
-    this.formulaire.update((f) => ({ ...f, pharmacieId: Number(this.pharmacieId()) || null }));
-    this.charger();
   }
 
-  protected charger(): void {
-    const id = this.id();
-    if (!id) return;
-    this.etat.set('chargement');
-    this.donService.trouver(Number(id)).subscribe({
-      next: (don) => {
-        this.don = don;
-        const { pharmacieId, medicamentId, quantite, datePeremption } = don;
-        this.formulaire.set({ pharmacieId, medicamentId, quantite, datePeremption });
-        this.etat.set('pret');
-      },
-      error: () => this.etat.set('erreur'),
-    });
+  protected ajouter(nombre: number): void {
+    this.quantite.update((q) => Math.max(1, (q ?? 0) + nombre));
   }
 
   protected enregistrer(): void {
-    const { pharmacieId, medicamentId, quantite, datePeremption } = this.formulaire();
-    if (pharmacieId === null || medicamentId === null || quantite === null) return;
-    const champs = { pharmacieId, medicamentId, quantite, datePeremption };
-    // En modification, on repart du don complet pour ne pas perdre son contrôle ni ses remises
+    const medicamentId = this.medicamentId();
+    const pharmacieId = this.pharmacieChoisie();
+    const quantite = this.quantite();
+    if (medicamentId === null || pharmacieId === null || quantite === null) return;
     this.envoi.set(true);
-    const appel = this.don ? this.donService.modifier(this.don.id, { ...this.don, ...champs }) : this.donService.creer(champs);
-    appel.subscribe({
+    this.donService.creer({ medicamentId, pharmacieId, quantite, datePeremption: this.datePeremption() }).subscribe({
       next: (don) => {
-        this.messages.succes(this.don ? 'Don modifié.' : 'Don proposé à la pharmacie.');
+        this.messages.succes('Don proposé. La pharmacie est prévenue.');
         void this.router.navigate(['/dons', don.id]);
       },
       error: () => this.envoi.set(false),

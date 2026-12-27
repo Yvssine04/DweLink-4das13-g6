@@ -21,10 +21,19 @@ public class UtilisateurProducteur {
     @TransactionalEventListener
     public void publier(EvenementUtilisateur evenement) {
         try {
-            rabbitTemplate.convertAndSend(RabbitMQConfig.UTILISATEUR_QUEUE, evenement);
+            rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE, cleDeRoutage(evenement.type()), evenement);
             log.info("Événement utilisateur envoyé à RabbitMQ : {}", evenement);
         } catch (AmqpException e) {
             log.error("Événement utilisateur non envoyé à RabbitMQ : {}", evenement, e);
         }
+    }
+
+    private static String cleDeRoutage(TypeEvenement type) {
+        return switch (type) {
+            case UTILISATEUR_INSCRIT -> RabbitMQConfig.CLE_INSCRIT;
+            case DEMANDE_PHARMACIEN_DEPOSEE -> RabbitMQConfig.CLE_DEMANDE_DEPOSEE;
+            case DEMANDE_PHARMACIEN_DECIDEE -> RabbitMQConfig.CLE_DEMANDE_DECIDEE;
+            case STATUT_COMPTE_MODIFIE -> RabbitMQConfig.CLE_STATUT_MODIFIE;
+        };
     }
 }

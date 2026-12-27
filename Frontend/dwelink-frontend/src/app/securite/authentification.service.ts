@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 
-export type Role = 'ADMIN' | 'PHARMACIEN';
+export type Role = 'ADMIN' | 'PHARMACIEN' | 'DONATEUR';
 
 /** Claims du token Keycloak utilisés par l'interface. */
 interface ClaimsDweLink {
@@ -90,6 +90,8 @@ export class AuthentificationService {
   readonly estAdmin = computed(() => this.roles().includes('ADMIN'));
   readonly estPharmacien = computed(() => this.roles().includes('PHARMACIEN'));
   readonly estDonateur = computed(() => this.rolesUserService().includes('DONATEUR'));
+  /** Un visiteur voit aussi les liens de don : ils mènent à la page de connexion. */
+  readonly peutProposerDon = computed(() => !this.estConnecte() || this.estDonateur());
   readonly libelleRole = computed(() => {
     if (this.estAdmin()) return 'Administrateur';
     if (this.estPharmacien()) return 'Pharmacien';
@@ -98,7 +100,7 @@ export class AuthentificationService {
   });
 
   aUnDesRoles(roles: Role[]): boolean {
-    return roles.some((role) => this.roles().includes(role));
+    return roles.some((role) => (role === 'DONATEUR' ? this.estDonateur() : this.roles().includes(role)));
   }
 
   /** Ouvre la session. En cas d'échec, l'erreur levée contient un message à afficher. */

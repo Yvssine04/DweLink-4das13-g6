@@ -4,13 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Don } from '../../modeles/don.modele';
-import { aujourdhui } from '../../partage/dates';
+import { aujourdhui, joursRestants } from '../../partage/dates';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { Statut } from '../../partage/statut';
 import { AuthentificationService } from '../../securite/authentification.service';
+import { SANS_VISUEL, VisuelMedicament } from '../../partage/visuel-medicament';
 import { DonService } from '../../services/don.service';
+import { boitesRemises, etapesDon, messageDon } from './avancement-don';
 
 interface FormulaireControleDon {
   emballageIntact: boolean;
@@ -28,7 +30,7 @@ interface FormulaireRemiseDon {
 /** Fiche d'un don : le donateur l'annule, le pharmacien décide, contrôle et remet. */
 @Component({
   selector: 'app-detail-don',
-  imports: [DatePipe, FormsModule, RouterLink, EtatListe, Statut],
+  imports: [DatePipe, FormsModule, RouterLink, EtatListe, Statut, VisuelMedicament],
   templateUrl: './detail-don.html',
 })
 export class DetailDon implements OnInit {
@@ -40,15 +42,23 @@ export class DetailDon implements OnInit {
   readonly id = input.required({ transform: numberAttribute });
 
   protected readonly aujourdhui = aujourdhui();
+  protected readonly joursRestants = joursRestants;
+  protected readonly sansVisuel = SANS_VISUEL;
+  protected readonly message = messageDon;
   protected readonly etat = signal<Etat>('chargement');
   protected readonly don = signal<Don | null>(null);
   protected readonly envoi = signal(false);
   protected readonly estDonateur = computed(() => this.don()?.donateurId === this.authentification.utilisateurId());
-  protected readonly resteARemettre = computed(() => {
+  protected readonly etapes = computed(() => {
     const don = this.don();
-    if (!don) return 0;
-    return don.quantite - (don.remisesSolidaires ?? []).reduce((somme, r) => somme + r.quantite, 0);
+    return don ? etapesDon(don) : [];
   });
+  protected readonly pharmacie = computed(() => this.referentiel.pharmacies().find((p) => p.id === this.don()?.pharmacieId));
+  protected readonly remises = computed(() => {
+    const don = this.don();
+    return don ? boitesRemises(don) : 0;
+  });
+  protected readonly resteARemettre = computed(() => (this.don()?.quantite ?? 0) - this.remises());
 
   protected readonly controle = signal<FormulaireControleDon>({
     emballageIntact: true, dateValide: true, accepte: true, motifRefus: '',
@@ -82,7 +92,6 @@ export class DetailDon implements OnInit {
   protected decider(statut: 'ACCEPTE' | 'REFUSE'): void {
     this.executer(this.donService.decider(this.id(), statut), statut === 'ACCEPTE' ? 'Don accepté.' : 'Don refusé.');
   }
-
 
   protected marquerRecu(): void {
     this.executer(this.donService.marquerRecu(this.id()), 'Don marqué comme reçu.');

@@ -2,6 +2,7 @@ package tn.dwelink.donationservice.service;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,9 +10,14 @@ import org.springframework.web.server.ResponseStatusException;
 import tn.dwelink.donationservice.entity.ControleDon;
 import tn.dwelink.donationservice.entity.Don;
 import tn.dwelink.donationservice.entity.RemiseSolidaire;
+import tn.dwelink.donationservice.client.MedicamentResponse;
+import tn.dwelink.donationservice.client.PharmacieResponse;
 import tn.dwelink.donationservice.enums.StatutDon;
+import tn.dwelink.donationservice.producteur.EvenementDon;
+import tn.dwelink.donationservice.producteur.TypeEvenementDon;
 import tn.dwelink.donationservice.repository.DonRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -19,19 +25,26 @@ public class DonServiceImpl implements IDonService {
 
     private final DonRepository donRepository;
     private final DonValidationService donValidationService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public DonServiceImpl(DonRepository donRepository, DonValidationService donValidationService) {
+    public DonServiceImpl(DonRepository donRepository, DonValidationService donValidationService,
+                          ApplicationEventPublisher eventPublisher) {
         this.donRepository = donRepository;
         this.donValidationService = donValidationService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
     @Transactional
     public Don addDon(Don don) {
-        donValidationService.verifierMedicament(don.getMedicamentId());
-        donValidationService.verifierPharmacie(don.getPharmacieId());
+        MedicamentResponse medicament = donValidationService.verifierMedicament(don.getMedicamentId());
+        PharmacieResponse pharmacie = donValidationService.verifierPharmacie(don.getPharmacieId());
         prepareRelations(don);
-        return donRepository.save(don);
+        Don enregistre = donRepository.save(don);
+        eventPublisher.publishEvent(new EvenementDon(
+                TypeEvenementDon.DON_PROPOSE, enregistre.getId(), pharmacie.titulaireId(),
+                medicament.nomCommercial(), pharmacie.nom(), enregistre.getQuantite(), LocalDateTime.now()));
+        return enregistre;
     }
 
     @Override
@@ -116,7 +129,12 @@ public class DonServiceImpl implements IDonService {
 
         verifierDonEnAttente(don);
         don.setStatut(statut);
-        return donRepository.save(don);
+        Don enregistre = donRepository.save(don);
+        eventPublisher.publishEvent(new EvenementDon(
+                statut == StatutDon.ACCEPTE ? TypeEvenementDon.DON_ACCEPTE : TypeEvenementDon.DON_REFUSE,
+                enregistre.getId(), enregistre.getDonateurId(), null, null,
+                enregistre.getQuantite(), LocalDateTime.now()));
+        return enregistre;
     }
 
     @Override

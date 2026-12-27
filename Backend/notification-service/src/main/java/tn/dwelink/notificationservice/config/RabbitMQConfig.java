@@ -65,4 +65,31 @@ public class RabbitMQConfig {
     public Binding liaisonReservation(Queue reservationQueue, TopicExchange dwelinkExchange) {
         return BindingBuilder.bind(reservationQueue).to(dwelinkExchange).with(CLE_RESERVATION);
     }
+
+    public static final String DON_QUEUE = "donQueue";
+    public static final String CLE_DON = "don.*";
+    public static final String UTILISATEUR_QUEUE = "utilisateurQueue";
+    public static final String CLE_UTILISATEUR = "utilisateur.*";
+
+    /** File durable des événements de donation-service (don.propose, don.accepte, don.refuse). */
+    @Bean
+    public Queue donQueue() {
+        return new Queue(DON_QUEUE, true);
+    }
+
+    @Bean
+    public Binding liaisonDon(Queue donQueue, TopicExchange dwelinkExchange) {
+        return BindingBuilder.bind(donQueue).to(dwelinkExchange).with(CLE_DON);
+    }
+
+    /** File durable des événements de user-service (inscription, demande pour devenir pharmacien, décision). */
+    @Bean
+    public Queue utilisateurQueue() {
+        return new Queue(UTILISATEUR_QUEUE, true);
+    }
+
+    @Bean
+    public Binding liaisonUtilisateur(Queue utilisateurQueue, TopicExchange dwelinkExchange) {
+        return BindingBuilder.bind(utilisateurQueue).to(dwelinkExchange).with(CLE_UTILISATEUR);
+    }
 }

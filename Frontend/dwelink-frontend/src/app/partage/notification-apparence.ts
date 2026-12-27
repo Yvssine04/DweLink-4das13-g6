@@ -21,7 +21,18 @@ export function apparenceNotification(n: NotificationDweLink): ApparenceNotifica
   }
   if (n.type === 'STOCK') return { icone: 'bi-box-seam', etat: 'bi-exclamation-lg', alerte: true };
   if (n.type === 'PHARMACIE') return { icone: 'bi-shop', etat: 'bi-info-lg' };
-  if (n.type.startsWith('DON')) return { icone: 'bi-heart', etat: 'bi-arrow-repeat' };
+  if (n.type.startsWith('DON')) {
+    if (titre.includes('nouveau')) return { icone: 'bi-heart', etat: 'bi-plus-lg' };
+    if (titre.includes('accept')) return { icone: 'bi-heart', etat: 'bi-check-lg' };
+    if (titre.includes('refus')) return { icone: 'bi-heart', etat: 'bi-x-lg', alerte: true };
+    return { icone: 'bi-heart', etat: 'bi-arrow-repeat' };
+  }
+  if (n.type === 'UTILISATEUR') return { icone: 'bi-person', etat: 'bi-plus-lg' };
+  if (n.type === 'DEMANDE_PHARMACIEN') {
+    if (titre.includes('approuv')) return { icone: 'bi-patch-check', etat: 'bi-check-lg' };
+    if (titre.includes('refus')) return { icone: 'bi-patch-check', etat: 'bi-x-lg', alerte: true };
+    return { icone: 'bi-patch-check', etat: 'bi-plus-lg' };
+  }
   return { icone: 'bi-bell', etat: 'bi-info-lg' };
 }
 
@@ -37,8 +48,16 @@ export function lienNotification(n: NotificationDweLink, estAdmin: boolean): str
       return '/pharmacien/stock';
     case 'PHARMACIE':
       return estAdmin ? '/admin/pharmacies' : '/pharmacien/pharmacie';
+    case 'UTILISATEUR':
+      return '/admin/utilisateurs';
+    case 'DEMANDE_PHARMACIEN':
+      return estAdmin ? '/admin/demandes-pharmacien' : '/demande-pharmacien';
+    case 'DON': {
+      const id = /\bDon n° (\d+)/.exec(n.message)?.[1];
+      return id ? `/dons/${id}` : '/dons';
+    }
     default:
-      return n.type.startsWith('DON') ? '/dons' : '/notifications';
+      return '/notifications';
   }
 }
 

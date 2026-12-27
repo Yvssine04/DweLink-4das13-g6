@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { connexionGarde } from './securite/connexion.garde';
 
 const connecte = [connexionGarde()];
+const donateur = [connexionGarde('DONATEUR')];
 const pharmacien = [connexionGarde('PHARMACIEN')];
 const admin = [connexionGarde('ADMIN')];
 
@@ -29,8 +30,8 @@ export const routes: Routes = [
   { path: 'reservations/nouvelle', title: 'Réserver | DweLink', canActivate: connecte, loadComponent: () => import('./pages/reservations/nouvelle-reservation').then((m) => m.NouvelleReservation) },
   { path: 'reservations/:id', title: 'Réservation | DweLink', canActivate: connecte, loadComponent: () => import('./pages/reservations/detail-reservation').then((m) => m.DetailReservation) },
 
-  { path: 'dons', title: 'Mes dons | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/mes-dons').then((m) => m.MesDons) },
-  { path: 'dons/nouveau', title: 'Proposer un don | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/formulaire-don').then((m) => m.FormulaireDon) },
+  { path: 'dons', title: 'Mes dons | DweLink', canActivate: donateur, loadComponent: () => import('./pages/dons/mes-dons').then((m) => m.MesDons) },
+  { path: 'dons/nouveau', title: 'Proposer un don | DweLink', canActivate: donateur, loadComponent: () => import('./pages/dons/formulaire-don').then((m) => m.FormulaireDon) },
   { path: 'dons/:id', title: 'Don | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/detail-don').then((m) => m.DetailDon) },
 
   { path: 'notifications', title: 'Notifications | DweLink', canActivate: connecte, loadComponent: () => import('./pages/notifications/liste-notifications').then((m) => m.ListeNotifications) },
