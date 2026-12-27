@@ -40,7 +40,7 @@ const ACTIONS: { id: Action; icone: string; classe: string; titre: string; detai
 
 const ICONES_MOUVEMENTS: Record<TypeMouvement, string> = {
   ENTREE: 'bi-box-arrow-in-down', SORTIE: 'bi-cart-check', RESERVATION: 'bi-bag-check', AJUSTEMENT: 'bi-clipboard-check',
-};
+  LIBERATION: 'bi-arrow-counterclockwise',};
 
 @Component({
   selector: 'app-detail-article',
