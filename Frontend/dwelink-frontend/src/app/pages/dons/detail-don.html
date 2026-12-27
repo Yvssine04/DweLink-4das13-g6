@@ -15,7 +15,7 @@
     <dl class="fiche">
       <dt>Médicament</dt><dd><a [routerLink]="['/medicaments', d.medicamentId]">{{ referentiel.nomMedicament(d.medicamentId) }}</a></dd>
       <dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></dd>
-      <dt>Donateur</dt><dd>N° {{ d.donateurId }}</dd>
+      <dt>Donateur</dt><dd>{{ nomDonateur() || ("N° " + d.donateurId) }}</dd>
       <dt>Boîtes</dt><dd>{{ d.quantite }}</dd>
       <dt>Péremption</dt><dd>{{ d.datePeremption | date: 'd MMMM y' }}</dd>
     </dl>

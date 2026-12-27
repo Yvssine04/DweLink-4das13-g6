@@ -11,6 +11,7 @@ import { ReferentielService } from '../../partage/referentiel.service';
 import { Statut } from '../../partage/statut';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { DonService } from '../../services/don.service';
+import { UtilisateurService } from '../../services/utilisateur.service';
 
 interface FormulaireControleDon {
   emballageIntact: boolean;
@@ -33,6 +34,7 @@ interface FormulaireRemiseDon {
 })
 export class DetailDon implements OnInit {
   private readonly donService = inject(DonService);
+  private readonly utilisateurService = inject(UtilisateurService);
   private readonly messages = inject(MessageService);
   protected readonly authentification = inject(AuthentificationService);
   protected readonly referentiel = inject(ReferentielService);
@@ -43,6 +45,7 @@ export class DetailDon implements OnInit {
   protected readonly etat = signal<Etat>('chargement');
   protected readonly don = signal<Don | null>(null);
   protected readonly envoi = signal(false);
+  protected readonly nomDonateur = signal<string | null>(null);
   protected readonly estDonateur = computed(() => this.don()?.donateurId === this.authentification.utilisateurId());
   protected readonly resteARemettre = computed(() => {
     const don = this.don();
@@ -68,6 +71,11 @@ export class DetailDon implements OnInit {
     this.donService.trouver(this.id()).subscribe({
       next: (don) => {
         this.don.set(don);
+        this.nomDonateur.set(null);
+        this.utilisateurService.trouver(don.donateurId, true).subscribe({
+          next: (u) => this.nomDonateur.set(`${u.prenom} ${u.nom}`.trim() || null),
+          error: () => this.nomDonateur.set(null),
+        });
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),
