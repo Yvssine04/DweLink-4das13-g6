@@ -3,6 +3,10 @@ package tn.dwelink.pharmacyservice.exception;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -16,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+@Slf4j
 @RestControllerAdvice
 public class GestionErreurs {
 
@@ -76,6 +81,17 @@ public class GestionErreurs {
             });
         });
         return reponse(HttpStatus.BAD_REQUEST, "Données invalides", champs);
+    }
+
+    /**
+     * Deux requêtes simultanées (double clic, même numéro d'autorisation) : la seconde passe les vérifications
+     * du service mais échoue en base. C'est un conflit, pas une panne du serveur.
+     */
+    @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class})
+    public ResponseEntity<Map<String, Object>> conflitEnBase(DataAccessException e) {
+        log.warn("Conflit en base de données : {}", e.getMostSpecificCause().getMessage());
+        return reponse(HttpStatus.CONFLICT,
+                "Ces données existent déjà ou viennent d'être modifiées. Actualisez puis réessayez", null);
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)

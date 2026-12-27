@@ -3,6 +3,7 @@ package tn.dwelink.pharmacyservice.service;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import feign.FeignException;
@@ -45,6 +46,12 @@ public class PharmacieService {
     private static final String ROLE_ADMINISTRATEUR = "ADMINISTRATEUR";
     private static final String STATUT_ACTIF = "ACTIF";
 
+    /** Changements de statut permis à un administrateur. EN_ATTENTE → SUSPENDUE est un refus. */
+    private static final Map<StatutPharmacie, Set<StatutPharmacie>> TRANSITIONS = Map.of(
+            StatutPharmacie.EN_ATTENTE, Set.of(StatutPharmacie.VALIDEE, StatutPharmacie.SUSPENDUE),
+            StatutPharmacie.VALIDEE, Set.of(StatutPharmacie.SUSPENDUE),
+            StatutPharmacie.SUSPENDUE, Set.of(StatutPharmacie.VALIDEE));
+
     private final PharmacieRepository pharmacieRepository;
     private final MembrePharmacieRepository membreRepository;
     private final GardeRepository gardeRepository;
@@ -53,8 +60,9 @@ public class PharmacieService {
 
     public PharmacieResponse creer(PharmacieRequest req, Long utilisateurId) {
         verifierPharmacienValide(utilisateurId);
-        if (pharmacieRepository.existsByNumeroAutorisation(req.numeroAutorisation())) {
-            throw new ConflitException("Numéro d'autorisation déjà utilisé : " + req.numeroAutorisation());
+        String numero = req.numeroAutorisation().trim();
+        if (pharmacieRepository.existsByNumeroAutorisation(numero)) {
+            throw new ConflitException("Numéro d'autorisation déjà utilisé : " + numero);
         }
         Pharmacie pharmacie = new Pharmacie();
         appliquer(pharmacie, req);
@@ -81,9 +89,10 @@ public class PharmacieService {
     public PharmacieResponse modifier(Long id, PharmacieRequest req, Long utilisateurId) {
         Pharmacie pharmacie = charger(id);
         verifierTitulaire(id, utilisateurId);
-        if (!pharmacie.getNumeroAutorisation().equals(req.numeroAutorisation())
-                && pharmacieRepository.existsByNumeroAutorisation(req.numeroAutorisation())) {
-            throw new ConflitException("Numéro d'autorisation déjà utilisé : " + req.numeroAutorisation());
+        String numero = req.numeroAutorisation().trim();
+        if (!pharmacie.getNumeroAutorisation().equals(numero)
+                && pharmacieRepository.existsByNumeroAutorisation(numero)) {
+            throw new ConflitException("Numéro d'autorisation déjà utilisé : " + numero);
         }
         appliquer(pharmacie, req);
         return PharmacieResponse.from(pharmacie);
@@ -91,8 +100,11 @@ public class PharmacieService {
 
     /** Changement de statut demandé via l'API : réservé à un administrateur actif (vérifié auprès de user-service). */
     public PharmacieResponse changerStatut(Long id, StatutPharmacie statut, Long utilisateurId) {
-        charger(id);
+        StatutPharmacie actuel = charger(id).getStatut();
         verifierAdministrateurActif(utilisateurId);
+        if (!TRANSITIONS.get(actuel).contains(statut)) {
+            throw new ConflitException("Transition de statut interdite : " + actuel + " → " + statut);
+        }
         return changerStatut(id, statut);
     }
 
@@ -246,10 +258,11 @@ public class PharmacieService {
     }
 
     private void appliquer(Pharmacie p, PharmacieRequest req) {
-        p.setNom(req.nom());
-        p.setNumeroAutorisation(req.numeroAutorisation());
+        // Sans trim, « Tunis » et « Tunis  » seraient deux villes, et « A1 » et « A1  » deux autorisations
+        p.setNom(req.nom().trim());
+        p.setNumeroAutorisation(req.numeroAutorisation().trim());
         p.setAdresse(req.adresse());
-        p.setVille(req.ville());
+        p.setVille(req.ville().trim());
         p.setLatitude(req.latitude());
         p.setLongitude(req.longitude());
         p.setTelephone(req.telephone());

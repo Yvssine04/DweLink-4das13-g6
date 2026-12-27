@@ -1,6 +1,7 @@
 package tn.dwelink.pharmacyservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -18,6 +19,7 @@ import tn.dwelink.pharmacyservice.entity.MembrePharmacie;
 import tn.dwelink.pharmacyservice.entity.Pharmacie;
 import tn.dwelink.pharmacyservice.enums.RoleMembre;
 import tn.dwelink.pharmacyservice.enums.StatutMembre;
+import tn.dwelink.pharmacyservice.exception.ConflitException;
 import tn.dwelink.pharmacyservice.repository.MembrePharmacieRepository;
 
 class MembreServiceTest {
@@ -55,6 +57,13 @@ class MembreServiceTest {
         List<MembreResponse> membres = service.lister(1L, 2L);
         assertThat(membres).hasSize(2).allMatch(m -> m.prenom() == null && m.nom() == null);
         verify(utilisateurClient, times(1)).trouver(any());
+    }
+
+    @Test
+    void refuseDeRejoindreUnePharmacieNonValidee() {
+        assertThatThrownBy(() -> service.demander(1L, 9L))
+                .isInstanceOf(ConflitException.class)
+                .hasMessage("On ne peut rejoindre qu'une pharmacie validée");
     }
 
     private MembrePharmacie membre(Long id, Long utilisateurId, RoleMembre role) {

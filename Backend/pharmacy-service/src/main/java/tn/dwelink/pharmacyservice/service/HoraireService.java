@@ -43,6 +43,8 @@ public class HoraireService {
             }
         }
 
+        verifierChevauchements(requetes);
+
         pharmacie.getHoraires().clear();
         for (HoraireRequest req : requetes) {
             pharmacie.getHoraires().add(Horaire.builder()
@@ -55,5 +57,20 @@ public class HoraireService {
         pharmacieRepository.saveAndFlush(pharmacie);
 
         return pharmacie.getHoraires().stream().map(HoraireResponse::from).toList();
+    }
+
+    /** Plusieurs plages le même jour sont permises (coupure de midi), même contiguës, mais pas superposées. */
+    private static void verifierChevauchements(List<HoraireRequest> requetes) {
+        List<HoraireRequest> triees = requetes.stream()
+                .sorted(Comparator.comparing(HoraireRequest::jour).thenComparing(HoraireRequest::heureOuverture))
+                .toList();
+        for (int i = 1; i < triees.size(); i++) {
+            HoraireRequest precedente = triees.get(i - 1);
+            HoraireRequest suivante = triees.get(i);
+            if (precedente.jour() == suivante.jour()
+                    && suivante.heureOuverture().isBefore(precedente.heureFermeture())) {
+                throw new RequeteInvalideException("Les horaires du " + suivante.jour() + " se chevauchent");
+            }
+        }
     }
 }

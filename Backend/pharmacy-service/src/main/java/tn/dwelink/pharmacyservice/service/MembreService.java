@@ -33,6 +33,9 @@ public class MembreService {
 
     public MembreResponse demander(Long pharmacieId, Long utilisateurId) {
         Pharmacie pharmacie = pharmacieService.charger(pharmacieId);
+        if (pharmacie.getStatut() != StatutPharmacie.VALIDEE) {
+            throw new ConflitException("On ne peut rejoindre qu'une pharmacie validée");
+        }
         MembrePharmacie existant = membreRepository.findByPharmacieIdAndUtilisateurId(pharmacieId, utilisateurId)
                 .orElse(null);
         if (existant != null) {
