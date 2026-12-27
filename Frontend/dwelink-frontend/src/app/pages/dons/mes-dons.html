@@ -1,0 +1,97 @@
+<section class="bandeau-page">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-heart-fill" aria-hidden="true"></i>Espace donateur</span>
+    <h1>Mes dons</h1>
+    <p>Suivez vos boîtes, de votre armoire à pharmacie jusqu'aux personnes qui en ont besoin.</p>
+    <div class="bandeau-page-chips">
+      <a routerLink="/dons/nouveau" class="chip-action"><i class="bi bi-gift-fill" aria-hidden="true"></i>Proposer un don</a>
+      @if (aDeposer() > 0) {
+        <span class="chip-alerte"><i class="bi bi-bag-heart-fill" aria-hidden="true"></i>{{ aDeposer() }} à déposer</span>
+      }
+    </div>
+  </div>
+  <img src="illustrations/don.svg" alt="" width="420" height="260">
+</section>
+
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+@if (etat() === 'pret' && dons().length === 0) {
+  <section class="don-vide">
+    <span aria-hidden="true"><i class="bi bi-gift"></i></span>
+    <h2>Votre premier don commence ici</h2>
+    <p>Une boîte non périmée qui ne vous sert plus peut soigner quelqu'un d'autre.</p>
+    <a routerLink="/dons/nouveau" class="bouton"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
+  </section>
+}
+
+@if (dons().length > 0) {
+  <div class="tuiles-stat">
+    <div class="tuile tuile-bleue">
+      <i class="bi bi-gift tuile-fond" aria-hidden="true"></i>
+      <span class="tuile-icone" aria-hidden="true"><i class="bi bi-gift"></i></span>
+      <strong>{{ dons().length }}</strong><span class="tuile-libelle">Dons proposés</span>
+    </div>
+    <div class="tuile tuile-orange">
+      <i class="bi bi-hourglass-split tuile-fond" aria-hidden="true"></i>
+      <span class="tuile-icone" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+      <strong>{{ compte('EN_ATTENTE') }}</strong><span class="tuile-libelle">En attente de réponse</span>
+    </div>
+    <div class="tuile tuile-sombre">
+      <i class="bi bi-bag-heart tuile-fond" aria-hidden="true"></i>
+      <span class="tuile-icone" aria-hidden="true"><i class="bi bi-bag-heart"></i></span>
+      <strong>{{ aDeposer() }}</strong><span class="tuile-libelle">À déposer</span>
+    </div>
+    <div class="tuile tuile-verte">
+      <i class="bi bi-people tuile-fond" aria-hidden="true"></i>
+      <span class="tuile-icone" aria-hidden="true"><i class="bi bi-people"></i></span>
+      <strong>{{ totalRemises() }}</strong><span class="tuile-libelle">Boîtes remises</span>
+    </div>
+  </div>
+
+  <section class="barre-filtres" aria-label="Filtres">
+    <div class="segments" role="group" aria-label="Statut">
+      <button type="button" class="segment" [attr.aria-pressed]="statut() === ''" (click)="statut.set('')">
+        <i class="bi bi-grid-fill" aria-hidden="true"></i>Tous <span class="segment-nombre">{{ dons().length }}</span>
+      </button>
+      @for (s of statuts; track s) {
+        @if (compte(s) > 0) {
+          <button type="button" [class]="'segment don-' + s" [attr.aria-pressed]="statut() === s" (click)="statut.set(s)">
+            <span class="segment-point" aria-hidden="true"></span>{{ s | libelle }} <span class="segment-nombre">{{ compte(s) }}</span>
+          </button>
+        }
+      }
+    </div>
+    <label class="recherche-pilule">
+      <span class="masque">Rechercher</span>
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" placeholder="Médicament ou pharmacie" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)">
+    </label>
+  </section>
+
+  @if (visibles().length === 0) { <p class="etat">Aucun don ne correspond à ces filtres.</p> }
+
+  <div class="don-grille">
+    @for (d of visibles(); track d.id) {
+      <a [class]="'don-carte don-' + d.statut" [routerLink]="['/dons', d.id]">
+        <div class="don-carte-haut">
+          <app-visuel-medicament [medicament]="referentiel.medicament(d.medicamentId) ?? sansVisuel" />
+          <span class="don-ruban" aria-hidden="true"><i class="bi bi-heart-fill"></i></span>
+          <app-statut [valeur]="d.statut" />
+          <span class="don-boites"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ d.quantite }} boîte(s)</span>
+        </div>
+        <div class="don-carte-corps">
+          <h2>{{ referentiel.nomMedicament(d.medicamentId) }}</h2>
+          <p class="don-lieu"><i class="bi bi-shop" aria-hidden="true"></i>{{ referentiel.nomPharmacie(d.pharmacieId) }}</p>
+          <ol class="don-parcours" aria-label="Avancement du don">
+            @for (e of etapes(d); track $index) { <li [class]="e.etat">{{ e.libelle }}</li> }
+          </ol>
+          <p class="don-mot"><i [class]="'bi ' + message(d).icone" aria-hidden="true"></i>{{ message(d).titre }}</p>
+          <div class="don-carte-pied">
+            <span><i class="bi bi-calendar-event" aria-hidden="true"></i>Périme le {{ d.datePeremption | date: 'd MMM y' }}</span>
+            <span class="don-fleche" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
+          </div>
+        </div>
+      </a>
+    }
+  </div>
+}

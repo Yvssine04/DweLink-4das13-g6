@@ -8,12 +8,14 @@ import com.dwelink.user.dto.response.DemandePharmacienResponse;
 import com.dwelink.user.dto.response.ProfilResponse;
 import com.dwelink.user.entity.*;
 import com.dwelink.user.producteur.EvenementUtilisateur;
+import com.dwelink.user.producteur.TypeEvenement;
 import com.dwelink.user.repository.DemandePharmacienRepository;
 import com.dwelink.user.repository.JustificatifDemandeRepository;
 import com.dwelink.user.repository.ProfilUtilisateurRepository;
 import com.dwelink.user.service.KeycloakAdminClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -67,6 +69,11 @@ class UserServiceImplTest {
         assertEquals("DONATEUR", res.getRole());
         assertEquals("ACTIF", res.getStatut());
         verify(keycloakAdminClient).createUser("donateur@test.tn", "Test1234!", "Karim", "Ben", 11L, "DONATEUR");
+        ArgumentCaptor<EvenementUtilisateur> evenement = ArgumentCaptor.forClass(EvenementUtilisateur.class);
+        verify(eventPublisher).publishEvent(evenement.capture());
+        assertEquals(TypeEvenement.UTILISATEUR_INSCRIT, evenement.getValue().type());
+        assertEquals("Karim Ben", evenement.getValue().nomComplet());
+        assertEquals("DONATEUR", evenement.getValue().role());
     }
 
     @Test

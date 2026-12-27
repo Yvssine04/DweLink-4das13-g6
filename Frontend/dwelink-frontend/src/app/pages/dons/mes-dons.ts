@@ -1,39 +1,46 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Don } from '../../modeles/don.modele';
+import { Don, STATUTS_DON, StatutDon } from '../../modeles/don.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
+import { LibellePipe } from '../../partage/libelle.pipe';
 import { ReferentielService } from '../../partage/referentiel.service';
+import { simplifier } from '../../partage/simplifier';
 import { Statut } from '../../partage/statut';
+import { SANS_VISUEL, VisuelMedicament } from '../../partage/visuel-medicament';
 import { DonService } from '../../services/don.service';
+import { boitesRemises, etapesDon, messageDon, refuseAuControle } from './avancement-don';
 
 @Component({
   selector: 'app-mes-dons',
-  imports: [DatePipe, RouterLink, EtatListe, Statut],
-  template: `
-    <div class="titre-page">
-      <h1>Mes dons</h1>
-      <a routerLink="/dons/nouveau" class="bouton">Proposer un don</a>
-    </div>
-    <app-etat-liste [etat]="etat()" [vide]="dons().length === 0" messageVide="Vous n'avez encore proposé aucun don." (reessayer)="charger()" />
-    <div class="grille">
-      @for (d of dons(); track d.id) {
-        <article class="carte">
-          <h2><a [routerLink]="['/dons', d.id]">{{ referentiel.nomMedicament(d.medicamentId) }}</a></h2>
-          <app-statut [valeur]="d.statut" />
-          <p>{{ d.quantite }} boîte(s), à {{ referentiel.nomPharmacie(d.pharmacieId) }}</p>
-          <p class="discret">Péremption : {{ d.datePeremption | date: 'dd/MM/y' }}</p>
-        </article>
-      }
-    </div>
-  `,
+  imports: [DatePipe, FormsModule, RouterLink, EtatListe, LibellePipe, Statut, VisuelMedicament],
+  templateUrl: './mes-dons.html',
 })
 export class MesDons implements OnInit {
   private readonly donService = inject(DonService);
   protected readonly referentiel = inject(ReferentielService);
 
+  protected readonly statuts = STATUTS_DON;
+  protected readonly sansVisuel = SANS_VISUEL;
+  protected readonly etapes = etapesDon;
+  protected readonly message = messageDon;
+
   protected readonly etat = signal<Etat>('chargement');
+  /** Du plus récent au plus ancien. */
   protected readonly dons = signal<Don[]>([]);
+  protected readonly statut = signal<StatutDon | ''>('');
+  protected readonly recherche = signal('');
+
+  protected readonly aDeposer = computed(() => this.dons().filter((d) => d.statut === 'ACCEPTE' && !refuseAuControle(d)).length);
+  protected readonly totalRemises = computed(() => this.dons().reduce((somme, d) => somme + boitesRemises(d), 0));
+  protected readonly visibles = computed(() => {
+    const statut = this.statut();
+    const texte = simplifier(this.recherche());
+    return this.dons().filter((d) =>
+      (!statut || d.statut === statut)
+      && simplifier(`${this.referentiel.nomMedicament(d.medicamentId)} ${this.referentiel.nomPharmacie(d.pharmacieId)}`).includes(texte));
+  });
 
   ngOnInit(): void {
     this.referentiel.chargerMedicaments();
@@ -45,10 +52,14 @@ export class MesDons implements OnInit {
     this.etat.set('chargement');
     this.donService.listerMesDons().subscribe({
       next: (dons) => {
-        this.dons.set(dons);
+        this.dons.set([...dons].sort((a, b) => b.id - a.id));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),
     });
+  }
+
+  protected compte(statut: StatutDon): number {
+    return this.dons().filter((d) => d.statut === statut).length;
   }
 }

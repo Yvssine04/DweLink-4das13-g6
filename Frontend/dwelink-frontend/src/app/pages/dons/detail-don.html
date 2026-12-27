@@ -1,83 +1,172 @@
 @if (authentification.estPharmacien()) {
-  <a routerLink="/pharmacien/dons" class="retour">Dons proposés</a>
+  <a routerLink="/pharmacien/dons" class="retour"><i class="bi bi-arrow-left" aria-hidden="true"></i>Dons proposés</a>
 } @else {
-  <a routerLink="/dons" class="retour">Mes dons</a>
+  <a routerLink="/dons" class="retour"><i class="bi bi-arrow-left" aria-hidden="true"></i>Mes dons</a>
 }
 <app-etat-liste [etat]="etat()" (reessayer)="charger()" />
 
 @if (don(); as d) {
-  <div class="titre-page">
-    <h1>Don n° {{ d.id }}</h1>
-    <app-statut [valeur]="d.statut" />
-  </div>
-
-  <section class="carte">
-    <dl class="fiche">
-      <dt>Médicament</dt><dd><a [routerLink]="['/medicaments', d.medicamentId]">{{ referentiel.nomMedicament(d.medicamentId) }}</a></dd>
-      <dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></dd>
-      <dt>Donateur</dt><dd>N° {{ d.donateurId }}</dd>
-      <dt>Boîtes</dt><dd>{{ d.quantite }}</dd>
-      <dt>Péremption</dt><dd>{{ d.datePeremption | date: 'd MMMM y' }}</dd>
-    </dl>
-    <div class="actions">
-      @if (estDonateur() && d.statut === 'EN_ATTENTE') {
-        <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="annuler()">Annuler le don</button>
-      }
-      @if (authentification.estPharmacien()) {
-        @if (d.statut === 'ACCEPTE') {
-          <button type="button" class="bouton" [disabled]="envoi()" (click)="marquerRecu()">Marquer comme reçu</button>
-        }
-        @if (d.statut === 'EN_ATTENTE') {
-          <button type="button" class="bouton" [disabled]="envoi()" (click)="decider('ACCEPTE')">Accepter le don</button>
-          <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="decider('REFUSE')">Refuser le don</button>
-        }
-      }
+  <section [class]="'resa-hero don-hero don-' + d.statut">
+    <div class="resa-hero-haut">
+      <app-visuel-medicament [medicament]="referentiel.medicament(d.medicamentId) ?? sansVisuel" />
+      <div class="resa-hero-texte">
+        <span class="resa-hero-surtitre">Don n° {{ d.id }}</span>
+        <h1>{{ referentiel.nomMedicament(d.medicamentId) }}</h1>
+        <p><i class="bi bi-box-seam" aria-hidden="true"></i>{{ d.quantite }} boîte(s)
+          <span class="resa-hero-sep" aria-hidden="true">•</span>
+          <i class="bi bi-shop" aria-hidden="true"></i><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></p>
+        <app-statut [valeur]="d.statut" />
+      </div>
+      <div class="resa-hero-visuel" aria-hidden="true"><img src="illustrations/don.svg" alt="" width="420" height="260"></div>
     </div>
-  </section>
-
-  <section class="carte">
-    <h2>Contrôle</h2>
-    @if (d.controleDon; as c) {
-      <dl class="fiche">
-        <dt>Résultat</dt><dd>{{ c.accepte ? 'Accepté' : 'Refusé' }}</dd>
-        <dt>Emballage intact</dt><dd>{{ c.emballageIntact ? 'Oui' : 'Non' }}</dd>
-        <dt>Date valide</dt><dd>{{ c.dateValide ? 'Oui' : 'Non' }}</dd>
-        @if (c.motifRefus) { <dt>Motif du refus</dt><dd>{{ c.motifRefus }}</dd> }
-      </dl>
-    } @else if (authentification.estPharmacien() && (d.statut === 'ACCEPTE' || d.statut === 'RECU')) {
-      <form #fc="ngForm" (ngSubmit)="controler()">
-        <label class="case"><input type="checkbox" name="emballage" [(ngModel)]="controle().emballageIntact"> Emballage intact</label>
-        <label class="case"><input type="checkbox" name="date" [(ngModel)]="controle().dateValide"> Date de péremption valide</label>
-        <label class="case"><input type="checkbox" name="accepte" [(ngModel)]="controle().accepte"> Médicaments acceptés</label>
-        @if (!controle().accepte) {
-          <label>Motif du refus <input name="motif" required [(ngModel)]="controle().motifRefus"></label>
-        }
-        <button class="bouton" [disabled]="fc.invalid || envoi()">Enregistrer le contrôle</button>
-      </form>
-    } @else {
-      <p class="discret">Pas encore contrôlé par la pharmacie.</p>
-    }
-  </section>
-
-  <section class="carte">
-    <h2>Remises solidaires</h2>
-    <ul class="liste">
-      @for (r of d.remisesSolidaires; track r.id) {
-        <li><span>{{ r.quantite }} boîte(s)@if (authentification.estPharmacien()) {, bénéficiaire {{ r.beneficiaireRef }}}</span><span class="discret">{{ r.dateRemise | date: 'dd/MM/y' }}</span></li>
-      } @empty {
-        <li class="discret">Aucune remise.</li>
+    <ol class="resa-etapes resa-hero-etapes don-etapes" aria-label="Avancement du don">
+      @for (e of etapes(); track $index) {
+        <li [class]="'resa-etape etape-' + e.etat" [attr.aria-current]="e.etat === 'courante' ? 'step' : null" [style.--i]="$index">
+          <span class="resa-etape-icone" aria-hidden="true"><i [class]="'bi ' + (e.etat === 'faite' ? 'bi-check-lg' : e.icone)"></i></span>
+          <span class="resa-etape-libelle">{{ e.libelle }}</span>
+        </li>
       }
-    </ul>
-    @if (authentification.estPharmacien() && d.controleDon?.accepte && resteARemettre() > 0) {
-      <form #fr="ngForm" class="ligne-formulaire" (ngSubmit)="remettre()">
-        <label>Référence du bénéficiaire <input name="beneficiaire" required [(ngModel)]="remise().beneficiaireRef"></label>
-        <label>Boîtes ({{ resteARemettre() }} restantes)
-          <input type="number" name="quantite" step="1" min="1" [max]="resteARemettre()" required [(ngModel)]="remise().quantite">
-        </label>
-        <label>Date <input type="date" name="dateRemise" required [max]="aujourdhui" [(ngModel)]="remise().dateRemise"></label>
-        <button class="bouton" [disabled]="fr.invalid || envoi()">Enregistrer la remise</button>
-      </form>
-      <p class="aide">N'inscrivez pas le nom du bénéficiaire : utilisez une référence anonyme.</p>
-    }
+    </ol>
   </section>
+
+  <div class="resa-detail">
+    <div class="resa-detail-principal">
+      @if (authentification.estPharmacien()) {
+        @if (d.statut === 'EN_ATTENTE') {
+          <section class="don-suite don-EN_ATTENTE">
+            <span class="don-suite-icone" aria-hidden="true"><i class="bi bi-question-lg"></i></span>
+            <div>
+              <h2>Voulez-vous recevoir ce don ?</h2>
+              <p>Le donateur sera prévenu de votre réponse.</p>
+              <div class="actions">
+                <button type="button" class="bouton" [disabled]="envoi()" (click)="decider('ACCEPTE')"><i class="bi bi-check-lg" aria-hidden="true"></i>Accepter le don</button>
+                <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="decider('REFUSE')"><i class="bi bi-x-lg" aria-hidden="true"></i>Refuser le don</button>
+              </div>
+            </div>
+          </section>
+        } @else if (d.statut === 'ACCEPTE') {
+          <section class="don-suite don-ACCEPTE">
+            <span class="don-suite-icone" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
+            <div>
+              <h2>Le donateur a déposé ses boîtes ?</h2>
+              <p>Marquez le don comme reçu, puis remplissez le contrôle.</p>
+              <div class="actions">
+                <button type="button" class="bouton" [disabled]="envoi()" (click)="marquerRecu()"><i class="bi bi-box-seam" aria-hidden="true"></i>Marquer comme reçu</button>
+              </div>
+            </div>
+          </section>
+        }
+      } @else {
+        <section [class]="'don-suite don-' + d.statut">
+          <span class="don-suite-icone" aria-hidden="true"><i [class]="'bi ' + message(d).icone"></i></span>
+          <div>
+            <h2>{{ message(d).titre }}</h2>
+            <p>{{ message(d).texte }}</p>
+            @if (d.statut === 'ACCEPTE' && !d.controleDon && pharmacie(); as p) {
+              <div class="don-adresse">
+                <span><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ p.adresse || p.ville }}</span>
+                @if (p.telephone) { <a [href]="'tel:' + p.telephone"><i class="bi bi-telephone" aria-hidden="true"></i>{{ p.telephone }}</a> }
+                @if (p.latitude !== null && p.longitude !== null) {
+                  <a target="_blank" rel="noopener noreferrer" [href]="'https://www.openstreetmap.org/?mlat=' + p.latitude + '&mlon=' + p.longitude + '#map=17/' + p.latitude + '/' + p.longitude"><i class="bi bi-map" aria-hidden="true"></i>Voir sur la carte</a>
+                }
+              </div>
+            }
+            @if (d.statut === 'REFUSE' || d.statut === 'ANNULE') {
+              <div class="actions"><a routerLink="/dons/nouveau" class="bouton"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un autre don</a></div>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="carte">
+        <h2><i class="bi bi-clipboard2-check" aria-hidden="true"></i>Contrôle de la pharmacie</h2>
+        @if (d.controleDon; as c) {
+          <ul class="don-controle">
+            <li [class.non]="!c.emballageIntact"><i [class]="'bi ' + (c.emballageIntact ? 'bi-check-circle-fill' : 'bi-x-circle-fill')" aria-hidden="true"></i><span>Emballage<strong>{{ c.emballageIntact ? 'Intact' : 'Abîmé' }}</strong></span></li>
+            <li [class.non]="!c.dateValide"><i [class]="'bi ' + (c.dateValide ? 'bi-check-circle-fill' : 'bi-x-circle-fill')" aria-hidden="true"></i><span>Date<strong>{{ c.dateValide ? 'Valide' : 'Non valide' }}</strong></span></li>
+            <li [class.non]="!c.accepte"><i [class]="'bi ' + (c.accepte ? 'bi-check-circle-fill' : 'bi-x-circle-fill')" aria-hidden="true"></i><span>Résultat<strong>{{ c.accepte ? 'Accepté' : 'Refusé' }}</strong></span></li>
+          </ul>
+          @if (c.motifRefus) { <p class="don-motif"><strong>Motif du refus :</strong> {{ c.motifRefus }}</p> }
+        } @else if (authentification.estPharmacien() && (d.statut === 'ACCEPTE' || d.statut === 'RECU')) {
+          <form #fc="ngForm" (ngSubmit)="controler()">
+            <label class="case"><input type="checkbox" name="emballage" [(ngModel)]="controle().emballageIntact"> Emballage intact</label>
+            <label class="case"><input type="checkbox" name="date" [(ngModel)]="controle().dateValide"> Date de péremption valide</label>
+            <label class="case"><input type="checkbox" name="accepte" [(ngModel)]="controle().accepte"> Médicaments acceptés</label>
+            @if (!controle().accepte) {
+              <label>Motif du refus <input name="motif" required [(ngModel)]="controle().motifRefus"></label>
+            }
+            <button class="bouton" [disabled]="fc.invalid || envoi()">Enregistrer le contrôle</button>
+          </form>
+        } @else {
+          <ul class="don-controle attente">
+            <li><i class="bi bi-box" aria-hidden="true"></i><span>Emballage<strong>À vérifier</strong></span></li>
+            <li><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Date<strong>À vérifier</strong></span></li>
+            <li><i class="bi bi-patch-check" aria-hidden="true"></i><span>Résultat<strong>À venir</strong></span></li>
+          </ul>
+        }
+      </section>
+
+      <section class="carte">
+        <h2><i class="bi bi-people" aria-hidden="true"></i>Boîtes remises <span class="puce-nombre">{{ remises() }} / {{ d.quantite }}</span></h2>
+        <div class="don-jauge" role="progressbar" aria-label="Boîtes remises" aria-valuemin="0" [attr.aria-valuemax]="d.quantite" [attr.aria-valuenow]="remises()">
+          <span [style.width.%]="(remises() / d.quantite) * 100"></span>
+        </div>
+        @if (d.remisesSolidaires.length > 0) {
+          <ol class="chronologie">
+            @for (r of d.remisesSolidaires; track r.id) {
+              <li>
+                <span class="chronologie-point" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ r.quantite }} boîte(s) remise(s)</strong>
+                  <p class="discret chronologie-date">{{ r.dateRemise | date: 'd MMMM y' }}@if (authentification.estPharmacien()) { · bénéficiaire {{ r.beneficiaireRef }} }</p>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="discret">Aucune boîte remise pour l'instant.</p>
+        }
+        @if (authentification.estPharmacien() && d.controleDon?.accepte && resteARemettre() > 0) {
+          <form #fr="ngForm" class="ligne-formulaire" (ngSubmit)="remettre()">
+            <label>Référence du bénéficiaire <input name="beneficiaire" required [(ngModel)]="remise().beneficiaireRef"></label>
+            <label>Boîtes ({{ resteARemettre() }} restantes)
+              <input type="number" name="quantite" step="1" min="1" [max]="resteARemettre()" required [(ngModel)]="remise().quantite">
+            </label>
+            <label>Date <input type="date" name="dateRemise" required [max]="aujourdhui" [(ngModel)]="remise().dateRemise"></label>
+            <button class="bouton" [disabled]="fr.invalid || envoi()">Enregistrer la remise</button>
+          </form>
+          <p class="aide">N'inscrivez pas le nom du bénéficiaire : utilisez une référence anonyme.</p>
+        }
+      </section>
+    </div>
+
+    <aside class="resa-detail-cote">
+      <section class="carte">
+        <h2><i class="bi bi-info-circle" aria-hidden="true"></i>Résumé</h2>
+        <dl class="resa-infos">
+          <div><dt>Médicament</dt><dd><a [routerLink]="['/medicaments', d.medicamentId]">{{ referentiel.nomMedicament(d.medicamentId) }}</a></dd></div>
+          <div><dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></dd></div>
+          @if (!estDonateur()) { <div><dt>Donateur</dt><dd>N° {{ d.donateurId }}</dd></div> }
+          <div><dt>Boîtes</dt><dd>{{ d.quantite }}</dd></div>
+          <div><dt>Péremption</dt><dd>{{ d.datePeremption | date: 'd MMMM y' }}
+            @if (joursRestants(d.datePeremption) < 0) { <small class="don-perime">Périmé</small> }
+            @else if (joursRestants(d.datePeremption) <= 30) { <small class="don-perime">{{ joursRestants(d.datePeremption) }} jour(s) restant(s)</small> }
+          </dd></div>
+        </dl>
+        @if (estDonateur() && d.statut === 'EN_ATTENTE') {
+          <button type="button" class="bouton bouton-danger resa-annuler" [disabled]="envoi()" (click)="annuler()"><i class="bi bi-x-circle" aria-hidden="true"></i>Annuler le don</button>
+        }
+      </section>
+      @if (estDonateur()) {
+        <section class="don-conseils">
+          <h2><i class="bi bi-lightbulb" aria-hidden="true"></i>Avant de déposer</h2>
+          <ul>
+            <li>Laissez les boîtes fermées, avec leur notice.</li>
+            <li>Vérifiez la date imprimée sur chaque boîte.</li>
+            <li>Retirez l'ordonnance et votre nom.</li>
+          </ul>
+        </section>
+      }
+    </aside>
+  </div>
 }

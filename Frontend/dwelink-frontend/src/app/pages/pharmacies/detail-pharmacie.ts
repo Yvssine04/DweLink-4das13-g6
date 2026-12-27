@@ -16,7 +16,7 @@ import { PharmacieService } from '../../services/pharmacie.service';
 })
 export class DetailPharmacie implements OnInit {
   private readonly pharmacieService = inject(PharmacieService);
-  private readonly authentification = inject(AuthentificationService);
+  protected readonly authentification = inject(AuthentificationService);
   private readonly messages = inject(MessageService);
 
   readonly id = input.required({ transform: numberAttribute });

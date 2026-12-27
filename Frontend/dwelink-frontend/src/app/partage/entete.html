@@ -35,13 +35,16 @@
             </div>
           </details>
         }
-        <details name="menu">
-          <summary><i class="bi bi-heart-pulse" aria-hidden="true"></i>Dons</summary>
-          <div class="sous-menu">
-            <a routerLink="/dons" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-box-seam" aria-hidden="true"></i>Mes dons</a>
-            <a routerLink="/dons/nouveau" routerLinkActive="actif"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
-          </div>
-        </details>
+        <!-- Seul un donateur propose un don ; le pharmacien trouve les dons reçus dans son espace -->
+        @if (authentification.estDonateur()) {
+          <details name="menu">
+            <summary><i class="bi bi-heart-pulse" aria-hidden="true"></i>Dons</summary>
+            <div class="sous-menu">
+              <a routerLink="/dons" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-box-seam" aria-hidden="true"></i>Mes dons</a>
+              <a routerLink="/dons/nouveau" routerLinkActive="actif"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
+            </div>
+          </details>
+        }
       </nav>
     }
 
