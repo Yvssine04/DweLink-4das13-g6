@@ -31,7 +31,6 @@ export const routes: Routes = [
   { path: 'dons', title: 'Mes dons | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/mes-dons').then((m) => m.MesDons) },
   { path: 'dons/nouveau', title: 'Proposer un don | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/formulaire-don').then((m) => m.FormulaireDon) },
   { path: 'dons/:id', title: 'Don | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/detail-don').then((m) => m.DetailDon) },
-  { path: 'dons/:id/modifier', title: 'Modifier le don | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/formulaire-don').then((m) => m.FormulaireDon) },
 
   { path: 'notifications', title: 'Notifications | DweLink', canActivate: connecte, loadComponent: () => import('./pages/notifications/liste-notifications').then((m) => m.ListeNotifications) },
   { path: 'notifications/preferences', title: 'Préférences | DweLink', canActivate: connecte, loadComponent: () => import('./pages/notifications/preferences').then((m) => m.Preferences) },
@@ -50,12 +49,6 @@ export const routes: Routes = [
       { path: 'stock/:id', title: 'Article en stock | DweLink', loadComponent: () => import('./pages/stock/detail-article').then((m) => m.DetailArticle) },
       { path: 'reservations', title: 'Réservations reçues | DweLink', loadComponent: () => import('./pages/reservations/reservations-pharmacie').then((m) => m.ReservationsPharmacie) },
       { path: 'dons', title: 'Dons proposés | DweLink', loadComponent: () => import('./pages/dons/gestion-dons').then((m) => m.GestionDons) },
-      { path: 'controles', title: 'Contrôles des dons | DweLink', loadComponent: () => import('./pages/dons/liste-controles').then((m) => m.ListeControles) },
-      { path: 'controles/nouveau', title: 'Nouveau contrôle | DweLink', loadComponent: () => import('./pages/dons/formulaire-controle').then((m) => m.FormulaireControle) },
-      { path: 'controles/:id/modifier', title: 'Modifier le contrôle | DweLink', loadComponent: () => import('./pages/dons/formulaire-controle').then((m) => m.FormulaireControle) },
-      { path: 'remises', title: 'Remises solidaires | DweLink', loadComponent: () => import('./pages/dons/liste-remises').then((m) => m.ListeRemises) },
-      { path: 'remises/nouvelle', title: 'Nouvelle remise | DweLink', loadComponent: () => import('./pages/dons/formulaire-remise').then((m) => m.FormulaireRemise) },
-      { path: 'remises/:id/modifier', title: 'Modifier la remise | DweLink', loadComponent: () => import('./pages/dons/formulaire-remise').then((m) => m.FormulaireRemise) },
     ],
   },
 

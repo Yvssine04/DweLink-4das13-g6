@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ControleDon, ControleDonRequete, Don, DonRequete, PageDons, RemiseSolidaire, RemiseSolidaireRequete, StatutDon,
+  CreationDonRequete, CreationControleDonRequete, CreationRemiseSolidaireRequete,
 } from '../modeles/don.modele';
 import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
@@ -17,8 +18,8 @@ export class DonService {
 
   // Dons
 
-  listerMesDons(donateurId: number): Observable<Don[]> {
-    return this.http.get<Don[]>(`${this.url}/mes-dons`, { params: parametres({ donateurId }) });
+  listerMesDons(): Observable<Don[]> {
+    return this.http.get<Don[]>(`${this.url}/mes-dons`);
   }
 
   /** Toujours paginé : sans paramètre « page », le backend renvoie une simple liste. */
@@ -40,7 +41,7 @@ export class DonService {
     return this.http.get<Don>(`${this.url}/${id}`);
   }
 
-  creer(requete: DonRequete): Observable<Don> {
+  creer(requete: CreationDonRequete): Observable<Don> {
     return this.http.post<Don>(this.url, requete);
   }
 
@@ -60,11 +61,11 @@ export class DonService {
     return this.http.patch<Don>(`${this.url}/${id}/decision`, { statut });
   }
 
-  ajouterControleAuDon(donId: number, requete: ControleDonRequete): Observable<ControleDon> {
+  ajouterControleAuDon(donId: number, requete: CreationControleDonRequete): Observable<ControleDon> {
     return this.http.post<ControleDon>(`${this.url}/${donId}/controle`, requete);
   }
 
-  ajouterRemiseAuDon(donId: number, requete: RemiseSolidaireRequete): Observable<RemiseSolidaire> {
+  ajouterRemiseAuDon(donId: number, requete: CreationRemiseSolidaireRequete): Observable<RemiseSolidaire> {
     return this.http.post<RemiseSolidaire>(`${this.url}/${donId}/remises`, requete);
   }
 

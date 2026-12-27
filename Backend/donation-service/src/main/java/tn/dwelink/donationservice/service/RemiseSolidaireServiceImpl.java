@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tn.dwelink.donationservice.entity.Don;
+import tn.dwelink.donationservice.enums.StatutDon;
 import tn.dwelink.donationservice.entity.RemiseSolidaire;
 import tn.dwelink.donationservice.repository.DonRepository;
 import tn.dwelink.donationservice.repository.RemiseSolidaireRepository;
@@ -25,7 +26,37 @@ public class RemiseSolidaireServiceImpl implements IRemiseSolidaireService {
     @Override
     @Transactional
     public RemiseSolidaire addRemiseSolidaire(RemiseSolidaire remiseSolidaire) {
-        resolveDon(remiseSolidaire);
+        if (remiseSolidaire.getDon() == null || remiseSolidaire.getDon().getId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un don existant est obligatoire");
+        }
+
+        Don don = donRepository.findByIdForUpdate(remiseSolidaire.getDon().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Don introuvable"));
+
+        if (don.getStatut() != StatutDon.ACCEPTE && don.getStatut() != StatutDon.RECU) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le don doit etre accepte ou recu");
+        }
+
+        if (don.getControleDon() == null || !Boolean.TRUE.equals(don.getControleDon().getAccepte())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Un controle accepte est obligatoire");
+        }
+
+        if (remiseSolidaire.getQuantite() == null || remiseSolidaire.getQuantite() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La quantite doit etre positive");
+        }
+
+        long quantiteDistribuee = don.getRemisesSolidaires().stream()
+                .mapToLong(RemiseSolidaire::getQuantite)
+                .sum();
+
+        long quantiteRestante = don.getQuantite() - quantiteDistribuee;
+
+        if (remiseSolidaire.getQuantite() > quantiteRestante) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Quantite insuffisante. Quantite restante : " + quantiteRestante);
+        }
+
+        remiseSolidaire.setDon(don);
         return remiseSolidaireRepository.save(remiseSolidaire);
     }
 

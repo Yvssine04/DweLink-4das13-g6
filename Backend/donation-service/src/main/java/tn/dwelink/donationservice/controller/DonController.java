@@ -1,8 +1,14 @@
 package tn.dwelink.donationservice.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.Authentication;
+import tn.dwelink.donationservice.securite.JwtUtils;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -15,12 +21,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.dwelink.donationservice.dto.DecisionDonRequest;
+import tn.dwelink.donationservice.dto.CreationDonRequest;
+import tn.dwelink.donationservice.dto.CreationControleDonRequest;
+import tn.dwelink.donationservice.dto.CreationRemiseSolidaireRequest;
 import tn.dwelink.donationservice.entity.ControleDon;
 import tn.dwelink.donationservice.entity.Don;
 import tn.dwelink.donationservice.entity.RemiseSolidaire;
 import tn.dwelink.donationservice.enums.StatutDon;
 import tn.dwelink.donationservice.service.IControleDonService;
 import tn.dwelink.donationservice.service.IDonService;
+import tn.dwelink.donationservice.service.DonValidationService;
 import tn.dwelink.donationservice.service.IRemiseSolidaireService;
 
 import java.util.List;
@@ -30,42 +40,102 @@ import java.util.List;
 public class DonController {
 
     private final IDonService donService;
+    private final DonValidationService donValidationService;
     private final IControleDonService controleDonService;
     private final IRemiseSolidaireService remiseSolidaireService;
 
     public DonController(IDonService donService, IControleDonService controleDonService,
-                         IRemiseSolidaireService remiseSolidaireService) {
+                         IRemiseSolidaireService remiseSolidaireService, DonValidationService donValidationService) {
         this.donService = donService;
+        this.donValidationService = donValidationService;
         this.controleDonService = controleDonService;
         this.remiseSolidaireService = remiseSolidaireService;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Don addDon(@Valid @RequestBody Don don) {
+    @PreAuthorize("hasRole('DONATEUR')")
+    public Don addDon(@AuthenticationPrincipal Jwt jwt,
+                      @Valid @RequestBody CreationDonRequest request) {
+
+        Don don = new Don();
+        don.setDonateurId(JwtUtils.utilisateurId(jwt));
+        don.setPharmacieId(request.pharmacieId());
+        don.setMedicamentId(request.medicamentId());
+        don.setQuantite(request.quantite());
+        don.setDatePeremption(request.datePeremption());
+        don.setStatut(StatutDon.EN_ATTENTE);
+
         return donService.addDon(don);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public Don updateDon(@PathVariable Long id, @Valid @RequestBody Don don) {
         return donService.updateDon(id, don);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteDon(@PathVariable Long id) {
         donService.deleteDon(id);
     }
 
     @GetMapping("/{id}")
-    public Don retrieveDon(@PathVariable Long id) {
-        return donService.retrieveDon(id);
+    @PreAuthorize("hasAnyRole('DONATEUR','PHARMACIEN','ADMIN')")
+    public Don retrieveDon(@PathVariable Long id,
+                           @AuthenticationPrincipal Jwt jwt,
+                           Authentication authentication) {
+
+        Don don = donService.retrieveDon(id);
+
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        if (admin) {
+            return don;
+        }
+
+        boolean donateur = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_DONATEUR"));
+
+        if (donateur && JwtUtils.utilisateurId(jwt).equals(don.getDonateurId())) {
+            return don;
+        }
+
+        boolean pharmacien = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_PHARMACIEN"));
+
+        if (pharmacien) {
+            donValidationService.verifierMembreActif(
+                    don.getPharmacieId(),
+                    JwtUtils.utilisateurId(jwt));
+            return don;
+        }
+
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Acces a ce don non autorise");
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('PHARMACIEN','ADMIN')")
     public Object retrieveDons(@RequestParam(required = false) Long pharmacieId,
                                @RequestParam(required = false) StatutDon statut,
-                               @RequestParam(required = false) Integer page) {
+                               @RequestParam(required = false) Integer page,
+                               @AuthenticationPrincipal Jwt jwt,
+                               Authentication authentication) {
+
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!admin) {
+            donValidationService.verifierMembreActif(
+                    pharmacieId,
+                    JwtUtils.utilisateurId(jwt));
+        }
+
         if (pharmacieId == null && statut == null && page == null) {
             return donService.retrieveAllDons();
         }
@@ -73,23 +143,45 @@ public class DonController {
     }
 
     @GetMapping("/mes-dons")
-    public List<Don> retrieveMesDons(@RequestParam Long donateurId) {
-        return donService.retrieveMesDons(donateurId);
+    @PreAuthorize("hasRole('DONATEUR')")
+    public List<Don> retrieveMesDons(@AuthenticationPrincipal Jwt jwt) {
+        return donService.retrieveMesDons(JwtUtils.utilisateurId(jwt));
     }
 
     @PatchMapping("/{id}/annuler")
-    public Don annulerDon(@PathVariable Long id) {
-        return donService.annulerDon(id);
+    @PreAuthorize("hasRole('DONATEUR')")
+    public Don annulerDon(@PathVariable Long id,
+                          @AuthenticationPrincipal Jwt jwt) {
+        return donService.annulerDon(id, JwtUtils.utilisateurId(jwt));
     }
 
     @PatchMapping("/{id}/decision")
-    public Don prendreDecision(@PathVariable Long id, @Valid @RequestBody DecisionDonRequest decision) {
-        return donService.prendreDecision(id, decision.getStatut());
+    @PreAuthorize("hasRole('PHARMACIEN')")
+    public Don prendreDecision(@PathVariable Long id,
+                               @AuthenticationPrincipal Jwt jwt,
+                               @Valid @RequestBody DecisionDonRequest decision) {
+        return donService.prendreDecision(id, decision.getStatut(), JwtUtils.utilisateurId(jwt));
     }
 
     @PostMapping("/{id}/controle")
     @ResponseStatus(HttpStatus.CREATED)
-    public ControleDon addControleDon(@PathVariable Long id, @Valid @RequestBody ControleDon controleDon) {
+    @PreAuthorize("hasRole('PHARMACIEN')")
+    public ControleDon addControleDon(@PathVariable Long id,
+                                      @AuthenticationPrincipal Jwt jwt,
+                                      @Valid @RequestBody CreationControleDonRequest request) {
+
+        Don donExistant = donService.retrieveDon(id);
+        donValidationService.verifierMembreActif(
+                donExistant.getPharmacieId(),
+                JwtUtils.utilisateurId(jwt));
+
+        ControleDon controleDon = new ControleDon();
+        controleDon.setPharmacienId(JwtUtils.utilisateurId(jwt));
+        controleDon.setEmballageIntact(request.emballageIntact());
+        controleDon.setDateValide(request.dateValide());
+        controleDon.setAccepte(request.accepte());
+        controleDon.setMotifRefus(request.motifRefus());
+
         Don don = new Don();
         don.setId(id);
         controleDon.setDon(don);
@@ -98,8 +190,22 @@ public class DonController {
 
     @PostMapping("/{id}/remises")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public RemiseSolidaire addRemiseSolidaire(@PathVariable Long id,
-                                               @Valid @RequestBody RemiseSolidaire remiseSolidaire) {
+                                             @AuthenticationPrincipal Jwt jwt,
+                                             @Valid @RequestBody CreationRemiseSolidaireRequest request) {
+
+        Don donExistant = donService.retrieveDon(id);
+        donValidationService.verifierMembreActif(
+                donExistant.getPharmacieId(),
+                JwtUtils.utilisateurId(jwt));
+
+        RemiseSolidaire remiseSolidaire = new RemiseSolidaire();
+        remiseSolidaire.setPharmacienId(JwtUtils.utilisateurId(jwt));
+        remiseSolidaire.setBeneficiaireRef(request.beneficiaireRef());
+        remiseSolidaire.setQuantite(request.quantite());
+        remiseSolidaire.setDateRemise(request.dateRemise());
+
         Don don = new Don();
         don.setId(id);
         remiseSolidaire.setDon(don);

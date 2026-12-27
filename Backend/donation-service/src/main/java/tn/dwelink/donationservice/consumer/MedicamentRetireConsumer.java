@@ -1,33 +1,61 @@
 package tn.dwelink.donationservice.consumer;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
+import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
 import tn.dwelink.donationservice.config.RabbitMQConfig;
+import tn.dwelink.donationservice.service.DonAnnulationService;
 
+import java.io.IOException;
 
 @Service
 public class MedicamentRetireConsumer {
 
-    @RabbitListener(queues = RabbitMQConfig.QUEUE)
-    public void recevoir(String message) {
-        System.out.println("===========================");
-        System.out.println(" MEDICAMENT RETIRE ");
-        System.out.println("===========================");
-        System.out.println(message);
-        System.out.println("===========================");
+    private static final Logger log =
+            LoggerFactory.getLogger(MedicamentRetireConsumer.class);
 
-        Long medicamentId = extraireMedicamentId(message);
-        System.out.println("Identifiant du médicament retiré : " + medicamentId);
+    private final ObjectMapper objectMapper;
+    private final DonAnnulationService donAnnulationService;
 
-        // TODO : traitement propre au service
-        //  Dons          : annuler les dons EN_ATTENTE ou ACCEPTE de ce médicament
+    public MedicamentRetireConsumer(
+            ObjectMapper objectMapper,
+            DonAnnulationService donAnnulationService) {
+        this.objectMapper = objectMapper;
+        this.donAnnulationService = donAnnulationService;
     }
 
-    // Le message est {"medicamentId":1,"dateRetrait":"2026-12-16"}
-    private Long extraireMedicamentId(String message) {
-        String cle = "\"medicamentId\":";
-        int debut = message.indexOf(cle) + cle.length();
-        int fin = message.indexOf(",", debut);
-        return Long.parseLong(message.substring(debut, fin).trim());
+    @RabbitListener(queues = RabbitMQConfig.QUEUE)
+    public void recevoir(Message message) {
+
+        JsonNode evenement;
+
+        try {
+            evenement = objectMapper.readTree(message.getBody());
+        } catch (IOException e) {
+            throw new AmqpRejectAndDontRequeueException(
+                    "Message medicament.retire invalide", e);
+        }
+
+        JsonNode id = evenement == null
+                ? null : evenement.get("medicamentId");
+
+        if (id == null || !id.isIntegralNumber()
+                || !id.canConvertToLong() || id.asLong() <= 0) {
+            throw new AmqpRejectAndDontRequeueException(
+                    "medicamentId invalide ou absent");
+        }
+
+        Long medicamentId = id.asLong();
+
+        int nombre = donAnnulationService
+                .annulerDonsMedicamentRetire(medicamentId);
+
+        log.info("Medicament retire : id={}, dons annules={}",
+                medicamentId, nombre);
     }
 }

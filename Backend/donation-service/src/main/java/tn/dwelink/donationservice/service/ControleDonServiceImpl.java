@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tn.dwelink.donationservice.entity.ControleDon;
 import tn.dwelink.donationservice.entity.Don;
+import tn.dwelink.donationservice.enums.StatutDon;
 import tn.dwelink.donationservice.repository.ControleDonRepository;
 import tn.dwelink.donationservice.repository.DonRepository;
 
@@ -25,7 +26,22 @@ public class ControleDonServiceImpl implements IControleDonService {
     @Override
     @Transactional
     public ControleDon addControleDon(ControleDon controleDon) {
-        resolveDon(controleDon);
+        if (controleDon.getDon() == null || controleDon.getDon().getId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un don existant est obligatoire");
+        }
+
+        Don don = donRepository.findByIdForUpdate(controleDon.getDon().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Don introuvable"));
+
+        if (don.getStatut() != StatutDon.ACCEPTE && don.getStatut() != StatutDon.RECU) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le don doit etre accepte ou recu");
+        }
+
+        if (don.getControleDon() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce don possede deja un controle");
+        }
+
+        controleDon.setDon(don);
         return controleDonRepository.save(controleDon);
     }
 

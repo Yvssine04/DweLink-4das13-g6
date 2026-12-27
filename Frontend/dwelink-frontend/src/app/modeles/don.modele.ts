@@ -64,3 +64,13 @@ export interface PageDons {
   totalPages: number;
   totalElements: number;
 }
+
+/** Requetes securisees : identite extraite du JWT par le backend. */
+export type CreationDonRequete = Pick<DonBase,
+  'pharmacieId' | 'medicamentId' | 'quantite' | 'datePeremption'>;
+
+export type CreationControleDonRequete = Omit<ControleDonRequete,
+  'pharmacienId' | 'don'>;
+
+export type CreationRemiseSolidaireRequete = Omit<RemiseSolidaireRequete,
+  'pharmacienId' | 'don'>;

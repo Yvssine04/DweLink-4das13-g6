@@ -5,7 +5,7 @@ server.port=8086
 # PostgreSQL
 spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5432/don_db}
 spring.datasource.username=postgres
-spring.datasource.password=${DB_PASSWORD}
+spring.datasource.password=${DB_PASSWORD:postgres}
 spring.datasource.driver-class-name=org.postgresql.Driver
 
 # JPA / Hibernate
@@ -18,7 +18,7 @@ eureka.client.enabled=true
 spring.cloud.discovery.enabled=true
 eureka.client.register-with-eureka=true
 eureka.client.fetch-registry=true
-eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+eureka.client.service-url.defaultZone=${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
 eureka.client.healthcheck.enabled=true
 eureka.instance.prefer-ip-address=true
 
@@ -35,7 +35,17 @@ info.app.name=Donation Service
 info.app.description=Gestion des dons solidaires DweLink
 info.app.version=1.0.0
 
-spring.rabbitmq.host=${RABBIT_HOST:localhost}
-spring.rabbitmq.port=5672
-spring.rabbitmq.username=guest
-spring.rabbitmq.password=guest
+spring.rabbitmq.host=${RABBIT_HOST:${RABBITMQ_HOST:localhost}}
+spring.rabbitmq.port=${RABBITMQ_PORT:5672}
+spring.rabbitmq.username=${RABBITMQ_USERNAME:guest}
+spring.rabbitmq.password=${RABBITMQ_PASSWORD:guest}
+
+# Keycloak / OAuth2 Resource Server
+spring.security.oauth2.resourceserver.jwt.issuer-uri=${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/dwelink}
+spring.security.oauth2.resourceserver.jwt.jwk-set-uri=${KEYCLOAK_JWK_URI:http://localhost:8180/realms/dwelink/protocol/openid-connect/certs}
+
+# Communication synchrone OpenFeign
+spring.cloud.openfeign.client.config.default.connect-timeout=3000
+spring.cloud.openfeign.client.config.default.read-timeout=5000
+spring.cloud.openfeign.client.config.default.logger-level=basic
+logging.level.tn.dwelink.donationservice.client=DEBUG
