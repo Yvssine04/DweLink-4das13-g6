@@ -11,4 +11,5 @@ import java.util.List;
 public interface DemandePharmacienRepository extends JpaRepository<DemandePharmacien, Long> {
     List<DemandePharmacien> findByStatut(StatutDemande statut);
     List<DemandePharmacien> findByUtilisateurId(Long utilisateurId);
+    boolean existsByUtilisateurIdAndStatutIn(Long utilisateurId, List<StatutDemande> statuts);
 }

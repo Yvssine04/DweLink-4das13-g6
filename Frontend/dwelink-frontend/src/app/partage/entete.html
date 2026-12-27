@@ -72,6 +72,9 @@
               <span><strong>{{ profil.nomComplet() }}</strong><span class="discret">{{ authentification.libelleRole() }}</span></span>
             </span>
             <a routerLink="/mon-profil" routerLinkActive="actif"><i class="bi bi-person-circle" aria-hidden="true"></i>Mon profil</a>
+            @if (!authentification.estPharmacien()) {
+              <a routerLink="/demande-pharmacien" routerLinkActive="actif"><i class="bi bi-patch-check" aria-hidden="true"></i>Devenir pharmacien</a>
+            }
             <a routerLink="/notifications/preferences" routerLinkActive="actif"><i class="bi bi-sliders" aria-hidden="true"></i>Préférences</a>
             <button type="button" class="deconnexion" (click)="authentification.seDeconnecter()"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Se déconnecter</button>
           </div>
