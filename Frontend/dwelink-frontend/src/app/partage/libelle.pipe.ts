@@ -64,6 +64,7 @@ const LIBELLES: Record<string, string> = {
   SORTIE: 'Vente',
   RESERVATION: 'Réservation',
   AJUSTEMENT: 'Ajustement',
+  LIBERATION: 'Libération',
 };
 
 /** Affiche une valeur d'énumération du backend en français. */
