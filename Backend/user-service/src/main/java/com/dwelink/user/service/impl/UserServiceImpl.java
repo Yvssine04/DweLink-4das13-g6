@@ -11,7 +11,17 @@ import com.dwelink.user.repository.ProfilUtilisateurRepository;
 import com.dwelink.user.service.KeycloakAdminClient;
 import com.dwelink.user.service.UserService;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -24,6 +34,11 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class UserServiceImpl implements UserService {
+
+    @Value("${app.justificatifs.dir:./data/justificatifs}")
+    private String justificatifsDir = "./data/justificatifs";
+
+    private static final long MAX_FILE_SIZE = 5L * 1024 * 1024;
 
     private final ProfilUtilisateurRepository userRepository;
     private final DemandePharmacienRepository demandeRepository;
@@ -125,10 +140,18 @@ public class UserServiceImpl implements UserService {
                     "Une demande est déjà en cours de traitement ou approuvée");
         }
 
+        if (request.getAnneeObtention() != null && request.getAnneeObtention() > java.time.Year.now().getValue()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "L'année d'obtention ne peut pas dépasser l'année en cours");
+        }
+
         DemandePharmacien demande = new DemandePharmacien();
         demande.setUtilisateur(user);
-        demande.setNumeroOrdre(request.getNumeroOrdre());
         demande.setDiplome(request.getDiplome());
+        demande.setUniversite(request.getUniversite());
+        demande.setAnneeObtention(request.getAnneeObtention());
+        demande.setNumeroCin(request.getNumeroCin());
+        demande.setAnneesExperience(request.getAnneesExperience());
         demande.setStatut(StatutDemande.DEPOSEE);
 
         DemandePharmacien saved = demandeRepository.save(demande);
@@ -138,7 +161,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public JustificatifResponse addJustificatifToDemande(Long demandeId, Long utilisateurId, JustificatifRequest request) {
+    public JustificatifResponse addJustificatifToDemande(Long demandeId, Long utilisateurId, String typeStr, MultipartFile file) {
         DemandePharmacien demande = demandeRepository.findById(demandeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
 
@@ -148,18 +171,108 @@ public class UserServiceImpl implements UserService {
 
         TypeJustificatif type;
         try {
-            type = TypeJustificatif.valueOf(request.getType().toUpperCase());
+            type = TypeJustificatif.valueOf(typeStr.toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Type de justificatif invalide");
+        }
+
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier est obligatoire");
+        }
+        if (file.getSize() > MAX_FILE_SIZE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier ne doit pas dépasser 5 Mo");
+        }
+
+        DetectedFileType detected = detectFileType(file);
+        String originalName = file.getOriginalFilename() != null
+                ? Path.of(file.getOriginalFilename()).getFileName().toString()
+                : "justificatif" + detected.extension();
+        String storedName = UUID.randomUUID() + detected.extension();
+
+        try {
+            Path dir = Path.of(justificatifsDir).toAbsolutePath().normalize();
+            Files.createDirectories(dir);
+            Path target = dir.resolve(storedName).normalize();
+            if (!target.startsWith(dir)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chemin de fichier invalide");
+            }
+            try (InputStream in = file.getInputStream()) {
+                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur lors de l'enregistrement du fichier");
         }
 
         JustificatifDemande justificatif = new JustificatifDemande();
         justificatif.setDemande(demande);
         justificatif.setType(type);
-        justificatif.setNomFichier(request.getNomFichier());
+        justificatif.setNomFichier(originalName);
+        justificatif.setContentType(detected.contentType());
+        justificatif.setCheminFichier(storedName);
 
         JustificatifDemande saved = justificatifRepository.save(justificatif);
-        return new JustificatifResponse(saved.getId(), saved.getType().name(), saved.getNomFichier(), saved.getDateAjout());
+        return new JustificatifResponse(
+                saved.getId(),
+                saved.getType().name(),
+                saved.getNomFichier(),
+                saved.getContentType(),
+                true,
+                saved.getDateAjout());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JustificatifFile getJustificatifFile(Long demandeId, Long justificatifId, Long utilisateurId, boolean isAdmin) {
+        DemandePharmacien demande = demandeRepository.findById(demandeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
+
+        if (!isAdmin && !demande.getUtilisateur().getId().equals(utilisateurId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé à ce justificatif");
+        }
+
+        JustificatifDemande j = justificatifRepository.findById(justificatifId)
+                .filter(item -> item.getDemande().getId().equals(demandeId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Justificatif introuvable"));
+
+        if (!StringUtils.hasText(j.getCheminFichier())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier non disponible");
+        }
+
+        try {
+            Path dir = Path.of(justificatifsDir).toAbsolutePath().normalize();
+            Path filePath = dir.resolve(j.getCheminFichier()).normalize();
+            if (!filePath.startsWith(dir) || !Files.exists(filePath)) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier non disponible");
+            }
+            return new JustificatifFile(new UrlResource(filePath.toUri()), j.getContentType(), j.getNomFichier());
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur lors de la lecture du fichier");
+        }
+    }
+
+    private record DetectedFileType(String contentType, String extension) {}
+
+    private DetectedFileType detectFileType(MultipartFile file) {
+        byte[] header = new byte[8];
+        int read;
+        try (InputStream in = file.getInputStream()) {
+            read = in.read(header);
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Impossible de lire le fichier");
+        }
+
+        if (read >= 5 && header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46 && header[4] == 0x2D) {
+            return new DetectedFileType("application/pdf", ".pdf");
+        }
+        if (read >= 3 && (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8 && (header[2] & 0xFF) == 0xFF) {
+            return new DetectedFileType("image/jpeg", ".jpg");
+        }
+        if (read >= 8 && (header[0] & 0xFF) == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47
+                && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A) {
+            return new DetectedFileType("image/png", ".png");
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Format de fichier non autorisé. Seuls PDF, JPG et PNG sont acceptés.");
     }
 
     @Override
@@ -205,6 +318,12 @@ public class UserServiceImpl implements UserService {
 
         ProfilUtilisateur user = demande.getUtilisateur();
         if (decision == StatutDemande.APPROUVEE) {
+            boolean hasValidFile = demande.getJustificatifs() != null && demande.getJustificatifs().stream()
+                    .anyMatch(j -> StringUtils.hasText(j.getCheminFichier()));
+            if (!hasValidFile) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Impossible d'approuver une demande sans justificatif avec fichier");
+            }
             user.setRole(RoleUtilisateur.PHARMACIEN);
             user.setStatut(StatutCompte.ACTIF);
             userRepository.save(user);
@@ -240,9 +359,17 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public ProfilResponse updateAccountStatus(Long userId, StatutCompteRequest request) {
+    public ProfilResponse updateAccountStatus(Long userId, Long currentUserId, StatutCompteRequest request) {
+        if (currentUserId != null && currentUserId.equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Vous ne pouvez pas modifier votre propre statut");
+        }
+
         ProfilUtilisateur user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+
+        if (user.getStatut() == StatutCompte.EN_ATTENTE_VALIDATION) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Impossible de modifier directement le statut d'un compte en attente de validation");
+        }
 
         StatutCompte nouveauStatut;
         try {
@@ -297,8 +424,11 @@ public class UserServiceImpl implements UserService {
         res.setUtilisateurId(d.getUtilisateur().getId());
         res.setEmailUtilisateur(d.getUtilisateur().getEmail());
         res.setNomCompletUtilisateur(d.getUtilisateur().getPrenom() + " " + d.getUtilisateur().getNom());
-        res.setNumeroOrdre(d.getNumeroOrdre());
         res.setDiplome(d.getDiplome());
+        res.setUniversite(d.getUniversite());
+        res.setAnneeObtention(d.getAnneeObtention());
+        res.setNumeroCin(d.getNumeroCin());
+        res.setAnneesExperience(d.getAnneesExperience());
         res.setStatut(d.getStatut().name());
         res.setDateDepot(d.getDateDepot());
         res.setDateDecision(d.getDateDecision());
@@ -307,7 +437,13 @@ public class UserServiceImpl implements UserService {
 
         if (d.getJustificatifs() != null) {
             res.setJustificatifs(d.getJustificatifs().stream()
-                    .map(j -> new JustificatifResponse(j.getId(), j.getType().name(), j.getNomFichier(), j.getDateAjout()))
+                    .map(j -> new JustificatifResponse(
+                            j.getId(),
+                            j.getType().name(),
+                            j.getNomFichier(),
+                            j.getContentType(),
+                            StringUtils.hasText(j.getCheminFichier()),
+                            j.getDateAjout()))
                     .collect(Collectors.toList()));
         }
         return res;

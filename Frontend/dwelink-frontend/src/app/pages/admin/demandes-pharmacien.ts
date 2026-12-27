@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DemandePharmacien, StatutDemande } from '../../modeles/utilisateur.modele';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DemandePharmacien, Justificatif, StatutDemande } from '../../modeles/utilisateur.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
 import { UtilisateurService } from '../../services/utilisateur.service';
@@ -11,9 +12,10 @@ import { UtilisateurService } from '../../services/utilisateur.service';
   imports: [DatePipe, EtatListe, FormsModule],
   templateUrl: './demandes-pharmacien.html',
 })
-export class DemandesPharmacien {
+export class DemandesPharmacien implements OnDestroy {
   private readonly utilisateurService = inject(UtilisateurService);
   private readonly messages = inject(MessageService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly onglets: { statut: StatutDemande; titre: string; icone: string; couleur: string }[] = [
     { statut: 'DEPOSEE', titre: 'Déposées', icone: 'bi-hourglass-split', couleur: 'tuile-orange' },
@@ -26,6 +28,8 @@ export class DemandesPharmacien {
   protected readonly envoi = signal(false);
   protected readonly demandes = signal<DemandePharmacien[]>([]);
   protected readonly commentaires = signal<Record<number, string>>({});
+  protected readonly apercu = signal<{ nom: string; url: SafeResourceUrl; type: 'pdf' | 'image' } | null>(null);
+  private rawApercuUrl: string | null = null;
 
   protected readonly nombres = computed(() => {
     const counts: Record<StatutDemande, number> = { DEPOSEE: 0, APPROUVEE: 0, REFUSEE: 0 };
@@ -39,6 +43,39 @@ export class DemandesPharmacien {
 
   constructor() {
     this.charger();
+  }
+
+  ngOnDestroy(): void {
+    this.fermerApercu();
+  }
+
+  protected aUnJustificatifValide(d: DemandePharmacien): boolean {
+    return (d.justificatifs ?? []).some((j) => j.hasFile !== false);
+  }
+
+  protected voirJustificatif(demandeId: number, j: Justificatif): void {
+    this.fermerApercu();
+    this.utilisateurService.telechargerJustificatif(demandeId, j.id).subscribe({
+      next: (blob) => {
+        this.rawApercuUrl = URL.createObjectURL(blob);
+        const isPdf = blob.type === 'application/pdf' || j.contentType === 'application/pdf'
+          || j.nomFichier.toLowerCase().endsWith('.pdf');
+        this.apercu.set({
+          nom: j.nomFichier,
+          url: this.sanitizer.bypassSecurityTrustResourceUrl(this.rawApercuUrl),
+          type: isPdf ? 'pdf' : 'image',
+        });
+      },
+      error: () => this.messages.erreur('Impossible de charger le justificatif.'),
+    });
+  }
+
+  protected fermerApercu(): void {
+    if (this.rawApercuUrl) {
+      URL.revokeObjectURL(this.rawApercuUrl);
+      this.rawApercuUrl = null;
+    }
+    this.apercu.set(null);
   }
 
   protected charger(): void {

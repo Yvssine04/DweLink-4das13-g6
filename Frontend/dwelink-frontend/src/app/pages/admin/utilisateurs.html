@@ -32,18 +32,16 @@
         @if (u.id === authentification.utilisateurId()) {
           <p class="discret">Vous ne pouvez pas modifier votre propre statut.</p>
         } @else if (confirmation()?.id === u.id) {
-          <p role="alert">Passer ce compte à {{ confirmation()!.statut }} ?</p>
+          <p role="alert">{{ confirmation()!.statut === 'SUSPENDU' ? 'Suspendre ce compte ?' : 'Réactiver ce compte ?' }}</p>
           <button type="button" class="bouton-refuser plein" [disabled]="envoi()" (click)="confirmerChangement(u)">Oui</button>
           <button type="button" class="bouton-neutre" (click)="confirmation.set(null)">Non</button>
         } @else {
-          @if (u.statut !== 'ACTIF') {
-            <button type="button" class="bouton-valider" [disabled]="envoi()" (click)="demanderConfirmation(u.id, 'ACTIF')">Activer</button>
-          }
-          @if (u.statut !== 'SUSPENDU') {
+          @if (u.statut === 'ACTIF') {
             <button type="button" class="bouton-refuser" [disabled]="envoi()" (click)="demanderConfirmation(u.id, 'SUSPENDU')">Suspendre</button>
-          }
-          @if (u.statut !== 'DESACTIVE') {
-            <button type="button" class="bouton-refuser" [disabled]="envoi()" (click)="demanderConfirmation(u.id, 'DESACTIVE')">Désactiver</button>
+          } @else if (u.statut === 'SUSPENDU' || u.statut === 'DESACTIVE') {
+            <button type="button" class="bouton-valider" [disabled]="envoi()" (click)="demanderConfirmation(u.id, 'ACTIF')">Réactiver</button>
+          } @else if (u.statut === 'EN_ATTENTE_VALIDATION') {
+            <a class="bouton-neutre" routerLink="/admin/demandes-pharmacien">Voir la demande</a>
           }
         }
       </div>

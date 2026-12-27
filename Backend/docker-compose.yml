@@ -115,6 +115,9 @@ services:
       KEYCLOAK_ADMIN_REALM: dwelink
       KEYCLOAK_ADMIN_CLIENT_ID: user-service
       KEYCLOAK_ADMIN_CLIENT_SECRET: user-service-secret
+      JUSTIFICATIFS_DIR: /var/dwelink/justificatifs
+    volumes:
+      - user-justificatifs:/var/dwelink/justificatifs
 
   # Pharmacies : appelle user-service (Feign) et publie sur RabbitMQ (exchange dwelink.events)
   pharmacy-service:
@@ -360,3 +363,4 @@ volumes:
   postgres-data:
   mongo-data:
   mysql-data:
+  user-justificatifs:

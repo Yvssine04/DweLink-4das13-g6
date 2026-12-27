@@ -11,7 +11,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -65,13 +69,30 @@ public class UserController {
         return new ResponseEntity<>(userService.submitDemandePharmacien(extractUtilisateurId(jwt), request), HttpStatus.CREATED);
     }
 
-    @PostMapping("/demandes-pharmacien/{id}/justificatifs")
-    @Operation(summary = "Joindre un justificatif à une demande", description = "Ajoute un diplôme, carte de l'ordre ou pièce d'identité",
+    @PostMapping(value = "/demandes-pharmacien/{id}/justificatifs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Joindre un justificatif à une demande", description = "Ajoute un diplôme, carte de l'ordre ou pièce d'identité (PDF, JPG, PNG, max 5 Mo)",
                security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<JustificatifResponse> addJustificatif(@AuthenticationPrincipal Jwt jwt,
                                                                 @PathVariable Long id,
-                                                                @Valid @RequestBody JustificatifRequest request) {
-        return new ResponseEntity<>(userService.addJustificatifToDemande(id, extractUtilisateurId(jwt), request), HttpStatus.CREATED);
+                                                                @RequestParam("type") String type,
+                                                                @RequestPart("file") MultipartFile file) {
+        return new ResponseEntity<>(userService.addJustificatifToDemande(id, extractUtilisateurId(jwt), type, file), HttpStatus.CREATED);
+    }
+
+    @GetMapping("/demandes-pharmacien/{id}/justificatifs/{justificatifId}/fichier")
+    @Operation(summary = "Télécharger ou prévisualiser un justificatif", description = "Réservé au demandeur et aux administrateurs",
+               security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<Resource> getJustificatifFile(@AuthenticationPrincipal Jwt jwt,
+                                                        @PathVariable Long id,
+                                                        @PathVariable Long justificatifId) {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ADMIN".equals(a.getAuthority()));
+        UserService.JustificatifFile jf = userService.getJustificatifFile(id, justificatifId, extractUtilisateurId(jwt), isAdmin);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(jf.contentType() != null ? jf.contentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + jf.nomFichier() + "\"")
+                .body(jf.resource());
     }
 
     @GetMapping("/demandes-pharmacien/mes-demandes")
@@ -107,9 +128,10 @@ public class UserController {
     @PatchMapping("/utilisateurs/{id}/statut")
     @Operation(summary = "Suspendre ou réactiver un compte utilisateur", description = "Réservé aux administrateurs",
                security = @SecurityRequirement(name = "bearerAuth"))
-    public ResponseEntity<ProfilResponse> updateAccountStatus(@PathVariable Long id,
+    public ResponseEntity<ProfilResponse> updateAccountStatus(@AuthenticationPrincipal Jwt jwt,
+                                                              @PathVariable Long id,
                                                               @Valid @RequestBody StatutCompteRequest request) {
-        return ResponseEntity.ok(userService.updateAccountStatus(id, request));
+        return ResponseEntity.ok(userService.updateAccountStatus(id, extractUtilisateurId(jwt), request));
     }
 
     @GetMapping("/utilisateurs/{id}")

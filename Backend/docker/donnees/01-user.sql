@@ -23,13 +23,13 @@ VALUES
 
 -- Demandes pour devenir pharmacien : 2, 3 et 4 approuvées, 5 à traiter, 9 refusée
 INSERT INTO demande_pharmacien
-  (id, utilisateur_id, numero_ordre, diplome, statut, date_depot, date_decision, examinee_par, commentaire_decision)
+  (id, utilisateur_id, diplome, universite, annee_obtention, numero_cin, annees_experience, statut, date_depot, date_decision, examinee_par, commentaire_decision)
 VALUES
-(1, 2, 'CNOPT-2014-0318', 'Doctorat en pharmacie, Monastir', 'APPROUVEE', NOW() - INTERVAL '74 days', NOW() - INTERVAL '72 days', 1, 'Dossier complet.'),
-(2, 3, 'CNOPT-2017-0846', 'Doctorat en pharmacie, Monastir', 'APPROUVEE', NOW() - INTERVAL '69 days', NOW() - INTERVAL '67 days', 1, 'Dossier complet.'),
-(3, 4, 'CNOPT-2019-1273', 'Doctorat en pharmacie, Monastir', 'APPROUVEE', NOW() - INTERVAL '61 days', NOW() - INTERVAL '58 days', 1, 'Dossier complet.'),
-(4, 5, 'CNOPT-2025-2094', 'Doctorat en pharmacie, Monastir', 'DEPOSEE',   NOW() - INTERVAL '2 days',  NULL,                       NULL, NULL),
-(5, 9, 'CNOPT-0000-0000', 'Diplôme non reconnu',             'REFUSEE',   NOW() - INTERVAL '26 days', NOW() - INTERVAL '24 days', 1, 'Numéro d''ordre introuvable.');
+(1, 2, 'Doctorat en pharmacie', 'Faculté de Pharmacie de Monastir', 2014, '09112233', 10, 'APPROUVEE', NOW() - INTERVAL '74 days', NOW() - INTERVAL '72 days', 1, 'Dossier complet.'),
+(2, 3, 'Doctorat en pharmacie', 'Faculté de Pharmacie de Monastir', 2017, '09223344', 7,  'APPROUVEE', NOW() - INTERVAL '69 days', NOW() - INTERVAL '67 days', 1, 'Dossier complet.'),
+(3, 4, 'Doctorat en pharmacie', 'Faculté de Pharmacie de Monastir', 2019, '09334455', 5,  'APPROUVEE', NOW() - INTERVAL '61 days', NOW() - INTERVAL '58 days', 1, 'Dossier complet.'),
+(4, 5, 'Doctorat en pharmacie', 'Faculté de Pharmacie de Monastir', 2024, '09445566', 1,  'DEPOSEE',   NOW() - INTERVAL '2 days',  NULL,                       NULL, NULL),
+(5, 9, 'Diplôme non reconnu',   'Université inconnue',              2020, '09556677', 0,  'REFUSEE',   NOW() - INTERVAL '26 days', NOW() - INTERVAL '24 days', 1, 'Diplôme non reconnu.');
 
 INSERT INTO justificatif_demande (id, demande_id, type, nom_fichier, date_ajout) VALUES
 (1, 1, 'DIPLOME',        'diplome-sami-trabelsi.pdf',      NOW() - INTERVAL '74 days'),

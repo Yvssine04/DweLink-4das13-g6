@@ -17,11 +17,20 @@ public class DemandePharmacien {
     @JoinColumn(name = "utilisateur_id", nullable = false)
     private ProfilUtilisateur utilisateur;
 
-    @Column(name = "numero_ordre", nullable = false, length = 100)
-    private String numeroOrdre;
-
     @Column(nullable = false)
     private String diplome;
+
+    @Column(length = 255)
+    private String universite;
+
+    @Column(name = "annee_obtention")
+    private Integer anneeObtention;
+
+    @Column(name = "numero_cin", length = 8)
+    private String numeroCin;
+
+    @Column(name = "annees_experience")
+    private Integer anneesExperience;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
@@ -58,11 +67,20 @@ public class DemandePharmacien {
     public ProfilUtilisateur getUtilisateur() { return utilisateur; }
     public void setUtilisateur(ProfilUtilisateur utilisateur) { this.utilisateur = utilisateur; }
 
-    public String getNumeroOrdre() { return numeroOrdre; }
-    public void setNumeroOrdre(String numeroOrdre) { this.numeroOrdre = numeroOrdre; }
-
     public String getDiplome() { return diplome; }
     public void setDiplome(String diplome) { this.diplome = diplome; }
+
+    public String getUniversite() { return universite; }
+    public void setUniversite(String universite) { this.universite = universite; }
+
+    public Integer getAnneeObtention() { return anneeObtention; }
+    public void setAnneeObtention(Integer anneeObtention) { this.anneeObtention = anneeObtention; }
+
+    public String getNumeroCin() { return numeroCin; }
+    public void setNumeroCin(String numeroCin) { this.numeroCin = numeroCin; }
+
+    public Integer getAnneesExperience() { return anneesExperience; }
+    public void setAnneesExperience(Integer anneesExperience) { this.anneesExperience = anneesExperience; }
 
     public StatutDemande getStatut() { return statut; }
     public void setStatut(StatutDemande statut) { this.statut = statut; }
