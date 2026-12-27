@@ -3,18 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AuthReponse, InscriptionRequete, Profil, ProfilRequete, Utilisateur,
+  AuthReponse, DecisionDemandeRequete, DemandePharmacien, DemandePharmacienRequete,
+  InscriptionRequete, Justificatif, JustificatifRequete, Profil, ProfilRequete,
+  StatutCompte, StatutDemande, Utilisateur,
 } from '../modeles/utilisateur.modele';
 import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 
 /**
  * user-service.
- *
- * Endpoints sans page sur le site pour le moment :
- * - PATCH /api/utilisateurs/{id}/statut
- * - POST et GET /api/demandes-pharmacien
- * - POST /api/demandes-pharmacien/{id}/justificatifs
- * - PATCH /api/demandes-pharmacien/{id}/decision
  *
  * POST /api/auth/login n'est pas utilisé : la connexion passe par Keycloak.
  */
@@ -42,5 +38,34 @@ export class UtilisateurService {
     return this.http.get<Utilisateur>(`${this.url}/utilisateurs/${id}`, {
       context: new HttpContext().set(SANS_MESSAGE, silencieux),
     });
+  }
+
+  listerUtilisateurs(): Observable<Utilisateur[]> {
+    return this.http.get<Utilisateur[]>(`${this.url}/utilisateurs`);
+  }
+
+  changerStatut(id: number, statut: StatutCompte): Observable<Profil> {
+    return this.http.patch<Profil>(`${this.url}/utilisateurs/${id}/statut`, { statut });
+  }
+
+  mesDemandesPharmacien(): Observable<DemandePharmacien[]> {
+    return this.http.get<DemandePharmacien[]>(`${this.url}/demandes-pharmacien/mes-demandes`);
+  }
+
+  deposerDemandePharmacien(requete: DemandePharmacienRequete): Observable<DemandePharmacien> {
+    return this.http.post<DemandePharmacien>(`${this.url}/demandes-pharmacien`, requete);
+  }
+
+  ajouterJustificatif(demandeId: number, requete: JustificatifRequete): Observable<Justificatif> {
+    return this.http.post<Justificatif>(`${this.url}/demandes-pharmacien/${demandeId}/justificatifs`, requete);
+  }
+
+  listerDemandesPharmacien(statut?: StatutDemande): Observable<DemandePharmacien[]> {
+    const params = statut ? `?statut=${statut}` : '';
+    return this.http.get<DemandePharmacien[]>(`${this.url}/demandes-pharmacien${params}`);
+  }
+
+  deciderDemande(demandeId: number, requete: DecisionDemandeRequete): Observable<DemandePharmacien> {
+    return this.http.patch<DemandePharmacien>(`${this.url}/demandes-pharmacien/${demandeId}/decision`, requete);
   }
 }

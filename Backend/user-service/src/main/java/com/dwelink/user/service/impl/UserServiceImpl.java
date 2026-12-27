@@ -116,6 +116,12 @@ public class UserServiceImpl implements UserService {
         ProfilUtilisateur user = userRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
+        if (demandeRepository.existsByUtilisateurIdAndStatutIn(
+                utilisateurId, List.of(StatutDemande.DEPOSEE, StatutDemande.APPROUVEE))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Une demande est déjà en cours de traitement ou approuvée");
+        }
+
         DemandePharmacien demande = new DemandePharmacien();
         demande.setUtilisateur(user);
         demande.setNumeroOrdre(request.getNumeroOrdre());
@@ -206,6 +212,28 @@ public class UserServiceImpl implements UserService {
         eventPublisher.publishEvent(new EvenementUtilisateur(
                 "DEMANDE_PHARMACIEN_DECIDEE", user.getId(), user.getEmail(), decision.name(), LocalDateTime.now()));
         return mapToDemandeResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DemandePharmacienResponse> getMesDemandesPharmacien(Long utilisateurId) {
+        return demandeRepository.findByUtilisateurId(utilisateurId).stream()
+                .map(this::mapToDemandeResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserInternalResponse> getAllUsers() {
+        return userRepository.findAll().stream()
+                .map(user -> new UserInternalResponse(
+                        user.getId(),
+                        user.getEmail(),
+                        user.getPrenom(),
+                        user.getNom(),
+                        user.getRole().name(),
+                        user.getStatut().name()))
+                .collect(Collectors.toList());
     }
 
     @Override

@@ -1,0 +1,98 @@
+<section class="bandeau-page bandeau-profil">
+  <div class="bandeau-page-texte">
+    <span class="surtitre-clair"><i class="bi bi-patch-check" aria-hidden="true"></i>Devenir pharmacien</span>
+    <h1>Demande d'accès pharmacien</h1>
+    <p>Déposez votre numéro d'ordre, votre diplôme et vos justificatifs pour obtenir l'espace pharmacien.</p>
+  </div>
+</section>
+
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+
+@if (etat() === 'pret') {
+  @if (aUneDemandeApprouvee()) {
+    <div class="alerte" role="status">
+      <strong>Votre demande a été approuvée !</strong>
+      Veuillez vous reconnecter pour que votre rôle pharmacien soit pris en compte dans votre session.
+      <button type="button" class="bouton" (click)="authentification.seDeconnecter()">
+        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>Se reconnecter
+      </button>
+    </div>
+  }
+
+  @if (!aUneDemandeActive()) {
+    <form #f="ngForm" class="feuille" (ngSubmit)="soumettre()">
+      <fieldset class="feuille-bloc">
+        <legend><span class="feuille-icone"><i class="bi bi-file-earmark-medical" aria-hidden="true"></i></span>Nouvelle demande</legend>
+        <div class="feuille-champs">
+          <label>Numéro d'ordre
+            <span class="champ-icone"><i class="bi bi-hash" aria-hidden="true"></i>
+              <input name="numeroOrdre" required maxlength="100" placeholder="ORD-2026-001" [ngModel]="numeroOrdre()" (ngModelChange)="numeroOrdre.set($event)">
+            </span>
+          </label>
+          <label>Diplôme
+            <span class="champ-icone"><i class="bi bi-mortarboard" aria-hidden="true"></i>
+              <input name="diplome" required maxlength="200" placeholder="Doctorat en Pharmacie" [ngModel]="diplome()" (ngModelChange)="diplome.set($event)">
+            </span>
+          </label>
+        </div>
+        <button class="bouton feuille-envoyer" type="submit" [disabled]="f.invalid || envoi()">
+          <i class="bi bi-send" aria-hidden="true"></i>{{ envoi() ? 'Envoi…' : 'Déposer la demande' }}
+        </button>
+      </fieldset>
+    </form>
+  }
+
+  @if (demandes().length > 0) {
+    <section class="dossiers">
+      @for (d of demandes(); track d.id) {
+        <article class="dossier">
+          <div class="dossier-tete">
+            <span class="chiffre-icone"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
+            <div>
+              <h2>Demande #{{ d.id }} — {{ d.numeroOrdre }}</h2>
+              <p>Déposée le {{ d.dateDepot | date: 'd MMMM yyyy' }}</p>
+            </div>
+            <app-statut [valeur]="d.statut" />
+          </div>
+          <dl>
+            <div><dt>Diplôme</dt><dd>{{ d.diplome }}</dd></div>
+            @if (d.commentaireDecision) {
+              <div><dt>Commentaire de l'administrateur</dt><dd>{{ d.commentaireDecision }}</dd></div>
+            }
+          </dl>
+
+          <div class="justificatifs">
+            <h3>Justificatifs ({{ d.justificatifs?.length || 0 }})</h3>
+            @if (d.justificatifs && d.justificatifs.length > 0) {
+              <ul>
+                @for (j of d.justificatifs; track j.id) {
+                  <li><i class="bi bi-paperclip" aria-hidden="true"></i><strong>{{ j.type }}</strong> : {{ j.nomFichier }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="discret">Aucun justificatif ajouté pour le moment.</p>
+            }
+
+            @if (d.statut === 'DEPOSEE') {
+              <form #fj="ngForm" class="deux-colonnes" (ngSubmit)="ajouterJustificatif(d.id)">
+                <label>Type de document
+                  <select name="typeJustificatif" [ngModel]="typeJustificatif()" (ngModelChange)="typeJustificatif.set($event)">
+                    <option value="DIPLOME">Diplôme</option>
+                    <option value="CARTE_ORDRE">Carte de l'ordre</option>
+                    <option value="PIECE_IDENTITE">Pièce d'identité</option>
+                  </select>
+                </label>
+                <label>Fichier justificatif
+                  <input type="file" name="fichierJustificatif" accept=".pdf,.jpg,.jpeg,.png" (change)="selectionnerFichier($event)">
+                </label>
+                <button type="submit" class="bouton bouton-secondaire" [disabled]="!nomFichier() || envoiJustificatif()">
+                  <i class="bi bi-plus-lg" aria-hidden="true"></i>Ajouter
+                </button>
+              </form>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  }
+}

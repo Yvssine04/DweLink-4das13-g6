@@ -41,12 +41,13 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/**").permitAll()
                 // Authenticated user profile endpoints (MUST be before /api/utilisateurs/*)
                 .requestMatchers("/api/utilisateurs/moi").authenticated()
-                // Internal endpoints for inter-service communication (Feign without token)
-                .requestMatchers(HttpMethod.GET, "/api/utilisateurs/*", "/api/utilisateurs/*/contact").permitAll()
-                // Admin endpoints
+                // Admin endpoints (GET /api/utilisateurs MUST be before /api/utilisateurs/*)
+                .requestMatchers(HttpMethod.GET, "/api/utilisateurs").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/demandes-pharmacien").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/demandes-pharmacien/*/decision").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/utilisateurs/*/statut").hasRole("ADMIN")
+                // Internal endpoints for inter-service communication (Feign without token)
+                .requestMatchers(HttpMethod.GET, "/api/utilisateurs/*", "/api/utilisateurs/*/contact").permitAll()
                 // Authenticated user endpoints
                 .requestMatchers("/api/demandes-pharmacien/**").authenticated()
                 .anyRequest().authenticated()

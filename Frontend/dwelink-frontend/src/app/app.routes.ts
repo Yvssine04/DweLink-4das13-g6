@@ -14,6 +14,7 @@ export const routes: Routes = [
 
   // Utilisateur connecté
   { path: 'mon-profil', title: 'Mon profil | DweLink', canActivate: connecte, loadComponent: () => import('./pages/general/mon-profil').then((m) => m.MonProfil) },
+  { path: 'demande-pharmacien', title: 'Devenir pharmacien | DweLink', canActivate: connecte, loadComponent: () => import('./pages/general/demande-pharmacien').then((m) => m.DemandePharmacien) },
 
   { path: 'pharmacies', title: 'Pharmacies | DweLink', canActivate: connecte, loadComponent: () => import('./pages/pharmacies/liste-pharmacies').then((m) => m.ListePharmacies) },
   { path: 'pharmacies/proches', title: 'Pharmacies proches | DweLink', canActivate: connecte, loadComponent: () => import('./pages/pharmacies/pharmacies-proches').then((m) => m.PharmaciesProches) },
@@ -61,6 +62,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
       { path: 'tableau-de-bord', title: 'Tableau de bord | DweLink', loadComponent: () => import('./pages/admin/tableau-de-bord').then((m) => m.TableauDeBord) },
       { path: 'pharmacies', title: 'Gérer les pharmacies | DweLink', loadComponent: () => import('./pages/admin/validation-pharmacies').then((m) => m.ValidationPharmacies) },
+      { path: 'demandes-pharmacien', title: 'Demandes pharmacien | DweLink', loadComponent: () => import('./pages/admin/demandes-pharmacien').then((m) => m.DemandesPharmacien) },
+      { path: 'utilisateurs', title: 'Utilisateurs | DweLink', loadComponent: () => import('./pages/admin/utilisateurs').then((m) => m.UtilisateursAdmin) },
       { path: 'medicaments', pathMatch: 'full', redirectTo: 'medicaments/nouveau' },
       { path: 'medicaments/nouveau', title: 'Ajouter un médicament | DweLink', loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },
       { path: 'medicaments/:id/modifier', title: 'Modifier le médicament | DweLink', loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },
