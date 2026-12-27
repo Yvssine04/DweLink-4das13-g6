@@ -1,6 +1,7 @@
 -- Données de test de catalog-service (catalogue_db).
 -- Chargé par le service donnees-test du docker-compose, seulement si la base est vide.
 -- ATTENTION : le TRUNCATE efface toutes les données. Les compositions référencent les ids ci-dessous.
+SET client_encoding = 'UTF8';
 TRUNCATE composition_medicament, medicament, principe_actif RESTART IDENTITY CASCADE;
 
 -- Principes actifs (DCI)
