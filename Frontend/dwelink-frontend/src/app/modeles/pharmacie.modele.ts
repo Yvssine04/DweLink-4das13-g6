@@ -57,6 +57,14 @@ export interface Membre {
   utilisateurId: number;
   role: RoleMembre;
   statut: StatutMembre;
+  /** Absents si user-service n'a pas répondu. */
+  prenom?: string | null;
+  nom?: string | null;
+}
+
+/** « Prénom Nom », ou le numéro d'utilisateur si le nom manque. */
+export function nomMembre(membre: Membre): string {
+  return [membre.prenom, membre.nom].filter(Boolean).join(' ') || `Utilisateur n° ${membre.utilisateurId}`;
 }
 
 /** GET /api/pharmacies/statistiques (ADMIN) */

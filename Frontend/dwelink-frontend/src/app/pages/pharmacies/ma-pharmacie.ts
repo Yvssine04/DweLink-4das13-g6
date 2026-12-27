@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Garde, GardeRequete, Horaire, HoraireRequete, JOURS_SEMAINE, Membre, PharmacieMembre } from '../../modeles/pharmacie.modele';
+import { Garde, GardeRequete, Horaire, HoraireRequete, JOURS_SEMAINE, Membre, PharmacieMembre, nomMembre } from '../../modeles/pharmacie.modele';
 import { ChoixPharmacie } from '../../partage/choix-pharmacie';
 import { dateHeureLocale } from '../../partage/dates';
 import { Etat, EtatListe } from '../../partage/etat-liste';
@@ -64,6 +64,7 @@ export class MaPharmacie {
   private readonly maintenant = signal(new Date());
   protected readonly debutMinimal = computed(() => dateHeureLocale(this.maintenant()));
 
+  protected readonly nomMembre = nomMembre;
   protected readonly onglet = signal<Onglet>('equipe');
   /** getDay() commence le dimanche, JOURS_SEMAINE commence le lundi. */
   protected readonly jourActuel = JOURS_SEMAINE[(new Date().getDay() + 6) % 7];
@@ -219,7 +220,7 @@ export class MaPharmacie {
   }
 
   protected retirer(membre: Membre): void {
-    if (!confirm(`Retirer l'utilisateur n° ${membre.utilisateurId} de la pharmacie ?`)) return;
+    if (!confirm(`Retirer ${nomMembre(membre)} de la pharmacie ?`)) return;
     this.pharmacieService.retirerMembre(membre.pharmacieId, membre.id).subscribe({
       next: () => {
         this.messages.succes('Membre retiré.');

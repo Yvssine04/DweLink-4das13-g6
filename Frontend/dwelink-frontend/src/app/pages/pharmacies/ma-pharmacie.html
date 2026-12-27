@@ -76,7 +76,7 @@
                 <li class="membre" [class.membre-attente]="m.statut === 'EN_ATTENTE'" [style.--i]="$index">
                   <span class="membre-avatar" aria-hidden="true"><i [class]="'bi ' + (m.role === 'TITULAIRE' ? 'bi-award-fill' : 'bi-person-fill')"></i></span>
                   <div class="membre-texte">
-                    <strong>Utilisateur n° {{ m.utilisateurId }}</strong>
+                    <strong>{{ nomMembre(m) }}</strong>
                     <span>{{ m.role | libelle }}</span>
                   </div>
                   <app-statut [valeur]="m.statut" />

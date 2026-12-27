@@ -213,7 +213,7 @@ public class PharmacieService {
         }
     }
 
-    private static boolean causeDeType(Throwable e, Class<? extends Throwable> type) {
+    static boolean causeDeType(Throwable e, Class<? extends Throwable> type) {
         for (Throwable t = e; t != null; t = t.getCause()) {
             if (type.isInstance(t)) {
                 return true;
@@ -222,7 +222,7 @@ public class PharmacieService {
         return false;
     }
 
-    private static String causeRacine(Throwable e) {
+    static String causeRacine(Throwable e) {
         Throwable t = e;
         while (t.getCause() != null && t.getCause() != t) {
             t = t.getCause();

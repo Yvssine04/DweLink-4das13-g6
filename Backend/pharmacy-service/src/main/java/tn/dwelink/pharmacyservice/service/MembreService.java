@@ -1,9 +1,14 @@
 package tn.dwelink.pharmacyservice.service;
 
+import feign.FeignException;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.dwelink.pharmacyservice.client.UtilisateurClient;
+import tn.dwelink.pharmacyservice.client.UtilisateurResponse;
 import tn.dwelink.pharmacyservice.dto.MembreResponse;
 import tn.dwelink.pharmacyservice.dto.VerificationMembreResponse;
 import tn.dwelink.pharmacyservice.entity.MembrePharmacie;
@@ -16,6 +21,7 @@ import tn.dwelink.pharmacyservice.exception.RequeteInvalideException;
 import tn.dwelink.pharmacyservice.exception.RessourceIntrouvableException;
 import tn.dwelink.pharmacyservice.repository.MembrePharmacieRepository;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -23,6 +29,7 @@ public class MembreService {
 
     private final PharmacieService pharmacieService;
     private final MembrePharmacieRepository membreRepository;
+    private final UtilisateurClient utilisateurClient;
 
     public MembreResponse demander(Long pharmacieId, Long utilisateurId) {
         Pharmacie pharmacie = pharmacieService.charger(pharmacieId);
@@ -95,11 +102,31 @@ public class MembreService {
                 .orElse(new VerificationMembreResponse(false, null));
     }
 
+    /** Le nom de chaque membre est lu dans user-service ; sans réponse, la liste est renvoyée sans les noms. */
     @Transactional(readOnly = true)
     public List<MembreResponse> lister(Long pharmacieId, Long appelantId) {
         Pharmacie pharmacie = pharmacieService.charger(pharmacieId);
         pharmacieService.verifierTitulaire(pharmacieId, appelantId);
-        return pharmacie.getMembres().stream().map(MembreResponse::from).toList();
+
+        List<MembreResponse> reponses = new ArrayList<>();
+        boolean serviceDisponible = true;
+        for (MembrePharmacie membre : pharmacie.getMembres()) {
+            UtilisateurResponse utilisateur = null;
+            // Après une panne, les appels suivants ne feraient qu'ajouter leur délai d'attente
+            if (serviceDisponible) {
+                try {
+                    utilisateur = utilisateurClient.trouver(membre.getUtilisateurId());
+                } catch (RuntimeException e) {
+                    serviceDisponible = PharmacieService.causeDeType(e, FeignException.NotFound.class);
+                    log.warn("Nom du membre {} (utilisateur {}) indisponible : {}",
+                            membre.getId(), membre.getUtilisateurId(), PharmacieService.causeRacine(e));
+                }
+            }
+            reponses.add(utilisateur == null
+                    ? MembreResponse.from(membre)
+                    : MembreResponse.from(membre, utilisateur.prenom(), utilisateur.nom()));
+        }
+        return reponses;
     }
 
     private MembrePharmacie chargerMembre(Long pharmacieId, Long membreId) {
