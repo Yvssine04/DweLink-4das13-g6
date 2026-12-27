@@ -119,6 +119,29 @@ public class DonServiceImpl implements IDonService {
         return donRepository.save(don);
     }
 
+    @Override
+    @Transactional
+    public Don marquerRecu(Long id, Long pharmacienId) {
+        Don don = donRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Don introuvable"));
+
+        donValidationService.verifierMembreActif(
+                don.getPharmacieId(), pharmacienId);
+
+        if (don.getStatut() != StatutDon.ACCEPTE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Seul un don accepte peut etre marque comme recu");
+        }
+
+        donValidationService.verifierMedicament(don.getMedicamentId());
+        donValidationService.verifierPharmacie(don.getPharmacieId());
+
+        don.setStatut(StatutDon.RECU);
+        return donRepository.save(don);
+    }
+
     private void verifierDonEnAttente(Don don) {
         if (don.getStatut() != StatutDon.EN_ATTENTE) {
             throw new ResponseStatusException(

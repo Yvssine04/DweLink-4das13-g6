@@ -84,6 +84,10 @@ export class DetailDon implements OnInit {
   }
 
 
+  protected marquerRecu(): void {
+    this.executer(this.donService.marquerRecu(this.id()), 'Don marqué comme reçu.');
+  }
+
   protected controler(): void {
     const { motifRefus, ...reste } = this.controle();
     this.executer(

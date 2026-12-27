@@ -16,4 +16,5 @@ public interface IDonService {
     Page<Don> retrieveDons(Long pharmacieId, StatutDon statut, int page);
     Don annulerDon(Long id, Long utilisateurId);
     Don prendreDecision(Long id, StatutDon statut, Long pharmacienId);
+    Don marquerRecu(Long id, Long pharmacienId);
 }

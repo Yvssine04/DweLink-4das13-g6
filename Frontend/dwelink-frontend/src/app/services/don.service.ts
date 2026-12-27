@@ -61,6 +61,10 @@ export class DonService {
     return this.http.patch<Don>(`${this.url}/${id}/decision`, { statut });
   }
 
+  marquerRecu(id: number): Observable<Don> {
+    return this.http.patch<Don>(`${this.url}/${id}/reception`, null);
+  }
+
   ajouterControleAuDon(donId: number, requete: CreationControleDonRequete): Observable<ControleDon> {
     return this.http.post<ControleDon>(`${this.url}/${donId}/controle`, requete);
   }

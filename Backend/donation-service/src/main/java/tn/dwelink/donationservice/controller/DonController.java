@@ -163,6 +163,13 @@ public class DonController {
         return donService.prendreDecision(id, decision.getStatut(), JwtUtils.utilisateurId(jwt));
     }
 
+    @PatchMapping("/{id}/reception")
+    @PreAuthorize("hasRole('PHARMACIEN')")
+    public Don marquerRecu(@PathVariable Long id,
+                          @AuthenticationPrincipal Jwt jwt) {
+        return donService.marquerRecu(id, JwtUtils.utilisateurId(jwt));
+    }
+
     @PostMapping("/{id}/controle")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('PHARMACIEN')")

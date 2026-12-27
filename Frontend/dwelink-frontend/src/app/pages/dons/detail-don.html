@@ -24,6 +24,9 @@
         <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="annuler()">Annuler le don</button>
       }
       @if (authentification.estPharmacien()) {
+        @if (d.statut === 'ACCEPTE') {
+          <button type="button" class="bouton" [disabled]="envoi()" (click)="marquerRecu()">Marquer comme reçu</button>
+        }
         @if (d.statut === 'EN_ATTENTE') {
           <button type="button" class="bouton" [disabled]="envoi()" (click)="decider('ACCEPTE')">Accepter le don</button>
           <button type="button" class="bouton bouton-danger" [disabled]="envoi()" (click)="decider('REFUSE')">Refuser le don</button>

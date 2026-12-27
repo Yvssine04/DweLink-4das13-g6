@@ -26,6 +26,7 @@ public class ControleDonServiceImpl implements IControleDonService {
     @Override
     @Transactional
     public ControleDon addControleDon(ControleDon controleDon) {
+        verifierMotifRefus(controleDon);
         if (controleDon.getDon() == null || controleDon.getDon().getId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un don existant est obligatoire");
         }
@@ -48,6 +49,7 @@ public class ControleDonServiceImpl implements IControleDonService {
     @Override
     @Transactional
     public ControleDon updateControleDon(Long id, ControleDon controleDon) {
+        verifierMotifRefus(controleDon);
         retrieveControleDon(id);
         controleDon.setId(id);
         resolveDon(controleDon);
@@ -79,6 +81,16 @@ public class ControleDonServiceImpl implements IControleDonService {
     @Override
     public List<ControleDon> retrieveAllControleDons() {
         return controleDonRepository.findAll();
+    }
+
+    private void verifierMotifRefus(ControleDon controleDon) {
+        if (Boolean.FALSE.equals(controleDon.getAccepte())
+                && (controleDon.getMotifRefus() == null
+                || controleDon.getMotifRefus().isBlank())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Le motif du refus est obligatoire lorsque le controle est refuse");
+        }
     }
 
     private void resolveDon(ControleDon controleDon) {

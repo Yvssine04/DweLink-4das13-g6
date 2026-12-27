@@ -24,6 +24,7 @@ eureka.instance.prefer-ip-address=true
 
 # Gestion des erreurs
 server.error.include-stacktrace=never
+server.error.include-message=always
 
 # Actuator
 management.endpoints.web.exposure.include=health,info,metrics
