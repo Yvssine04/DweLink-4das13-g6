@@ -132,10 +132,16 @@ public class PharmacieService {
                 .toList();
     }
 
-    /** Pharmacies dont l'utilisateur est titulaire ou membre actif, quel que soit leur statut. */
+    /**
+     * Pharmacies dont l'utilisateur est titulaire ou membre actif, quel que soit leur statut.
+     * Avec inclureEnAttente, celles qui n'ont pas encore répondu à sa demande sont ajoutées.
+     */
     @Transactional(readOnly = true)
-    public List<PharmacieMembreResponse> mesPharmacies(Long utilisateurId) {
-        return membreRepository.findByUtilisateurIdAndStatutOrderByPharmacieId(utilisateurId, StatutMembre.ACTIF).stream()
+    public List<PharmacieMembreResponse> mesPharmacies(Long utilisateurId, boolean inclureEnAttente) {
+        Set<StatutMembre> statuts = inclureEnAttente
+                ? Set.of(StatutMembre.ACTIF, StatutMembre.EN_ATTENTE)
+                : Set.of(StatutMembre.ACTIF);
+        return membreRepository.findByUtilisateurIdAndStatutInOrderByPharmacieId(utilisateurId, statuts).stream()
                 .map(PharmacieMembreResponse::from)
                 .toList();
     }

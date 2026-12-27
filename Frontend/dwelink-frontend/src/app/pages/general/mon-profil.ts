@@ -2,21 +2,25 @@ import { DatePipe, LowerCasePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { PharmacieMembre } from '../../modeles/pharmacie.modele';
 import { Profil, ProfilRequete } from '../../modeles/utilisateur.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { MODELES, Personnage } from '../../partage/personnage';
+import { Statut } from '../../partage/statut';
 import { AuthentificationService } from '../../securite/authentification.service';
+import { PharmacieService } from '../../services/pharmacie.service';
 import { ProfilService } from '../../services/profil.service';
 
 @Component({
   selector: 'app-mon-profil',
-  imports: [DatePipe, EtatListe, FormsModule, LibellePipe, LowerCasePipe, Personnage, RouterLink],
+  imports: [DatePipe, EtatListe, FormsModule, LibellePipe, LowerCasePipe, Personnage, RouterLink, Statut],
   templateUrl: './mon-profil.html',
 })
 export class MonProfil implements OnInit {
   private readonly messages = inject(MessageService);
+  private readonly pharmacieService = inject(PharmacieService);
   protected readonly authentification = inject(AuthentificationService);
   protected readonly profilService = inject(ProfilService);
   protected readonly modeles = MODELES;
@@ -31,6 +35,10 @@ export class MonProfil implements OnInit {
     langue: 'fr',
     rayonRechercheKm: 10,
   });
+
+  /** Section « Mes pharmacies », réservée aux pharmaciens. */
+  protected readonly etatPharmacies = signal<Etat>('chargement');
+  protected readonly pharmacies = signal<PharmacieMembre[]>([]);
 
   /** Vrai si la saisie diffère du profil enregistré. */
   protected readonly modifie = computed(() => {
@@ -49,6 +57,18 @@ export class MonProfil implements OnInit {
 
   ngOnInit(): void {
     this.charger();
+    if (this.authentification.estPharmacien()) this.chargerPharmacies();
+  }
+
+  protected chargerPharmacies(): void {
+    this.etatPharmacies.set('chargement');
+    this.pharmacieService.listerMesPharmacies(true).subscribe({
+      next: (pharmacies) => {
+        this.pharmacies.set(pharmacies);
+        this.etatPharmacies.set('pret');
+      },
+      error: () => this.etatPharmacies.set('erreur'),
+    });
   }
 
   protected charger(): void {

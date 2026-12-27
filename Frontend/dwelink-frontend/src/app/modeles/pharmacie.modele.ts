@@ -23,6 +23,7 @@ export interface Pharmacie extends PharmacieRequete {
 /** Une pharmacie de l'utilisateur connecté, avec le rôle qu'il y occupe. */
 export interface PharmacieMembre extends Pharmacie {
   role: RoleMembre;
+  statutMembre: StatutMembre;
 }
 
 export interface PharmacieProche extends Pharmacie {

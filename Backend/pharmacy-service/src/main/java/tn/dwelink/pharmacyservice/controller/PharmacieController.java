@@ -95,12 +95,13 @@ public class PharmacieController {
         return pharmacieService.enAttente();
     }
 
-    @Operation(summary = "Lister mes pharmacies (titulaire ou membre actif), tous statuts confondus")
+    @Operation(summary = "Lister mes pharmacies (titulaire ou membre actif, et demandes en attente si inclureEnAttente=true), tous statuts confondus")
     @ApiResponse(responseCode = "200", description = "Mes pharmacies, avec mon role dans chacune")
     @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId, ou en-tete X-Utilisateur-Id different du token")
     @GetMapping("/mes-pharmacies")
-    public List<PharmacieMembreResponse> mesPharmacies() {
-        return pharmacieService.mesPharmacies(utilisateurCourant.id());
+    public List<PharmacieMembreResponse> mesPharmacies(
+            @RequestParam(defaultValue = "false") boolean inclureEnAttente) {
+        return pharmacieService.mesPharmacies(utilisateurCourant.id(), inclureEnAttente);
     }
 
     @Operation(summary = "Lister toutes les pharmacies, filtrables par statut (administrateur uniquement)")

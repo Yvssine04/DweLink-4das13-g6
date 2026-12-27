@@ -34,9 +34,12 @@ export class PharmacieService {
     return this.http.get<PharmacieProche[]>(`${this.url}/proches`, { params: parametres({ lat, lng, rayonKm }) });
   }
 
-  /** Pharmacies dont l'utilisateur connecté est titulaire ou membre actif, tous statuts confondus. */
-  listerMesPharmacies(): Observable<PharmacieMembre[]> {
-    return this.http.get<PharmacieMembre[]>(`${this.url}/mes-pharmacies`);
+  /**
+   * Pharmacies dont l'utilisateur connecté est titulaire ou membre actif, tous statuts confondus.
+   * inclureEnAttente ajoute celles qu'il a demandé à rejoindre : à ne pas utiliser pour choisir une pharmacie à gérer.
+   */
+  listerMesPharmacies(inclureEnAttente = false): Observable<PharmacieMembre[]> {
+    return this.http.get<PharmacieMembre[]>(`${this.url}/mes-pharmacies`, { params: parametres({ inclureEnAttente }) });
   }
 
   /** Réservé au rôle ADMIN. Sans statut : toutes les pharmacies. */

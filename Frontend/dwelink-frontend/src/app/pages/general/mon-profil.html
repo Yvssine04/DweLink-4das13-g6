@@ -94,3 +94,35 @@
     </aside>
   </div>
 }
+
+@if (authentification.estPharmacien()) {
+  <section class="panneau profil-pharmacies">
+    <h2>Mes pharmacies</h2>
+    <app-etat-liste [etat]="etatPharmacies()" (reessayer)="chargerPharmacies()" />
+    @if (etatPharmacies() === 'pret') {
+      @if (pharmacies().length > 0) {
+        <ul class="equipe">
+          @for (ph of pharmacies(); track ph.id) {
+            <li class="membre" [class.membre-attente]="ph.statutMembre === 'EN_ATTENTE'" [style.--i]="$index">
+              <span class="membre-avatar" aria-hidden="true"><i class="bi bi-shop"></i></span>
+              <div class="membre-texte">
+                <strong><a [routerLink]="['/pharmacies', ph.id]">{{ ph.nom }}</a></strong>
+                <span>{{ ph.role | libelle }}</span>
+              </div>
+              <dl class="profil-adhesion">
+                <div><dt>Mon adhésion</dt><dd><app-statut [valeur]="ph.statutMembre" /></dd></div>
+                <div><dt>Pharmacie</dt><dd><app-statut [valeur]="ph.statut" /></dd></div>
+              </dl>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>Vous n'êtes rattaché à aucune pharmacie pour le moment.</p>
+        <div class="actions">
+          <a routerLink="/pharmacies" class="bouton bouton-secondaire"><i class="bi bi-search" aria-hidden="true"></i> Voir les pharmacies</a>
+          <a routerLink="/pharmacien/pharmacies/nouvelle" class="bouton"><i class="bi bi-plus-lg" aria-hidden="true"></i> Créer ma pharmacie</a>
+        </div>
+      }
+    }
+  </section>
+}

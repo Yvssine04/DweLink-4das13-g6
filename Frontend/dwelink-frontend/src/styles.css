@@ -2767,6 +2767,10 @@ form.proximite-form { display: grid; justify-items: stretch; align-items: stretc
 .profil-compte dd { margin: 0; color: var(--encre); font-weight: 600; overflow-wrap: anywhere; }
 .profil-erreur { margin: 0.8rem 0 0; color: var(--rose-texte); font-size: 0.9rem; font-weight: 600; }
 .profil-actions { display: flex; gap: 0.75rem; }
+.profil-pharmacies { margin-bottom: 2.5rem; }
+.profil-adhesion { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0; }
+.profil-adhesion dt { margin-bottom: 0.2rem; color: var(--texte-discret); font-size: 0.8rem; font-weight: 600; }
+.profil-adhesion dd { margin: 0; }
 .profil-actions .feuille-envoyer { flex: 1; width: auto; }
 .choix-personnage p { color: var(--texte-discret); }
 .personnages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
