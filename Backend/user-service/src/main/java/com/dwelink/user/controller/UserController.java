@@ -74,6 +74,13 @@ public class UserController {
         return new ResponseEntity<>(userService.addJustificatifToDemande(id, extractUtilisateurId(jwt), request), HttpStatus.CREATED);
     }
 
+    @GetMapping("/demandes-pharmacien/mes-demandes")
+    @Operation(summary = "Consulter ses propres demandes pharmacien", description = "Retourne les demandes de l'utilisateur connecté avec leurs justificatifs",
+               security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<List<DemandePharmacienResponse>> getMyDemandes(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(userService.getMesDemandesPharmacien(extractUtilisateurId(jwt)));
+    }
+
     @GetMapping("/demandes-pharmacien")
     @Operation(summary = "Examiner les demandes d'inscription pharmacien", description = "Réservé aux administrateurs",
                security = @SecurityRequirement(name = "bearerAuth"))
@@ -88,6 +95,13 @@ public class UserController {
                                                                    @PathVariable Long id,
                                                                    @Valid @RequestBody DecisionDemandeRequest request) {
         return ResponseEntity.ok(userService.decideDemande(id, extractUtilisateurId(jwt), request));
+    }
+
+    @GetMapping("/utilisateurs")
+    @Operation(summary = "Lister tous les comptes utilisateurs", description = "Réservé aux administrateurs",
+               security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<List<UserInternalResponse>> getAllUsers() {
+        return ResponseEntity.ok(userService.getAllUsers());
     }
 
     @PatchMapping("/utilisateurs/{id}/statut")

@@ -35,13 +35,16 @@
             </div>
           </details>
         }
-        <details name="menu">
-          <summary><i class="bi bi-heart-pulse" aria-hidden="true"></i>Dons</summary>
-          <div class="sous-menu">
-            <a routerLink="/dons" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-box-seam" aria-hidden="true"></i>Mes dons</a>
-            <a routerLink="/dons/nouveau" routerLinkActive="actif"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
-          </div>
-        </details>
+        <!-- Seul un donateur propose un don ; le pharmacien trouve les dons reçus dans son espace -->
+        @if (authentification.estDonateur()) {
+          <details name="menu">
+            <summary><i class="bi bi-heart-pulse" aria-hidden="true"></i>Dons</summary>
+            <div class="sous-menu">
+              <a routerLink="/dons" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><i class="bi bi-box-seam" aria-hidden="true"></i>Mes dons</a>
+              <a routerLink="/dons/nouveau" routerLinkActive="actif"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
+            </div>
+          </details>
+        }
       </nav>
     }
 
@@ -72,6 +75,9 @@
               <span><strong>{{ profil.nomComplet() }}</strong><span class="discret">{{ authentification.libelleRole() }}</span></span>
             </span>
             <a routerLink="/mon-profil" routerLinkActive="actif"><i class="bi bi-person-circle" aria-hidden="true"></i>Mon profil</a>
+            @if (!authentification.estPharmacien()) {
+              <a routerLink="/demande-pharmacien" routerLinkActive="actif"><i class="bi bi-patch-check" aria-hidden="true"></i>Devenir pharmacien</a>
+            }
             <a routerLink="/notifications/preferences" routerLinkActive="actif"><i class="bi bi-sliders" aria-hidden="true"></i>Préférences</a>
             <button type="button" class="deconnexion" (click)="authentification.seDeconnecter()"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Se déconnecter</button>
           </div>

@@ -60,9 +60,9 @@ Les ports de RabbitMQ sont ceux de `docker-compose.yml`. Une installation locale
 
 - **Gateway** (Spring Cloud Gateway) : redirige `/api/**` vers le bon microservice, trouvé dans Eureka. Elle exige un token Keycloak, sauf pour `/api/auth/**` et la documentation Swagger.
 - **Eureka** : chaque microservice s'y enregistre sous son nom.
-- **OpenFeign** (appels synchrones) : `pharmacy-service` et `notification-service` appellent `user-service` ; `inventory-service` appelle `pharmacy-service`.
-- **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie un message JSON dans `pharmacieQueue` quand une pharmacie est créée ou change de statut. `notification-service` le reçoit et enregistre une notification, visible sur le site : l'administrateur est prévenu d'une pharmacie à valider, le titulaire du nouveau statut.
-- **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN) et `notification-service` (ADMIN). Ces deux services lisent aussi l'utilisateur dans le token : chacun ne voit que ses données.
+- **OpenFeign** (appels synchrones) : `pharmacy-service` et `notification-service` appellent `user-service` ; `inventory-service` appelle `pharmacy-service` (le pharmacien est-il membre de la pharmacie ? coordonnées pour la recherche de disponibilité) ; `reservation-service` appelle `catalog-service`, `pharmacy-service` et `inventory-service` (mise de côté des boîtes).
+- **RabbitMQ** (messages asynchrones) : `pharmacy-service` publie un message JSON dans `pharmacieQueue` quand une pharmacie est créée ou change de statut. `notification-service` le reçoit et enregistre une notification. `catalog-service` publie sur la clé `medicament.retire` quand un médicament est retiré du marché ; les consommateurs sont `reservation-service`, `inventory-service` (il bloque les lots du médicament) et `donation-service`. `reservation-service` publie `reservation.refusee`, `reservation.annulee`, `reservation.expiree` et `reservation.terminee` : `inventory-service` les reçoit dans sa file `stock.reservation` et rend ou sort les boîtes réservées. `inventory-service` publie `stock.faible` quand un article passe sous son seuil d'alerte ; `notification-service` prévient le pharmacien.
+- **Keycloak** : realm `dwelink`. L'utilisateur se connecte dans la page Angular, qui demande le token à Keycloak. Les rôles sont vérifiés par `pharmacy-service` (ADMIN, PHARMACIEN), `catalog-service` (ADMIN), `reservation-service` (PATIENT, PHARMACIEN), `inventory-service` (PHARMACIEN, ADMIN) et `notification-service` (ADMIN). `pharmacy-service`, `catalog-service`, `inventory-service` et `notification-service` lisent aussi l'utilisateur dans le token : chacun ne voit que ses données.
 - **Docker** : `Backend/docker-compose.yml` lance le frontend et une partie du backend (voir ci-dessous).
 
 ## Technologies
@@ -75,15 +75,16 @@ Angular 22 · Java 17 · Spring Boot · Spring Cloud (Gateway, Eureka, OpenFeign
 
 Prérequis : Docker Desktop et un JDK 17 ou plus récent.
 
-Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MySQL, MongoDB, `user-service`, `pharmacy-service`, `catalog-service`, `reservation-service`, `notification-service` et le frontend. Il faut d'abord générer les jars des services Java (PowerShell, depuis la racine du dépôt) :
+Le docker-compose contient Eureka, la Gateway, Keycloak, RabbitMQ, PostgreSQL, MySQL, MongoDB, `user-service`, `pharmacy-service`, `catalog-service`, `inventory-service`, `reservation-service`, `notification-service` et le frontend. Il faut d'abord générer les jars des services Java (PowerShell, depuis la racine du dépôt) :
 
 ```powershell
 # Une seule fois : fichiers de configuration locaux, non versionnés
 Copy-Item Backend/pharmacy-service/src/main/resources/application.properties.example Backend/pharmacy-service/src/main/resources/application.properties
 Copy-Item Backend/notification-service/src/main/resources/application.properties.example Backend/notification-service/src/main/resources/application.properties
+Copy-Item Backend/inventory-service/src/main/resources/application.properties.example Backend/inventory-service/src/main/resources/application.properties
 
 # Génération des jars
-foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'catalog-service', 'reservation-service', 'notification-service') {
+foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'catalog-service', 'inventory-service', 'reservation-service', 'notification-service') {
   .\Backend\pharmacy-service\mvnw.cmd -f "Backend/$service/pom.xml" clean package -DskipTests
 }
 
@@ -96,7 +97,7 @@ L'application s'ouvre sur http://localhost:4200. Les composants démarrent dans 
 |---|---|---|
 | 1 | Eureka | `eureka-server` |
 | 2 | Bases de données | `postgres`, `mysql`, `mongo` (avec `rabbitmq` et `keycloak`) |
-| 3 | Microservices | `user-service`, `pharmacy-service`, `catalog-service`, `reservation-service`, `notification-service`, puis `donnees-test` |
+| 3 | Microservices | `user-service`, `pharmacy-service`, `catalog-service`, `inventory-service`, `reservation-service`, `notification-service`, puis `donnees-test` |
 | 4 | Gateway (port 5000) | `gateway` |
 | 5 | Angular (port 4200) | `frontend` |
 
@@ -111,7 +112,7 @@ docker compose -f Backend/docker-compose.yml down -v   # supprime aussi les volu
 docker compose -f Backend/docker-compose.yml up -d
 ```
 
-`inventory-service` et `donation-service` ne sont pas dans le docker-compose. Ils se lancent à part : voir [Backend/README.md](Backend/README.md).
+`donation-service` n'est pas dans le docker-compose. Il se lance à part : voir [Backend/README.md](Backend/README.md).
 
 ### 2. Frontend en développement
 

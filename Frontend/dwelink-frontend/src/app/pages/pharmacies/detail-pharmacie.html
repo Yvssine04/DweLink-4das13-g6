@@ -19,7 +19,9 @@
     <div class="actions">
       @if (p.statut === 'VALIDEE') {
         <a class="bouton" routerLink="/reservations/nouvelle" [queryParams]="{ pharmacieId: p.id }">Réserver ici</a>
-        <a class="bouton bouton-secondaire" routerLink="/dons/nouveau" [queryParams]="{ pharmacieId: p.id }">Proposer un don</a>
+        @if (authentification.estDonateur()) {
+          <a class="bouton bouton-secondaire" routerLink="/dons/nouveau" [queryParams]="{ pharmacieId: p.id }">Proposer un don</a>
+        }
       }
       @if (p.latitude !== null && p.longitude !== null) {
         <a class="bouton bouton-secondaire" target="_blank" rel="noopener noreferrer"

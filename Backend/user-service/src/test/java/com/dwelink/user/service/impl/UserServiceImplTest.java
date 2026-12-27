@@ -8,12 +8,14 @@ import com.dwelink.user.dto.response.DemandePharmacienResponse;
 import com.dwelink.user.dto.response.ProfilResponse;
 import com.dwelink.user.entity.*;
 import com.dwelink.user.producteur.EvenementUtilisateur;
+import com.dwelink.user.producteur.TypeEvenement;
 import com.dwelink.user.repository.DemandePharmacienRepository;
 import com.dwelink.user.repository.JustificatifDemandeRepository;
 import com.dwelink.user.repository.ProfilUtilisateurRepository;
 import com.dwelink.user.service.KeycloakAdminClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -67,6 +69,11 @@ class UserServiceImplTest {
         assertEquals("DONATEUR", res.getRole());
         assertEquals("ACTIF", res.getStatut());
         verify(keycloakAdminClient).createUser("donateur@test.tn", "Test1234!", "Karim", "Ben", 11L, "DONATEUR");
+        ArgumentCaptor<EvenementUtilisateur> evenement = ArgumentCaptor.forClass(EvenementUtilisateur.class);
+        verify(eventPublisher).publishEvent(evenement.capture());
+        assertEquals(TypeEvenement.UTILISATEUR_INSCRIT, evenement.getValue().type());
+        assertEquals("Karim Ben", evenement.getValue().nomComplet());
+        assertEquals("DONATEUR", evenement.getValue().role());
     }
 
     @Test
@@ -183,5 +190,76 @@ class UserServiceImplTest {
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> userService.register(req));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatusCode());
+    }
+
+    @Test
+    void submitDemandePharmacien_whenAlreadyDeposeeOrApprouvee_shouldReturn409() {
+        ProfilUtilisateur user = new ProfilUtilisateur();
+        user.setId(5L);
+        user.setEmail("pharma@test.tn");
+
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+        when(demandeRepository.existsByUtilisateurIdAndStatutIn(eq(5L), anyList())).thenReturn(true);
+
+        com.dwelink.user.dto.request.DemandePharmacienRequest req = new com.dwelink.user.dto.request.DemandePharmacienRequest();
+        req.setNumeroOrdre("ORD-123");
+        req.setDiplome("Doctorat en Pharmacie");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.submitDemandePharmacien(5L, req));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(demandeRepository, never()).save(any());
+    }
+
+    @Test
+    void getMesDemandesPharmacien_shouldReturnOnlyUserDemandesWithJustificatifs() {
+        ProfilUtilisateur user = new ProfilUtilisateur();
+        user.setId(7L);
+        user.setEmail("sami@test.tn");
+        user.setPrenom("Sami");
+        user.setNom("Trabelsi");
+
+        DemandePharmacien demande = new DemandePharmacien();
+        demande.setId(10L);
+        demande.setUtilisateur(user);
+        demande.setNumeroOrdre("ORD-777");
+        demande.setDiplome("PharmD");
+        demande.setStatut(StatutDemande.DEPOSEE);
+
+        JustificatifDemande justif = new JustificatifDemande();
+        justif.setId(100L);
+        justif.setDemande(demande);
+        justif.setType(TypeJustificatif.DIPLOME);
+        justif.setNomFichier("diplome.pdf");
+        demande.setJustificatifs(java.util.List.of(justif));
+
+        when(demandeRepository.findByUtilisateurId(7L)).thenReturn(java.util.List.of(demande));
+
+        var result = userService.getMesDemandesPharmacien(7L);
+
+        assertEquals(1, result.size());
+        assertEquals("ORD-777", result.get(0).getNumeroOrdre());
+        assertEquals(1, result.get(0).getJustificatifs().size());
+        assertEquals("diplome.pdf", result.get(0).getJustificatifs().get(0).getNomFichier());
+    }
+
+    @Test
+    void getAllUsers_shouldReturnUserInternalResponses() {
+        ProfilUtilisateur u1 = new ProfilUtilisateur();
+        u1.setId(1L);
+        u1.setEmail("admin@test.tn");
+        u1.setPrenom("Admin");
+        u1.setNom("DweLink");
+        u1.setRole(RoleUtilisateur.ADMINISTRATEUR);
+        u1.setStatut(StatutCompte.ACTIF);
+
+        when(userRepository.findAll()).thenReturn(java.util.List.of(u1));
+
+        var result = userService.getAllUsers();
+
+        assertEquals(1, result.size());
+        assertEquals("admin@test.tn", result.get(0).getEmail());
+        assertEquals("ADMINISTRATEUR", result.get(0).getRole());
+        assertEquals("ACTIF", result.get(0).getStatut());
     }
 }

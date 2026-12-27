@@ -23,18 +23,27 @@ export class MonProfil implements OnInit {
 
   protected readonly etat = signal<Etat>('chargement');
   protected readonly envoi = signal(false);
-  protected readonly formulaire = signal<ProfilRequete>({ prenom: '', nom: '', telephone: '', adresse: '' });
+  protected readonly formulaire = signal<ProfilRequete>({
+    prenom: '',
+    nom: '',
+    telephone: '',
+    adresse: '',
+    langue: 'fr',
+    rayonRechercheKm: 10,
+  });
 
   /** Vrai si la saisie diffère du profil enregistré. */
   protected readonly modifie = computed(() => {
     const profil = this.profilService.profil();
-    const { prenom, nom, telephone, adresse } = this.formulaire();
+    const { prenom, nom, telephone, adresse, langue, rayonRechercheKm } = this.formulaire();
     return (
       !!profil &&
       (prenom.trim() !== profil.prenom ||
         nom.trim() !== profil.nom ||
         telephone.trim() !== (profil.telephone ?? '') ||
-        adresse.trim() !== (profil.adresse ?? ''))
+        adresse.trim() !== (profil.adresse ?? '') ||
+        langue !== (profil.langue ?? 'fr') ||
+        rayonRechercheKm !== (profil.rayonRechercheKm ?? null))
     );
   });
 
@@ -57,18 +66,32 @@ export class MonProfil implements OnInit {
     });
   }
 
-  protected changer(champ: keyof ProfilRequete, valeur: string): void {
+  protected changer(champ: keyof ProfilRequete, valeur: string | number | null): void {
     this.formulaire.update((f) => ({ ...f, [champ]: valeur }));
   }
 
-  protected remplir({ prenom, nom, telephone, adresse }: Profil): void {
-    this.formulaire.set({ prenom, nom, telephone: telephone ?? '', adresse: adresse ?? '' });
+  protected remplir({ prenom, nom, telephone, adresse, langue, rayonRechercheKm }: Profil): void {
+    this.formulaire.set({
+      prenom,
+      nom,
+      telephone: telephone ?? '',
+      adresse: adresse ?? '',
+      langue: langue ?? 'fr',
+      rayonRechercheKm: rayonRechercheKm ?? null,
+    });
   }
 
   protected enregistrer(): void {
-    const { prenom, nom, telephone, adresse } = this.formulaire();
+    const { prenom, nom, telephone, adresse, langue, rayonRechercheKm } = this.formulaire();
     this.envoi.set(true);
-    const requete = { prenom: prenom.trim(), nom: nom.trim(), telephone: telephone.trim(), adresse: adresse.trim() };
+    const requete: ProfilRequete = {
+      prenom: prenom.trim(),
+      nom: nom.trim(),
+      telephone: telephone.trim(),
+      adresse: adresse.trim(),
+      langue,
+      rayonRechercheKm: rayonRechercheKm ? Number(rayonRechercheKm) : null,
+    };
     this.profilService.modifier(requete).subscribe({
       next: (profil) => {
         this.envoi.set(false);

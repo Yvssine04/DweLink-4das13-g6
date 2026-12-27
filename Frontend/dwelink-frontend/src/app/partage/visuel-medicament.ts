@@ -13,6 +13,9 @@ const TEINTES: Record<FormePharmaceutique, string> = {
   GOUTTES: 'ciel', SPRAY: 'menthe', POUDRE: 'peche', SUPPOSITOIRE: 'lavande', INHALATEUR: 'ciel',
 };
 
+/** À afficher tant que le médicament n'est pas chargé, ou s'il n'est plus au catalogue. */
+export const SANS_VISUEL: { forme: FormePharmaceutique; imageUrl: string | null } = { forme: 'GELULE', imageUrl: null };
+
 /** Photo du médicament ou, sans photo, l'icône de sa forme. */
 @Component({
   selector: 'app-visuel-medicament',

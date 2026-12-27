@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { connexionGarde } from './securite/connexion.garde';
 
 const connecte = [connexionGarde()];
+const donateur = [connexionGarde('DONATEUR')];
 const pharmacien = [connexionGarde('PHARMACIEN')];
 const admin = [connexionGarde('ADMIN')];
 
@@ -14,6 +15,7 @@ export const routes: Routes = [
 
   // Utilisateur connecté
   { path: 'mon-profil', title: 'Mon profil | DweLink', canActivate: connecte, loadComponent: () => import('./pages/general/mon-profil').then((m) => m.MonProfil) },
+  { path: 'demande-pharmacien', title: 'Devenir pharmacien | DweLink', canActivate: connecte, loadComponent: () => import('./pages/general/demande-pharmacien').then((m) => m.DemandePharmacien) },
 
   { path: 'pharmacies', title: 'Pharmacies | DweLink', canActivate: connecte, loadComponent: () => import('./pages/pharmacies/liste-pharmacies').then((m) => m.ListePharmacies) },
   { path: 'pharmacies/proches', title: 'Pharmacies proches | DweLink', canActivate: connecte, loadComponent: () => import('./pages/pharmacies/pharmacies-proches').then((m) => m.PharmaciesProches) },
@@ -28,8 +30,8 @@ export const routes: Routes = [
   { path: 'reservations/nouvelle', title: 'Réserver | DweLink', canActivate: connecte, loadComponent: () => import('./pages/reservations/nouvelle-reservation').then((m) => m.NouvelleReservation) },
   { path: 'reservations/:id', title: 'Réservation | DweLink', canActivate: connecte, loadComponent: () => import('./pages/reservations/detail-reservation').then((m) => m.DetailReservation) },
 
-  { path: 'dons', title: 'Mes dons | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/mes-dons').then((m) => m.MesDons) },
-  { path: 'dons/nouveau', title: 'Proposer un don | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/formulaire-don').then((m) => m.FormulaireDon) },
+  { path: 'dons', title: 'Mes dons | DweLink', canActivate: donateur, loadComponent: () => import('./pages/dons/mes-dons').then((m) => m.MesDons) },
+  { path: 'dons/nouveau', title: 'Proposer un don | DweLink', canActivate: donateur, loadComponent: () => import('./pages/dons/formulaire-don').then((m) => m.FormulaireDon) },
   { path: 'dons/:id', title: 'Don | DweLink', canActivate: connecte, loadComponent: () => import('./pages/dons/detail-don').then((m) => m.DetailDon) },
 
   { path: 'notifications', title: 'Notifications | DweLink', canActivate: connecte, loadComponent: () => import('./pages/notifications/liste-notifications').then((m) => m.ListeNotifications) },
@@ -61,6 +63,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
       { path: 'tableau-de-bord', title: 'Tableau de bord | DweLink', loadComponent: () => import('./pages/admin/tableau-de-bord').then((m) => m.TableauDeBord) },
       { path: 'pharmacies', title: 'Gérer les pharmacies | DweLink', loadComponent: () => import('./pages/admin/validation-pharmacies').then((m) => m.ValidationPharmacies) },
+      { path: 'demandes-pharmacien', title: 'Demandes pharmacien | DweLink', loadComponent: () => import('./pages/admin/demandes-pharmacien').then((m) => m.DemandesPharmacien) },
+      { path: 'utilisateurs', title: 'Utilisateurs | DweLink', loadComponent: () => import('./pages/admin/utilisateurs').then((m) => m.UtilisateursAdmin) },
       { path: 'medicaments', pathMatch: 'full', redirectTo: 'medicaments/nouveau' },
       { path: 'medicaments/nouveau', title: 'Ajouter un médicament | DweLink', loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },
       { path: 'medicaments/:id/modifier', title: 'Modifier le médicament | DweLink', loadComponent: () => import('./pages/catalogue/formulaire-medicament').then((m) => m.FormulaireMedicament) },

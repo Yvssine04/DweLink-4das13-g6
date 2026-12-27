@@ -31,6 +31,8 @@ export class EspaceAdmin {
   protected readonly liens = [
     { chemin: '/admin/tableau-de-bord', icone: 'bi-bar-chart-line', titre: 'Tableau de bord' },
     { chemin: '/admin/pharmacies', icone: 'bi-patch-check', titre: 'Pharmacies' },
+    { chemin: '/admin/demandes-pharmacien', icone: 'bi-file-earmark-medical', titre: 'Demandes pharmacien' },
+    { chemin: '/admin/utilisateurs', icone: 'bi-people', titre: 'Utilisateurs' },
     { chemin: '/admin/medicaments', icone: 'bi-capsule', titre: 'Ajouter un médicament' },
     { chemin: '/admin/notifications', icone: 'bi-megaphone', titre: 'Envoyer une notification' },
   ];

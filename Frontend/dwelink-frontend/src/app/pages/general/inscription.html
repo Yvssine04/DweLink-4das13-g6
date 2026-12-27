@@ -19,10 +19,10 @@
         <span class="icone-ronde icone-verte" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
         <h2>Compte créé</h2>
         <p>{{ c.prenom }} {{ c.nom }}, votre numéro d'utilisateur est le <strong>{{ c.id }}</strong>. <app-statut [valeur]="c.statut" /></p>
-        <p class="alerte">Vous ne pouvez pas encore vous connecter. Un administrateur doit d'abord créer votre accès dans Keycloak, avec ce numéro.</p>
+        <p>Vous pouvez maintenant vous connecter avec votre email et votre mot de passe.</p>
+        <a routerLink="/connexion" class="bouton"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Se connecter</a>
       </div>
     } @else {
-      <p class="alerte">Après l'inscription, un administrateur doit créer votre accès dans Keycloak avant votre première connexion.</p>
       <form #f="ngForm" (ngSubmit)="inscrire()">
         <fieldset class="choix-role">
           <legend>Vous êtes</legend>

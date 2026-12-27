@@ -2255,7 +2255,7 @@ button.tuile:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -10px 
    Couche placée en dernier. Elle s'applique uniquement aux 4 pages de
    réservation, les autres pages gardent leurs couleurs.
    ===================================================================== */
-app-mes-reservations, app-detail-reservation, app-nouvelle-reservation, app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien {
+app-mes-reservations, app-detail-reservation, app-nouvelle-reservation, app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien, app-mes-dons, app-detail-don, app-formulaire-don {
   --ciel: #8dbbd9;    --ciel-pale: light-dark(#eaf4fa, #1d2b44);    --ciel-texte: light-dark(#346584, #97caed);
   --peche: #e3a986;   --peche-pale: light-dark(#fdf2eb, #34323a);   --peche-texte: light-dark(#8a5638, #ecb191);
   --menthe: #78c2a8;  --menthe-pale: light-dark(#e9f6f1, #1e3944);  --menthe-texte: light-dark(#2c6e5a, #90d3bb);
@@ -2267,7 +2267,7 @@ app-mes-reservations, app-detail-reservation, app-nouvelle-reservation, app-rese
   --ombre-douce: 0 1px 2px rgb(60 90 115 / 4%), 0 8px 24px -10px rgb(60 90 115 / 14%);
 }
 
-:is(app-mes-reservations, app-detail-reservation, app-nouvelle-reservation, app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien) {
+:is(app-mes-reservations, app-detail-reservation, app-nouvelle-reservation, app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien, app-mes-dons, app-detail-don, app-formulaire-don) {
   /* Une couleur par statut, reprise par les cartes, les badges et les filtres */
   .resa-EN_ATTENTE.resa-EN_ATTENTE, .segment-EN_ATTENTE { --c: var(--peche); --c-doux: var(--peche-pale); --c-texte: var(--peche-texte); }
   .resa-CONFIRMEE.resa-CONFIRMEE, .segment-CONFIRMEE { --c: var(--menthe); --c-doux: var(--menthe-pale); --c-texte: var(--menthe-texte); }
@@ -2428,7 +2428,7 @@ html[data-theme='dark'] body { background: radial-gradient(1000px 520px at 50% -
 html[data-theme='dark'] .entete { background: #141f33; border-color: #2a3a56 }
 html[data-theme='dark'] .entete :is(.notif-panneau,.sous-menu) { background: #1a2740; border-color: #2a3a56 }
 html[data-theme='dark'] .pied-page { background: #080f1b }
-html[data-theme='dark'] :is(app-mes-reservations,app-detail-reservation,app-nouvelle-reservation,app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien) { --ciel: #6fb6f0; --ciel-texte: #9fd0fa; --peche: #f0ae7e; --peche-texte: #f7c39e; --menthe: #5fd0a5; --menthe-texte: #86e0bf; --lavande: #a3adf5; --lavande-texte: #c1c8ff; --rose: #f08fa0; --rose-texte: #f9b0bc; --brume: #8b9bb0; --brume-texte: #b9c4d3;
+html[data-theme='dark'] :is(app-mes-reservations,app-detail-reservation,app-nouvelle-reservation,app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien, app-mes-dons, app-detail-don, app-formulaire-don) { --ciel: #6fb6f0; --ciel-texte: #9fd0fa; --peche: #f0ae7e; --peche-texte: #f7c39e; --menthe: #5fd0a5; --menthe-texte: #86e0bf; --lavande: #a3adf5; --lavande-texte: #c1c8ff; --rose: #f08fa0; --rose-texte: #f9b0bc; --brume: #8b9bb0; --brume-texte: #b9c4d3;
  --ciel-pale: color-mix(in srgb,#6fb6f0 14%,#141f33); --peche-pale: color-mix(in srgb,#f0ae7e 13%,#141f33); --menthe-pale: color-mix(in srgb,#5fd0a5 13%,#141f33); --lavande-pale: color-mix(in srgb,#a3adf5 14%,#141f33); --rose-pale: color-mix(in srgb,#f08fa0 13%,#141f33); --brume-pale: #1d2b44;
  --encre: #f1f6fd; --ombre-douce: 0 10px 26px -14px rgb(0 0 0 / 55%);
  .bandeau-page,.resa-hero { background: linear-gradient(115deg,#17406b 0%,#1b5a86 50%,#1f7a86 100%); box-shadow: 0 18px 36px -24px #000 }
@@ -3549,4 +3549,109 @@ html:has(.fiche-resa[open]) { overflow: hidden; }
   .fiche-resa-corps { padding: 1rem; }
   .fiche-resa-patient dl { grid-template-columns: minmax(0, 1fr); }
   .resa-fiche header .resa-voir { order: 2; flex-basis: auto; margin-top: 0.4rem; }
+}
+
+/* =====================================================================
+   DONS DU DONATEUR : cartes « colis », fiche et formulaire
+   ===================================================================== */
+.don-EN_ATTENTE { --c: var(--peche); --c-doux: var(--peche-pale); --c-texte: var(--peche-texte); }
+.don-ACCEPTE { --c: var(--ciel); --c-doux: var(--ciel-pale); --c-texte: var(--ciel-texte); }
+.don-RECU { --c: var(--menthe); --c-doux: var(--menthe-pale); --c-texte: var(--menthe-texte); }
+.don-REFUSE { --c: var(--rose); --c-doux: var(--rose-pale); --c-texte: var(--rose-texte); }
+.don-ANNULE { --c: var(--brume); --c-doux: var(--brume-pale); --c-texte: var(--brume-texte); }
+
+/* Mes dons */
+.don-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1.3rem; }
+.don-carte {
+  display: flex; flex-direction: column; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--bordure)); border-radius: 24px;
+  background: light-dark(#fff, #141f33); box-shadow: var(--ombre-douce); color: inherit; text-decoration: none;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.don-carte:hover { transform: translateY(-5px); border-color: var(--c); box-shadow: 0 22px 38px -22px var(--c); color: inherit; }
+.don-carte-haut, .don-colis-haut { position: relative; }
+.don-carte-haut .visuel, .don-colis-haut .visuel { height: 8.5rem; font-size: 3.4rem; }
+/* Ruban de paquet cadeau, en croix sur le visuel */
+.don-carte-haut::after, .don-colis-haut::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.55rem; background: color-mix(in srgb, var(--rose) 75%, light-dark(#fff, #141f33)); }
+.don-ruban { position: absolute; right: 1.2rem; bottom: -0.75rem; z-index: 1; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 3px solid light-dark(#fff, #141f33); border-radius: 50%; background: #c9566a; color: #fff; font-size: 0.95rem; }
+.don-ruban .bi { line-height: 1; transform: translateY(1px); }
+.don-carte:hover .don-ruban .bi { animation: don-battre 1.2s ease-in-out infinite; }
+@keyframes don-battre { 0%, 45%, 100% { transform: translateY(1px); } 18% { transform: translateY(1px) scale(1.3); } }
+.don-carte-haut app-statut { position: absolute; left: 0.9rem; top: 0.9rem; }
+.don-boites { position: absolute; left: 0.9rem; bottom: 1.2rem; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: light-dark(rgb(255 255 255 / 88%), rgb(20 31 51 / 88%)); color: var(--encre); font-size: 0.82rem; font-weight: 700; }
+.don-carte-corps { display: flex; flex: 1; flex-direction: column; gap: 0.85rem; padding: 1.2rem 1.2rem 1rem; }
+.don-carte-corps h2 { margin: 0; color: var(--encre); font-size: 1.15rem; }
+.don-lieu { display: flex; align-items: center; gap: 0.4rem; margin: -0.6rem 0 0; color: var(--texte-discret); font-size: 0.9rem; }
+.don-parcours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.don-parcours li { padding-top: 0.45rem; border-top: 4px solid light-dark(#e4ebf1, #2a3a56); color: var(--texte-discret); font-size: 0.74rem; font-weight: 600; }
+.don-parcours .faite { border-color: var(--menthe); color: var(--menthe-texte); }
+.don-parcours .courante { border-color: var(--c); color: var(--c-texte); }
+.don-parcours .arret { border-color: var(--rose); color: var(--rose-texte); }
+.don-mot { display: flex; align-items: center; gap: 0.5rem; margin: auto 0 0; padding: 0.55rem 0.8rem; border-radius: 14px; background: var(--c-doux); color: var(--c-texte); font-size: 0.85rem; font-weight: 600; }
+.don-carte-pied { display: flex; align-items: center; justify-content: space-between; color: var(--texte-discret); font-size: 0.84rem; }
+.don-carte-pied span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.don-fleche { justify-content: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--c-doux); color: var(--c-texte); transition: transform 0.3s ease; }
+.don-carte:hover .don-fleche { transform: translateX(4px); }
+.don-vide { display: grid; justify-items: center; gap: 0.4rem; padding: 3rem 1.25rem; border: 2px dashed color-mix(in srgb, var(--rose) 55%, var(--bordure)); border-radius: 28px; background: light-dark(rgb(255 255 255 / 75%), #141f33); text-align: center; }
+.don-vide > span { display: grid; place-items: center; width: 5rem; height: 5rem; border-radius: 50%; background: var(--rose-pale); color: var(--rose-texte); font-size: 2.2rem; }
+.don-vide h2 { margin: 0.6rem 0 0; color: var(--encre); font-size: 1.35rem; }
+.don-vide p { color: var(--texte-discret); }
+
+/* Fiche d'un don */
+.don-hero .resa-hero-haut > .visuel { width: 7rem; height: 7rem; border-radius: 24px; font-size: 3.2rem; }
+.don-etapes { grid-template-columns: repeat(4, 1fr); }
+.don-suite { display: flex; gap: 1.1rem; margin-bottom: 1.25rem; padding: 1.35rem 1.4rem; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--bordure)); border-radius: 22px; background: linear-gradient(120deg, var(--c-doux), light-dark(#fff, #141f33) 85%); }
+.don-suite-icone { display: grid; place-items: center; flex-shrink: 0; width: 3.2rem; height: 3.2rem; border-radius: 18px; background: light-dark(#fff, #1d2b44); color: var(--c-texte); font-size: 1.5rem; }
+.don-suite h2 { margin: 0 0 0.2rem; color: var(--encre); font-size: 1.2rem; }
+.don-suite p { margin: 0; color: var(--texte-discret); }
+.don-suite .actions { margin-top: 0.9rem; }
+.don-adresse { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.don-adresse > * { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.85rem; border-radius: 999px; background: light-dark(#fff, #1d2b44); color: var(--encre); font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+.don-adresse a:hover { color: var(--c-texte); }
+.don-controle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.don-controle li { display: flex; align-items: center; gap: 0.7rem; padding: 0.85rem 1rem; border-radius: 16px; background: var(--menthe-pale); color: var(--menthe-texte); }
+.don-controle li > .bi { font-size: 1.4rem; line-height: 1; }
+.don-controle span { font-size: 0.82rem; }
+.don-controle strong { display: block; font-size: 0.98rem; }
+.don-controle .non { background: var(--rose-pale); color: var(--rose-texte); }
+.don-controle.attente li { background: var(--brume-pale); color: var(--brume-texte); }
+.don-motif { margin: 0.9rem 0 0; padding: 0.75rem 1rem; border-radius: 14px; background: var(--rose-pale); color: var(--rose-texte); }
+.don-jauge { height: 0.8rem; margin-bottom: 1.1rem; overflow: hidden; border-radius: 999px; background: light-dark(#e8eef3, #1d2b44); }
+.don-jauge span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--rose), var(--menthe)); transition: width 0.6s cubic-bezier(.2, .8, .3, 1); }
+.don-perime { display: block; color: var(--rose-texte); font-weight: 600; }
+.don-conseils { padding: 1.2rem 1.3rem; border-radius: 22px; background: var(--lavande-pale); color: var(--lavande-texte); }
+.don-conseils h2 { display: flex; align-items: center; gap: 0.4rem; font-size: 1.02rem; }
+.don-conseils ul { display: grid; gap: 0.45rem; margin: 0; padding-left: 1.1rem; font-size: 0.92rem; }
+
+/* Proposer un don */
+.don-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; margin-top: 0.8rem; }
+.don-choix button, .don-choisi { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.7rem; border: 1px solid color-mix(in srgb, var(--t) 40%, var(--bordure)); border-radius: 16px; background: light-dark(#fff, #141f33); color: var(--encre); font: inherit; text-align: left; }
+.don-choix button { cursor: pointer; transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+.don-choix button:hover { transform: translateY(-2px); border-color: var(--t-texte); box-shadow: 0 12px 20px -16px var(--t-texte); }
+.don-choix strong, .don-choix small, .don-choisi strong, .don-choisi small { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.don-choix small, .don-choisi small { color: var(--texte-discret); }
+.don-choisi { border-color: var(--menthe); }
+.don-choisi > div { flex: 1; min-width: 0; }
+.don-choix .visuel, .don-choisi .visuel, .don-croix { width: 2.9rem; height: 2.9rem; border-radius: 13px; font-size: 1.4rem; }
+.don-choix .visuel img, .don-choisi .visuel img { padding: 0.2rem; }
+.don-croix { display: grid; place-items: center; flex-shrink: 0; background: var(--menthe-pale); color: var(--menthe-texte); }
+.feuille .quantite { justify-content: space-between; width: 100%; border-radius: 14px; }
+.feuille .quantite button { width: 2.9rem; height: 2.7rem; }
+.feuille .quantite input { flex: 1; width: auto; min-width: 0; font-size: 1.05rem; }
+.don-alerte { display: flex; gap: 0.5rem; margin: 0.9rem 0 0; padding: 0.6rem 0.85rem; border-radius: 12px; background: var(--peche-pale); color: var(--peche-texte); font-size: 0.88rem; font-weight: 600; }
+.don-colis .don-colis-haut .visuel { height: 9.5rem; }
+.don-ensuite { display: grid; gap: 0.9rem; margin: 1.4rem 0 0; padding: 0; list-style: none; counter-reset: suite; }
+.don-ensuite li { display: grid; grid-template-columns: 2rem 1fr; column-gap: 0.75rem; counter-increment: suite; }
+.don-ensuite li::before { content: counter(suite); display: grid; place-items: center; grid-row: span 2; width: 2rem; height: 2rem; border-radius: 50%; background: light-dark(#fff, #1d2b44); color: var(--rose-texte); font-weight: 800; }
+.don-ensuite strong { color: var(--encre); font-size: 0.95rem; }
+.don-ensuite span { color: var(--texte-discret); font-size: 0.86rem; }
+
+@media (max-width: 640px) {
+  .don-controle { grid-template-columns: 1fr; }
+  .don-suite { flex-direction: column; }
+  .don-hero .resa-hero-haut > .visuel { width: 4.5rem; height: 4.5rem; border-radius: 18px; font-size: 2rem; }
+  .don-etapes .resa-etape { font-size: 0.78rem; }
+}
+@media (prefers-reduced-motion: reduce) { .don-carte:hover .don-ruban .bi { animation: none; } .don-carte, .don-jauge span { transition: none; } }
+@media (max-width: 600px) {
+  app-mes-dons .tuile-fond { display: none; }
 }

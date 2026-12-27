@@ -23,7 +23,9 @@
           <a routerLink="/pharmacien/reservations" class="bouton bouton-secondaire"><i class="bi bi-inbox" aria-hidden="true"></i>Réservations reçues</a>
         } @else {
           <a routerLink="/disponibilite" class="bouton"><i class="bi bi-geo-alt" aria-hidden="true"></i>Rechercher un médicament</a>
-          <a routerLink="/dons/nouveau" class="bouton bouton-secondaire"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
+          @if (authentification.estDonateur()) {
+            <a routerLink="/dons/nouveau" class="bouton bouton-secondaire"><i class="bi bi-gift" aria-hidden="true"></i>Proposer un don</a>
+          }
         }
       } @else {
         <a routerLink="/inscription" class="bouton"><i class="bi bi-person-plus" aria-hidden="true"></i>Créer un compte</a>
@@ -94,7 +96,9 @@
       <span class="icone-ronde icone-verte" aria-hidden="true"><i class="bi bi-gift"></i></span>
       <h2>Donateurs</h2>
       <p>Proposez vos médicaments inutilisés et non périmés à une pharmacie, qui les contrôle et les remet à des personnes dans le besoin.</p>
-      <a routerLink="/dons/nouveau" class="lien-fleche">Proposer un don <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      @if (authentification.peutProposerDon()) {
+        <a routerLink="/dons/nouveau" class="lien-fleche">Proposer un don <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      }
     </article>
     <article class="carte carte-profil profil-pharmacien apparaitre">
       <span class="icone-ronde icone-turquoise" aria-hidden="true"><i class="bi bi-shop"></i></span>
@@ -141,10 +145,12 @@
     <p>Réservez dans une pharmacie proche et retirez-le avec votre code.</p>
     <a routerLink="/reservations/nouvelle" class="bouton bouton-clair">Réserver <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
   </div>
-  <div class="bandeau bandeau-vert apparaitre">
-    <i class="bi bi-heart-pulse bi-lg" aria-hidden="true"></i>
-    <h2>Donner un médicament</h2>
-    <p>Vos médicaments inutilisés et non périmés peuvent aider quelqu'un.</p>
-    <a routerLink="/dons/nouveau" class="bouton bouton-clair">Proposer un don <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-  </div>
+  @if (authentification.peutProposerDon()) {
+    <div class="bandeau bandeau-vert apparaitre">
+      <i class="bi bi-heart-pulse bi-lg" aria-hidden="true"></i>
+      <h2>Donner un médicament</h2>
+      <p>Vos médicaments inutilisés et non périmés peuvent aider quelqu'un.</p>
+      <a routerLink="/dons/nouveau" class="bouton bouton-clair">Proposer un don <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+  }
 </section>

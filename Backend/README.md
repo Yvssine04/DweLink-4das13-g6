@@ -10,8 +10,8 @@ Sept microservices Spring Boot, une Gateway et un serveur Eureka. Présentation 
 | `Gateway` | 5000 | `Gateway` | – | 4.2.0 | oui |
 | `user-service` | 8081 | `USER-SERVICE` | PostgreSQL `utilisateur_db` | 3.2.5 | oui |
 | `pharmacy-service` | 8082 | `pharmacy-service` | PostgreSQL `pharmacie_db` | 4.1.2 | oui |
-| `catalog-service` | 8083 | `catalog-service` | PostgreSQL `catalogue_db` | 4.1.2 | non |
-| `inventory-service` | 8084 | `inventory-service` | MongoDB `stock_db` | 4.1.3 | non |
+| `catalog-service` | 8083 | `catalog-service` | PostgreSQL `catalogue_db` | 4.1.2 | oui |
+| `inventory-service` | 8084 | `inventory-service` | MongoDB `stock_db` | 4.1.3 | oui |
 | `reservation-service` | 8085 | `reservation-service` | MySQL `reservation_db` | 3.2.5 | oui |
 | `donation-service` | 8086 | `donation-service` | PostgreSQL `don_db` | 3.2.5 | non |
 | `notification-service` | 8087 | `notification-service` | MongoDB `notification_db` | 4.1.2 | oui |
@@ -59,7 +59,7 @@ Chaque conteneur reçoit `TZ: Africa/Tunis`. Java, PostgreSQL et MongoDB lisent 
 | MongoDB 8 | 27018 | 27017 |
 | RabbitMQ 4 | 5673, console 15673 | 5672, 15672 |
 | Keycloak 26.3.1 | 8180 | 8180 |
-| Eureka, Gateway, user, pharmacy, catalog, reservation, notification | voir « Modules » | identique |
+| Eureka, Gateway, user, pharmacy, catalog, inventory, reservation, notification | voir « Modules » | identique |
 | Frontend (nginx) | 4200 | 80 |
 | `donnees-test` | – | – |
 
@@ -67,11 +67,11 @@ Chaque conteneur reçoit `TZ: Africa/Tunis`. Java, PostgreSQL et MongoDB lisent 
 
 ### Étapes
 
-1. Copier `application.properties.example` en `application.properties` dans `pharmacy-service` et `notification-service` (`src/main/resources/`). Ces fichiers ne sont pas versionnés.
+1. Copier `application.properties.example` en `application.properties` dans `pharmacy-service`, `notification-service` et `inventory-service` (`src/main/resources/`). Ces fichiers ne sont pas versionnés.
 2. Générer les jars, car les Dockerfile copient `target/*.jar`. Depuis `Backend/`, en PowerShell :
 
    ```powershell
-   foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'catalog-service', 'reservation-service', 'notification-service') {
+   foreach ($service in 'eureka-server', 'Gateway', 'user-service', 'pharmacy-service', 'catalog-service', 'inventory-service', 'reservation-service', 'notification-service') {
      .\pharmacy-service\mvnw.cmd -f "$service/pom.xml" clean package -DskipTests
    }
    ```
@@ -90,7 +90,7 @@ Chaque conteneur reçoit `TZ: Africa/Tunis`. Java, PostgreSQL et MongoDB lisent 
 |---|---|---|
 | 1 | Eureka | `eureka-server` |
 | 2 | Bases de données | `postgres`, `mysql`, `mongo` (avec `rabbitmq` et `keycloak`) |
-| 3 | Microservices | `user-service`, `pharmacy-service`, `catalog-service`, `reservation-service`, `notification-service`, puis `donnees-test` |
+| 3 | Microservices | `user-service`, `pharmacy-service`, `catalog-service`, `inventory-service`, `reservation-service`, `notification-service`, puis `donnees-test` |
 | 4 | Gateway (port 5000) | `gateway` |
 | 5 | Angular (port 4200) | `frontend` |
 
@@ -102,9 +102,10 @@ Docker lance les étapes 1 et 2 ensemble, et n'attend pas qu'un service soit pr�
 |---|---|---|
 | `01-user.sql` | PostgreSQL `utilisateur_db` | `donnees-test` |
 | `02-pharmacy.sql` | PostgreSQL `pharmacie_db` | `donnees-test` |
+| `03-catalog.sql` | PostgreSQL `catalogue_db` | `donnees-test` |
 | `07-notification.js` | MongoDB `notification_db` | `mongo`, à la création de sa base |
 
-`donnees-test` attend que `user-service` et `pharmacy-service` aient créé leurs tables. Il ne charge une base que si elle est vide, sinon il affiche « Données déjà présentes, rien à faire ». Pour voir le résultat :
+`donnees-test` attend que `user-service`, `pharmacy-service` et `catalog-service` aient créé leurs tables. Il ne charge une base que si elle est vide, sinon il affiche « Données déjà présentes, rien à faire ». Pour voir le résultat :
 
 ```powershell
 docker compose logs donnees-test
@@ -123,11 +124,11 @@ Après une modification du code Java, il faut régénérer le jar du service ava
 
 ## Lancer les autres services
 
-`inventory-service` et `donation-service` se lancent sur le PC, avec Eureka démarré.
+`donation-service` se lance sur le PC, avec Eureka démarré. `inventory-service` peut aussi être lancé hors de Docker (pour le déboguer dans IntelliJ) : arrêter d'abord son conteneur (`docker compose stop inventory-service`).
 
 | Service | À préparer |
 |---|---|
-| `inventory-service` | MongoDB sur 27017, copier `application.properties.example` |
+| `inventory-service` | MongoDB du docker-compose (port 27018), RabbitMQ (port 5673) et Keycloak démarrés, copier `application.properties.example` |
 | `donation-service` | Base `don_db`, copier `application.properties.example`, variables `DB_URL` et `DB_PASSWORD` |
 
 Pour utiliser les bases du docker-compose, remplacer le port PostgreSQL par 5433 et le port MongoDB par 27018.
@@ -154,12 +155,14 @@ Puis, depuis `Backend/` :
 |---|---|---|
 | `gateway` | – | Connexion du formulaire Angular et de Postman (client public) |
 | `pharmacy-service` | `ADMIN`, `PHARMACIEN` | Rôles vérifiés par `pharmacy-service` |
+| `catalog-service` | `ADMIN` | Rôle vérifié par `catalog-service` (écriture : créer, modifier, retirer) |
 | `reservation-service` | `PATIENT`, `PHARMACIEN` | Rôles vérifiés par `reservation-service` |
 | `notification-service` | `ADMIN` | Rôle vérifié par `notification-service` |
+| `inventory-service` | `PHARMACIEN`, `ADMIN` | Audience du token pour `inventory-service`. Les rôles lus par `inventory-service` sont ceux du client `user-service` (donnés à l'inscription et à l'approbation d'un pharmacien) |
 
 Le token contient aussi `utilisateurId`, le numéro de l'utilisateur dans `user-service`.
 
-- `pharmacy-service` et `notification-service` lisent ce claim pour savoir qui fait la requête. Un token sans ce claim reçoit une erreur 403.
+- `pharmacy-service`, `inventory-service` et `notification-service` lisent ce claim pour savoir qui fait la requête. Un token sans ce claim reçoit une erreur 403.
 - Les autres services attendent ce numéro dans un en-tête, que le frontend leur envoie : `X-Utilisateur-Id`, ou `X-User-Id` pour `reservation-service`.
 
 ### Obtenir un token
@@ -187,9 +190,11 @@ Mot de passe `Test1234!`. L'attribut `utilisateurId` de Keycloak correspond aux 
 
 Les autres utilisateurs de `01-user.sql` n'ont pas de compte Keycloak : ils ne peuvent pas se connecter au site.
 
-## RabbitMQ : des événements aux notifications
+## RabbitMQ : communication asynchrone
 
-`pharmacy-service` publie un message JSON sur l'exchange topic `dwelink.events` (le même que `catalog-service`), une fois l'opération enregistrée en base. La clé de routage est `pharmacie.creee` ou `pharmacie.statut-modifie` ; `notification-service` lie sa file `pharmacieQueue` à l'exchange avec la clé `pharmacie.*` :
+Tous les services publient sur le même exchange topic `dwelink.events`.
+
+**pharmacy-service** publie sur la clé `pharmacie.creee` ou `pharmacie.statut-modifie`. `notification-service` lie sa file `pharmacieQueue` à la clé `pharmacie.*` :
 
 ```json
 {
@@ -213,6 +218,19 @@ Les autres utilisateurs de `01-user.sql` n'ont pas de compte Keycloak : ils ne p
 - Si RabbitMQ est arrêté, la pharmacie est quand même enregistrée, mais la notification est perdue (erreur dans les logs de `pharmacy-service`).
 - Console : http://localhost:15673 (`guest` / `guest`).
 
+### Événements de inventory-service
+
+| Sens | Clé (exchange `dwelink.events`) | File | Effet |
+|---|---|---|---|
+| reçu | `medicament.retire` (de `catalog-service`) | `stock.medicament.retire` | les lots ACTIF du médicament passent à BLOQUE |
+| reçu | `reservation.refusee`, `reservation.annulee`, `reservation.expiree` (de `reservation-service`) | `stock.reservation` | libération : les boîtes mises de côté reviennent dans le stock (mouvement LIBERATION) |
+| reçu | `reservation.terminee` (de `reservation-service`) | `stock.reservation` | retrait : les boîtes sortent du stock (mouvement SORTIE) |
+| publié | `stock.faible` | `stockQueue` de `notification-service` (liée à `stock.*`) | notification « Stock faible » au pharmacien, ou aux administrateurs si l'opération vient d'une réservation |
+
+- L'alerte `stock.faible` n'est envoyée que quand le stock **passe** sous le seuil, pas à chaque vente suivante.
+- Un événement de réservation reçu deux fois (réservation déjà libérée ou retirée) est ignoré et noté dans les logs, sans être relu en boucle.
+- Ces opérations passent par RabbitMQ et non par un appel REST, car une réservation peut expirer toute seule (tâche planifiée) : il n'y a alors aucun token à transmettre. Les routes `POST /api/stock/reservations/{id}/liberation` et `/retrait` restent disponibles pour les tests, réservées aux rôles PHARMACIEN et ADMIN.
+
 ## Postman
 
 Deux collections passent par la Gateway avec un token Keycloak :
@@ -225,10 +243,11 @@ Le dossier « 0. Obtenir un token » connecte les trois utilisateurs de test et 
 ## Sécurité : état actuel
 
 - La **Gateway** exige un token Keycloak, sauf pour `/api/auth/**` et Swagger. Elle n'accepte les appels d'un navigateur que depuis http://localhost:4200 (CORS).
-- `pharmacy-service`, `reservation-service` et `notification-service` vérifient aussi le token et les rôles, et lisent l'utilisateur dans le token (`securite/UtilisateurCourant.java`) :
-  - `notification-service` et `reservation-service` ignorent les en-têtes d'identité (`X-Utilisateur-Id` / `X-User-Id`). Chacun ne lit et ne modifie que ses propres ressources (ou celles de sa pharmacie pour le pharmacien).
-  - `pharmacy-service` accepte `X-Utilisateur-Id` seulement s'il est égal au claim, sinon il répond 403.
+- `pharmacy-service`, `catalog-service`, `inventory-service`, `reservation-service` et `notification-service` vérifient aussi le token et les rôles.
+    - `inventory-service` vérifie en plus, par OpenFeign auprès de `pharmacy-service`, que le pharmacien est membre de la pharmacie qu'il modifie (sinon 403). La recherche `/api/disponibilite` et la lecture du stock d'une pharmacie (`GET /api/articles-stock?pharmacieId=`) sont ouvertes à tout utilisateur connecté, pour qu'un patient puisse réserver.
+    - `notification-service` et `reservation-service` ignorent les en-têtes d'identité (`X-Utilisateur-Id` / `X-User-Id`). Chacun ne lit et ne modifie que ses propres ressources (ou celles de sa pharmacie pour le pharmacien).
+    - `pharmacy-service` accepte `X-Utilisateur-Id` seulement s'il est égal au claim, sinon il répond 403.
 - `user-service` utilise son **propre JWT**, que la Gateway refuse. `/api/utilisateurs/moi`, `/api/utilisateurs/{id}/statut` et `/api/demandes-pharmacien/**` ne sont donc utilisables qu'en direct, sur le port 8081.
-- `inventory-service` et `donation-service` ne vérifient pas les rôles.
+- `donation-service` ne vérifie pas les rôles.
 
 Exemples de requêtes pour `user-service` : [API_ENDPOINTS_GUIDE.md](API_ENDPOINTS_GUIDE.md).

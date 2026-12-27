@@ -26,7 +26,7 @@ public class DonValidationService {
         this.pharmacieClient = pharmacieClient;
     }
 
-    public void verifierMedicament(Long medicamentId) {
+    public MedicamentResponse verifierMedicament(Long medicamentId) {
 
         MedicamentResponse medicament = appelerService(
                 "catalog-service",
@@ -44,9 +44,11 @@ public class DonValidationService {
                     HttpStatus.CONFLICT,
                     "Ce medicament est retire du catalogue");
         }
+
+        return medicament;
     }
 
-    public void verifierPharmacie(Long pharmacieId) {
+    public PharmacieResponse verifierPharmacie(Long pharmacieId) {
 
         PharmacieResponse pharmacie = appelerService(
                 "pharmacy-service",
@@ -64,6 +66,8 @@ public class DonValidationService {
                     HttpStatus.CONFLICT,
                     "La pharmacie doit etre validee");
         }
+
+        return pharmacie;
     }
 
     public void verifierMembreActif(

@@ -1,0 +1,52 @@
+<header class="admin-titre">
+  <span class="admin-titre-icone"><i class="bi bi-people" aria-hidden="true"></i></span>
+  <div><h1>Utilisateurs</h1><p>Gérez les comptes et leur statut d'accès.</p></div>
+</header>
+
+<label class="recherche-pilule admin-recherche">
+  <i class="bi bi-search" aria-hidden="true"></i>
+  <input type="search" placeholder="Nom, email ou rôle" aria-label="Rechercher un utilisateur" [value]="recherche()" (input)="recherche.set($any($event.target).value)">
+</label>
+
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+@if (etat() === 'pret' && affiches().length === 0) {
+  <div class="admin-vide">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <p>Aucun utilisateur ne correspond.</p>
+  </div>
+}
+
+<div class="dossiers">
+  @for (u of affiches(); track u.id; let i = $index) {
+    <article class="dossier" [style.--i]="i">
+      <div class="dossier-tete">
+        <span class="chiffre-icone"><i class="bi bi-person" aria-hidden="true"></i></span>
+        <div>
+          <h2>{{ u.prenom }} {{ u.nom }}</h2>
+          <p>{{ u.email }} — {{ u.role }}</p>
+        </div>
+        <app-statut [valeur]="u.statut" />
+      </div>
+
+      <div class="dossier-actions">
+        @if (u.id === authentification.utilisateurId()) {
+          <p class="discret">Vous ne pouvez pas modifier votre propre statut.</p>
+        } @else if (confirmation()?.id === u.id) {
+          <p role="alert">Passer ce compte à {{ confirmation()!.statut }} ?</p>
+          <button type="button" class="bouton-refuser plein" [disabled]="envoi()" (click)="confirmerChangement(u)">Oui</button>
+          <button type="button" class="bouton-neutre" (click)="confirmation.set(null)">Non</button>
+        } @else {
+          @if (u.statut !== 'ACTIF') {
+            <button type="button" class="bouton-valider" [disabled]="envoi()" (click)="demanderConfirmation(u.id, 'ACTIF')">Activer</button>
+          }
+          @if (u.statut !== 'SUSPENDU') {
+            <button type="button" class="bouton-refuser" [disabled]="envoi()" (click)="demanderConfirmation(u.id, 'SUSPENDU')">Suspendre</button>
+          }
+          @if (u.statut !== 'DESACTIVE') {
+            <button type="button" class="bouton-refuser" [disabled]="envoi()" (click)="demanderConfirmation(u.id, 'DESACTIVE')">Désactiver</button>
+          }
+        }
+      </div>
+    </article>
+  }
+</div>

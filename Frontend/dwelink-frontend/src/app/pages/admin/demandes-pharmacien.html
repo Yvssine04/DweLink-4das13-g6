@@ -1,0 +1,68 @@
+<header class="admin-titre">
+  <span class="admin-titre-icone"><i class="bi bi-file-earmark-medical" aria-hidden="true"></i></span>
+  <div><h1>Demandes pharmacien</h1><p>Examinez les dossiers et justificatifs des futurs pharmaciens.</p></div>
+</header>
+
+<div class="tuiles-stat admin-onglets" role="group" aria-label="Statut des demandes">
+  @for (o of onglets; track o.statut) {
+    <button type="button" [class]="'tuile ' + o.couleur" [class.actif]="o.statut === statut()" [attr.aria-pressed]="o.statut === statut()" (click)="statut.set(o.statut)">
+      <span class="tuile-icone"><i [class]="'bi ' + o.icone" aria-hidden="true"></i></span>
+      <strong>{{ nombres()[o.statut] }}</strong><span class="tuile-libelle">{{ o.titre }}</span>
+    </button>
+  }
+</div>
+
+<app-etat-liste [etat]="etat()" (reessayer)="charger()" />
+@if (etat() === 'pret' && affichees().length === 0) {
+  <div class="admin-vide">
+    <i class="bi bi-check2-circle" aria-hidden="true"></i>
+    <p>Aucune demande dans cette catégorie.</p>
+  </div>
+}
+
+<div class="dossiers">
+  @for (d of affichees(); track d.id; let i = $index) {
+    <article [class]="'dossier dossier-' + d.statut" [style.--i]="i">
+      <div class="dossier-tete">
+        <span class="chiffre-icone"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+        <div>
+          <h2>{{ d.nomCompletUtilisateur || d.emailUtilisateur }}</h2>
+          <p>{{ d.emailUtilisateur }} — Déposée le {{ d.dateDepot | date: 'd MMMM yyyy' }}</p>
+        </div>
+      </div>
+      <dl>
+        <div><dt>Numéro d'ordre</dt><dd>{{ d.numeroOrdre }}</dd></div>
+        <div><dt>Diplôme</dt><dd>{{ d.diplome }}</dd></div>
+        @if (d.commentaireDecision) {
+          <div><dt>Commentaire</dt><dd>{{ d.commentaireDecision }}</dd></div>
+        }
+      </dl>
+
+      <div class="justificatifs">
+        <h3>Justificatifs ({{ d.justificatifs?.length || 0 }})</h3>
+        @if (d.justificatifs && d.justificatifs.length > 0) {
+          <ul>
+            @for (j of d.justificatifs; track j.id) {
+              <li><i class="bi bi-paperclip" aria-hidden="true"></i><strong>{{ j.type }}</strong> : {{ j.nomFichier }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="discret">Aucun justificatif joint.</p>
+        }
+      </div>
+
+      @if (d.statut === 'DEPOSEE') {
+        <div class="dossier-actions">
+          <input type="text" placeholder="Commentaire (facultatif)" aria-label="Commentaire de décision"
+                 [ngModel]="commentairePour(d.id)" (ngModelChange)="definirCommentaire(d.id, $event)">
+          <button type="button" class="bouton-valider" [disabled]="envoi()" (click)="decider(d, 'APPROUVEE')">
+            <i class="bi bi-check-lg" aria-hidden="true"></i>Approuver
+          </button>
+          <button type="button" class="bouton-refuser" [disabled]="envoi()" (click)="decider(d, 'REFUSEE')">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>Refuser
+          </button>
+        </div>
+      }
+    </article>
+  }
+</div>

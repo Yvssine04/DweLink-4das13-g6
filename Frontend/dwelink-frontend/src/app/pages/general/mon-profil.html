@@ -43,6 +43,20 @@
                 <input name="adresse" maxlength="200" autocomplete="street-address" placeholder="12 rue de la Liberté, Tunis" [ngModel]="f.adresse" (ngModelChange)="changer('adresse', $event)">
               </span>
             </label>
+            <label>Langue
+              <span class="champ-icone"><i class="bi bi-translate" aria-hidden="true"></i>
+                <select name="langue" [ngModel]="f.langue" (ngModelChange)="changer('langue', $event)">
+                  <option value="fr">Français</option>
+                  <option value="ar">Arabe</option>
+                  <option value="en">Anglais</option>
+                </select>
+              </span>
+            </label>
+            <label><span>Rayon de recherche (km) <small>(facultatif)</small></span>
+              <span class="champ-icone"><i class="bi bi-compass" aria-hidden="true"></i>
+                <input type="number" name="rayonRechercheKm" min="1" max="200" placeholder="10" [ngModel]="f.rayonRechercheKm" (ngModelChange)="changer('rayonRechercheKm', $event)">
+              </span>
+            </label>
           </div>
           @if (form.controls['telephone']?.invalid) { <p class="profil-erreur" role="alert">Le téléphone ne peut contenir que des chiffres, des espaces et le signe +.</p> }
         </fieldset>

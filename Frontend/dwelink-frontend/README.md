@@ -98,14 +98,14 @@ Le badge de l'en-tête se met à jour à chaque connexion, puis toutes les 30 se
 | POST | `/api/auth/login` | public | **non utilisé** : la connexion passe par Keycloak |
 | GET | `/api/utilisateurs/{id}` | connecté | `/mon-profil` |
 | GET | `/api/utilisateurs/{id}/contact` | connecté | `/mon-profil` |
-| GET, PATCH | `/api/utilisateurs/moi` | JWT de user-service | **non branché** |
-| PATCH | `/api/utilisateurs/{id}/statut` | JWT de user-service, ADMINISTRATEUR | **non branché** |
-| POST | `/api/demandes-pharmacien` | JWT de user-service | **non branché** |
-| GET | `/api/demandes-pharmacien` | JWT de user-service, ADMINISTRATEUR | **non branché** |
-| POST | `/api/demandes-pharmacien/{id}/justificatifs` | JWT de user-service | **non branché** |
-| PATCH | `/api/demandes-pharmacien/{id}/decision` | JWT de user-service, ADMINISTRATEUR | **non branché** |
-
-**Pourquoi « non branché »** : la Gateway n'accepte que les tokens Keycloak et `user-service` n'accepte que son propre JWT. Aucun token ne passe les deux contrôles.
+| GET, PATCH | `/api/utilisateurs/moi` | JWT Keycloak | `/mon-profil` |
+| GET | `/api/utilisateurs` | JWT Keycloak, ADMIN | `/admin/utilisateurs` |
+| PATCH | `/api/utilisateurs/{id}/statut` | JWT Keycloak, ADMIN | `/admin/utilisateurs` |
+| POST | `/api/demandes-pharmacien` | JWT Keycloak | `/demande-pharmacien` |
+| GET | `/api/demandes-pharmacien/mes-demandes` | JWT Keycloak | `/demande-pharmacien` |
+| GET | `/api/demandes-pharmacien` | JWT Keycloak, ADMIN | `/admin/demandes-pharmacien` |
+| POST | `/api/demandes-pharmacien/{id}/justificatifs` | JWT Keycloak | `/demande-pharmacien` |
+| PATCH | `/api/demandes-pharmacien/{id}/decision` | JWT Keycloak, ADMIN | `/admin/demandes-pharmacien` |
 
 ### Pharmacies : `pharmacie.service.ts`
 

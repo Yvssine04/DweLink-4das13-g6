@@ -1,7 +1,6 @@
 export type OrigineLot = 'ACHAT' | 'DON';
 export type StatutLot = 'ACTIF' | 'BLOQUE' | 'PERIME';
-export type TypeMouvement = 'ENTREE' | 'SORTIE' | 'RESERVATION' | 'AJUSTEMENT';
-
+export type TypeMouvement = 'ENTREE' | 'SORTIE' | 'RESERVATION' | 'AJUSTEMENT' | 'LIBERATION';
 export interface ArticleStockRequete {
   pharmacieId: number;
   medicamentId: number;

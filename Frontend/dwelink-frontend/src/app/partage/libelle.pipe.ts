@@ -43,6 +43,8 @@ const LIBELLES: Record<string, string> = {
   INFORMATION: 'Information',
   GARDE: 'Garde',
   PHARMACIE: 'Pharmacie',
+  UTILISATEUR: 'Utilisateur',
+  DEMANDE_PHARMACIEN: 'Demande pharmacien',
   // Catalogue
   COMPRIME: 'Comprimé',
   GELULE: 'Gélule',
@@ -64,6 +66,7 @@ const LIBELLES: Record<string, string> = {
   SORTIE: 'Vente',
   RESERVATION: 'Réservation',
   AJUSTEMENT: 'Ajustement',
+  LIBERATION: 'Libération',
 };
 
 /** Affiche une valeur d'énumération du backend en français. */

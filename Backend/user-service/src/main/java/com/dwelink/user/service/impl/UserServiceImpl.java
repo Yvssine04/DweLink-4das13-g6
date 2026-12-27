@@ -4,6 +4,7 @@ import com.dwelink.user.dto.request.*;
 import com.dwelink.user.dto.response.*;
 import com.dwelink.user.entity.*;
 import com.dwelink.user.producteur.EvenementUtilisateur;
+import com.dwelink.user.producteur.TypeEvenement;
 import com.dwelink.user.repository.DemandePharmacienRepository;
 import com.dwelink.user.repository.JustificatifDemandeRepository;
 import com.dwelink.user.repository.ProfilUtilisateurRepository;
@@ -84,6 +85,8 @@ public class UserServiceImpl implements UserService {
             throw e;
         }
 
+        eventPublisher.publishEvent(EvenementUtilisateur.de(
+                TypeEvenement.UTILISATEUR_INSCRIT, saved, saved.getStatut().name(), null));
         return new AuthResponse(saved.getId(), saved.getEmail(), saved.getPrenom(), saved.getNom(), saved.getRole().name(), saved.getStatut().name());
     }
 
@@ -116,6 +119,12 @@ public class UserServiceImpl implements UserService {
         ProfilUtilisateur user = userRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
+        if (demandeRepository.existsByUtilisateurIdAndStatutIn(
+                utilisateurId, List.of(StatutDemande.DEPOSEE, StatutDemande.APPROUVEE))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Une demande est déjà en cours de traitement ou approuvée");
+        }
+
         DemandePharmacien demande = new DemandePharmacien();
         demande.setUtilisateur(user);
         demande.setNumeroOrdre(request.getNumeroOrdre());
@@ -123,8 +132,8 @@ public class UserServiceImpl implements UserService {
         demande.setStatut(StatutDemande.DEPOSEE);
 
         DemandePharmacien saved = demandeRepository.save(demande);
-        eventPublisher.publishEvent(new EvenementUtilisateur(
-                "DEMANDE_PHARMACIEN_DEPOSEE", user.getId(), user.getEmail(), StatutDemande.DEPOSEE.name(), LocalDateTime.now()));
+        eventPublisher.publishEvent(EvenementUtilisateur.de(
+                TypeEvenement.DEMANDE_PHARMACIEN_DEPOSEE, user, StatutDemande.DEPOSEE.name(), null));
         return mapToDemandeResponse(saved);
     }
 
@@ -203,9 +212,31 @@ public class UserServiceImpl implements UserService {
         }
 
         DemandePharmacien saved = demandeRepository.save(demande);
-        eventPublisher.publishEvent(new EvenementUtilisateur(
-                "DEMANDE_PHARMACIEN_DECIDEE", user.getId(), user.getEmail(), decision.name(), LocalDateTime.now()));
+        eventPublisher.publishEvent(EvenementUtilisateur.de(
+                TypeEvenement.DEMANDE_PHARMACIEN_DECIDEE, user, decision.name(), request.getCommentaire()));
         return mapToDemandeResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DemandePharmacienResponse> getMesDemandesPharmacien(Long utilisateurId) {
+        return demandeRepository.findByUtilisateurId(utilisateurId).stream()
+                .map(this::mapToDemandeResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserInternalResponse> getAllUsers() {
+        return userRepository.findAll().stream()
+                .map(user -> new UserInternalResponse(
+                        user.getId(),
+                        user.getEmail(),
+                        user.getPrenom(),
+                        user.getNom(),
+                        user.getRole().name(),
+                        user.getStatut().name()))
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -223,8 +254,8 @@ public class UserServiceImpl implements UserService {
 
         ProfilUtilisateur saved = userRepository.save(user);
         keycloakAdminClient.setUserEnabled(saved.getKeycloakId(), saved.getEmail(), nouveauStatut == StatutCompte.ACTIF);
-        eventPublisher.publishEvent(new EvenementUtilisateur(
-                "STATUT_COMPTE_MODIFIE", saved.getId(), saved.getEmail(), nouveauStatut.name(), LocalDateTime.now()));
+        eventPublisher.publishEvent(EvenementUtilisateur.de(
+                TypeEvenement.STATUT_COMPTE_MODIFIE, saved, nouveauStatut.name(), null));
         return mapToProfilResponse(saved);
     }
 

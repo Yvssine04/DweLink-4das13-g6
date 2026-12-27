@@ -30,6 +30,8 @@ export interface Profil {
   adresse: string | null;
   role: RoleUtilisateur;
   statut: StatutCompte;
+  langue: string | null;
+  rayonRechercheKm: number | null;
   dateCreation: string | null;
 }
 
@@ -39,6 +41,8 @@ export interface ProfilRequete {
   nom: string;
   telephone: string;
   adresse: string;
+  langue: string;
+  rayonRechercheKm: number | null;
 }
 
 /** UserInternalResponse : GET /api/utilisateurs/{id} */
@@ -49,6 +53,46 @@ export interface Utilisateur {
   nom: string;
   role: RoleUtilisateur;
   statut: StatutCompte;
+}
+
+export type StatutDemande = 'DEPOSEE' | 'APPROUVEE' | 'REFUSEE';
+export type TypeJustificatif = 'DIPLOME' | 'CARTE_ORDRE' | 'PIECE_IDENTITE';
+
+export interface Justificatif {
+  id: number;
+  type: TypeJustificatif;
+  nomFichier: string;
+  dateAjout?: string | null;
+}
+
+export interface DemandePharmacien {
+  id: number;
+  utilisateurId: number;
+  emailUtilisateur: string;
+  nomCompletUtilisateur: string;
+  numeroOrdre: string;
+  diplome: string;
+  statut: StatutDemande;
+  dateDepot: string;
+  dateDecision: string | null;
+  examineePar: number | null;
+  commentaireDecision: string | null;
+  justificatifs: Justificatif[];
+}
+
+export interface DemandePharmacienRequete {
+  numeroOrdre: string;
+  diplome: string;
+}
+
+export interface JustificatifRequete {
+  type: TypeJustificatif;
+  nomFichier: string;
+}
+
+export interface DecisionDemandeRequete {
+  decision: 'APPROUVEE' | 'REFUSEE';
+  commentaire?: string;
 }
 
 /** Coordonnées du patient d'une réservation : GET /api/reservations/{id}/patient */
