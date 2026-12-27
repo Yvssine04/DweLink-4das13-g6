@@ -184,7 +184,7 @@ public class PharmacieController {
 
     @Operation(summary = "Ajouter une periode de garde (titulaire uniquement)")
     @ApiResponse(responseCode = "201", description = "Garde ajoutee")
-    @ApiResponse(responseCode = "400", description = "Donnees invalides ou fin avant debut")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides, debut dans le passe ou fin avant debut")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le titulaire actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @ApiResponse(responseCode = "409", description = "La garde chevauche une garde existante")

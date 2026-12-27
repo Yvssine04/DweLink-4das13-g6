@@ -167,12 +167,15 @@
             @if (p.role === 'TITULAIRE') {
               <form #g="ngForm" class="garde-ajout" (ngSubmit)="ajouterGarde(p.id)">
                 <h3><i class="bi bi-calendar-plus" aria-hidden="true"></i>Ajouter une garde</h3>
-                <label>Début <input type="datetime-local" name="debut" required [(ngModel)]="garde().debut"></label>
-                <label>Fin <input type="datetime-local" name="fin" required [min]="garde().debut" [(ngModel)]="garde().fin"></label>
+                <label>Début <input type="datetime-local" name="debut" required [min]="debutMinimal()" [(ngModel)]="garde().debut"></label>
+                <label>Fin <input type="datetime-local" name="fin" required [min]="garde().debut || debutMinimal()" [(ngModel)]="garde().fin"></label>
+                @if (debutPasse()) {
+                  <p class="alerte" role="alert">Une garde ne peut pas commencer dans le passé. Choisissez une date et une heure à venir.</p>
+                }
                 @if (garde().debut && garde().fin && garde().fin <= garde().debut) {
                   <p class="alerte">La fin de la garde doit être après son début.</p>
                 }
-                <button class="bouton" [disabled]="g.invalid || garde().fin <= garde().debut || envoi()">Ajouter la garde</button>
+                <button class="bouton" [disabled]="g.invalid || debutPasse() || garde().fin <= garde().debut || envoi()">Ajouter la garde</button>
               </form>
             }
           </div>
