@@ -15,6 +15,9 @@
       <dt>Ville</dt><dd>{{ p.ville }}</dd>
       <dt>Téléphone</dt>
       <dd>@if (p.telephone) { <a [href]="'tel:' + p.telephone">{{ p.telephone }}</a> } @else { Non renseigné }</dd>
+      @if (p.titulairePrenom || p.titulaireNom) {
+        <dt>Titulaire</dt><dd>{{ p.titulairePrenom }} {{ p.titulaireNom }}</dd>
+      }
     </dl>
     <div class="actions">
       @if (p.statut === 'VALIDEE') {

@@ -8,6 +8,7 @@ import { LibellePipe } from '../../partage/libelle.pipe';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { simplifier } from '../../partage/simplifier';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { SANS_VISUEL, VisuelMedicament } from '../../partage/visuel-medicament';
 import { DonService } from '../../services/don.service';
 import { boitesRemises, etapesDon, messageDon, refuseAuControle } from './avancement-don';
@@ -39,7 +40,7 @@ export class MesDons implements OnInit {
     const texte = simplifier(this.recherche());
     return this.dons().filter((d) =>
       (!statut || d.statut === statut)
-      && simplifier(`${this.referentiel.nomMedicament(d.medicamentId)} ${this.referentiel.nomPharmacie(d.pharmacieId)}`).includes(texte));
+      && simplifier(`${this.referentiel.nomMedicamentDon(d)} ${this.referentiel.nomPharmacie(d.pharmacieId)}`).includes(texte));
   });
 
   ngOnInit(): void {
@@ -52,7 +53,7 @@ export class MesDons implements OnInit {
     this.etat.set('chargement');
     this.donService.listerMesDons().subscribe({
       next: (dons) => {
-        this.dons.set([...dons].sort((a, b) => b.id - a.id));
+        this.dons.set(plusRecentsDabord(dons));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

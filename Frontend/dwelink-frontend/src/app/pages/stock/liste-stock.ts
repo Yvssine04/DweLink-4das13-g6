@@ -11,6 +11,7 @@ import { JaugeStock } from '../../partage/jauge-stock';
 import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { simplifier } from '../../partage/simplifier';
+import { plusRecentsDabord } from '../../partage/tri';
 import { VisuelMedicament } from '../../partage/visuel-medicament';
 import { StockService } from '../../services/stock.service';
 
@@ -96,7 +97,7 @@ export class ListeStock {
     this.stockService.lister(pharmacieId).subscribe({
       next: (articles) => {
         if (this.pharmacie()?.id !== pharmacieId) return;
-        this.articles.set(articles);
+        this.articles.set(plusRecentsDabord(articles));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

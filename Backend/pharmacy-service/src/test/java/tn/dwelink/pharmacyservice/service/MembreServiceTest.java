@@ -38,17 +38,17 @@ class MembreServiceTest {
     }
 
     @Test
-    void listeLesVraisNoms() {
+    void listeLesVraisNomsDuPlusRecentAuPlusAncien() {
         when(utilisateurClient.trouver(2L)).thenReturn(utilisateur(2L, "Sami", "Trabelsi"));
         when(utilisateurClient.trouver(4L)).thenReturn(utilisateur(4L, "Karim", "Mansour"));
-        assertThat(service.lister(1L, 2L)).extracting(MembreResponse::nom).containsExactly("Trabelsi", "Mansour");
+        assertThat(service.lister(1L, 2L)).extracting(MembreResponse::nom).containsExactly("Mansour", "Trabelsi");
     }
 
     @Test
     void unUtilisateurIntrouvableNEmpechePasLesAutresNoms() {
         when(utilisateurClient.trouver(2L)).thenThrow(mock(FeignException.NotFound.class));
         when(utilisateurClient.trouver(4L)).thenReturn(utilisateur(4L, "Karim", "Mansour"));
-        assertThat(service.lister(1L, 2L)).extracting(MembreResponse::prenom).containsExactly(null, "Karim");
+        assertThat(service.lister(1L, 2L)).extracting(MembreResponse::prenom).containsExactly("Karim", null);
     }
 
     @Test

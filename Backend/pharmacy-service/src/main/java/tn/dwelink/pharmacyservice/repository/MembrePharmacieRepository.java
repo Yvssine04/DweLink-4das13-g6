@@ -19,9 +19,9 @@ public interface MembrePharmacieRepository extends JpaRepository<MembrePharmacie
 
     List<MembrePharmacie> findByUtilisateurId(Long utilisateurId);
 
-    /** Triés par pharmacie, chargée dans la même requête. */
+    /** De la pharmacie la plus récente à la plus ancienne, chargée dans la même requête. */
     @EntityGraph(attributePaths = "pharmacie")
-    List<MembrePharmacie> findByUtilisateurIdAndStatutInOrderByPharmacieId(Long utilisateurId, Collection<StatutMembre> statuts);
+    List<MembrePharmacie> findByUtilisateurIdAndStatutInOrderByPharmacieIdDesc(Long utilisateurId, Collection<StatutMembre> statuts);
 
     long countByStatut(StatutMembre statut);
 }

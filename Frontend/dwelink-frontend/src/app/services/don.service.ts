@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ControleDon, ControleDonRequete, Don, DonRequete, PageDons, RemiseSolidaire, RemiseSolidaireRequete, StatutDon,
@@ -25,6 +25,17 @@ export class DonService {
   /** Toujours paginé : sans paramètre « page », le backend renvoie une simple liste. */
   rechercher(pharmacieId: number | null, statut: StatutDon | '', page: number): Observable<PageDons> {
     return this.http.get<PageDons>(this.url, { params: parametres({ pharmacieId, statut, page }) });
+  }
+
+  /** Tous les dons d'une pharmacie : le backend pagine sans trier, il faut donc toutes les pages pour les ordonner. */
+  listerPourPharmacie(pharmacieId: number, statut: StatutDon | ''): Observable<Don[]> {
+    return this.rechercher(pharmacieId, statut, 0).pipe(
+      switchMap((premiere) => {
+        if (premiere.totalPages <= 1) return of(premiere.content);
+        const suivantes = Array.from({ length: premiere.totalPages - 1 }, (_, i) => this.rechercher(pharmacieId, statut, i + 1));
+        return forkJoin(suivantes).pipe(map((pages) => [premiere, ...pages].flatMap((page) => page.content)));
+      }),
+    );
   }
 
   /** Nombre de dons, de toutes les pharmacies ou d'une seule (aucun message si donation-service est arrêté). */

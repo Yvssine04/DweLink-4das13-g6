@@ -62,6 +62,7 @@ public class DonController {
         don.setDonateurId(JwtUtils.utilisateurId(jwt));
         don.setPharmacieId(request.pharmacieId());
         don.setMedicamentId(request.medicamentId());
+        don.setNomMedicament(request.nomMedicament());
         don.setQuantite(request.quantite());
         don.setDatePeremption(request.datePeremption());
         don.setStatut(StatutDon.EN_ATTENTE);

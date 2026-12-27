@@ -7,6 +7,7 @@ import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { ReservationService } from '../../services/reservation.service';
  
 type Tri = 'recentes' | 'anciennes' | 'montant';
@@ -206,11 +207,9 @@ export class MesReservations implements OnInit {
           r.lignes.some((l) => l.nomMedicament.toLowerCase().includes(texte))),
     );
     const tri = this.tri();
-    return [...liste].sort((a, b) =>
-      tri === 'montant'
-        ? this.total(b) - this.total(a)
-        : (tri === 'anciennes' ? 1 : -1) * a.dateCreation.localeCompare(b.dateCreation),
-    );
+    if (tri === 'montant') return liste.sort((a, b) => this.total(b) - this.total(a));
+    const recentes = plusRecentsDabord(liste, 'dateCreation');
+    return tri === 'anciennes' ? recentes.reverse() : recentes;
   });
  
   ngOnInit(): void {

@@ -4,6 +4,7 @@ import { Pharmacie, StatutPharmacie } from '../../modeles/pharmacie.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
 import { simplifier } from '../../partage/simplifier';
+import { plusRecentsDabord } from '../../partage/tri';
 import { PharmacieService } from '../../services/pharmacie.service';
 
 /** Toutes les pharmacies, un onglet par statut. */
@@ -50,7 +51,7 @@ export class ValidationPharmacies {
     this.etat.set('chargement');
     this.pharmacieService.listerPourAdmin().subscribe({
       next: (pharmacies) => {
-        this.pharmacies.set(pharmacies);
+        this.pharmacies.set(plusRecentsDabord(pharmacies));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

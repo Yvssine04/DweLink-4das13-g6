@@ -81,9 +81,21 @@ public class PharmacieService {
         return PharmacieResponse.from(enregistree);
     }
 
+    /** Le nom du titulaire est lu dans user-service ; sans réponse, la fiche est renvoyée sans le nom. */
     @Transactional(readOnly = true)
     public PharmacieResponse trouver(Long id) {
-        return PharmacieResponse.from(charger(id));
+        PharmacieResponse reponse = PharmacieResponse.from(charger(id));
+        if (reponse.titulaireId() == null) {
+            return reponse;
+        }
+        try {
+            UtilisateurResponse titulaire = utilisateurClient.trouver(reponse.titulaireId());
+            return titulaire == null ? reponse : reponse.avecTitulaire(titulaire.prenom(), titulaire.nom());
+        } catch (RuntimeException e) {
+            log.warn("Nom du titulaire {} de la pharmacie {} indisponible : {}",
+                    reponse.titulaireId(), id, causeRacine(e));
+            return reponse;
+        }
     }
 
     public PharmacieResponse modifier(Long id, PharmacieRequest req, Long utilisateurId) {
@@ -139,7 +151,7 @@ public class PharmacieService {
 
     @Transactional(readOnly = true)
     public List<PharmacieResponse> enAttente() {
-        return pharmacieRepository.findByStatut(StatutPharmacie.EN_ATTENTE).stream()
+        return pharmacieRepository.findByStatutOrderByIdDesc(StatutPharmacie.EN_ATTENTE).stream()
                 .map(PharmacieResponse::from)
                 .toList();
     }
@@ -153,17 +165,17 @@ public class PharmacieService {
         Set<StatutMembre> statuts = inclureEnAttente
                 ? Set.of(StatutMembre.ACTIF, StatutMembre.EN_ATTENTE)
                 : Set.of(StatutMembre.ACTIF);
-        return membreRepository.findByUtilisateurIdAndStatutInOrderByPharmacieId(utilisateurId, statuts).stream()
+        return membreRepository.findByUtilisateurIdAndStatutInOrderByPharmacieIdDesc(utilisateurId, statuts).stream()
                 .map(PharmacieMembreResponse::from)
                 .toList();
     }
 
-    /** Vue administrateur : toutes les pharmacies, ou seulement celles d'un statut. */
+    /** Vue administrateur : toutes les pharmacies, ou seulement celles d'un statut, de la plus récente à la plus ancienne. */
     @Transactional(readOnly = true)
     public List<PharmacieResponse> listerPourAdmin(StatutPharmacie statut) {
         List<Pharmacie> pharmacies = statut == null
-                ? pharmacieRepository.findAllByOrderById()
-                : pharmacieRepository.findByStatutOrderById(statut);
+                ? pharmacieRepository.findAllByOrderByIdDesc()
+                : pharmacieRepository.findByStatutOrderByIdDesc(statut);
         return pharmacies.stream().map(PharmacieResponse::from).toList();
     }
 

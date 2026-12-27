@@ -13,6 +13,10 @@ import { DonService } from '../../services/don.service';
 /** En dessous de ce délai, on prévient le donateur que la pharmacie peut refuser. */
 const JOURS_ALERTE = 60;
 
+/** Longueur d'un nom libre, comme dans donation-service. */
+const NOM_MIN = 2;
+const NOM_MAX = 120;
+
 /** Proposition d'un don à une pharmacie, avec un aperçu qui se remplit pendant la saisie. */
 @Component({
   selector: 'app-formulaire-don',
@@ -33,6 +37,10 @@ export class FormulaireDon implements OnInit {
   protected readonly envoi = signal(false);
 
   protected readonly medicamentId = signal<number | null>(null);
+  /** Vrai si le donateur écrit lui-même le nom, faute de trouver le médicament dans la liste. */
+  protected readonly horsListe = signal(false);
+  protected readonly nomLibre = signal('');
+  protected readonly nomMax = NOM_MAX;
   protected readonly pharmacieChoisie = linkedSignal<number | null>(() => Number(this.pharmacieId()) || null);
   protected readonly quantite = signal<number | null>(1);
   protected readonly datePeremption = signal('');
@@ -40,6 +48,12 @@ export class FormulaireDon implements OnInit {
   protected readonly recherchePharmacie = signal('');
 
   protected readonly medicament = computed(() => this.referentiel.medicamentsActifs().find((m) => m.id === this.medicamentId()));
+  /** Nom du médicament choisi ou écrit ; null tant qu'il manque ou qu'il est trop court. */
+  protected readonly nomMedicament = computed(() => {
+    if (!this.horsListe()) return this.medicament()?.nomCommercial ?? null;
+    const nom = this.nomLibre().trim();
+    return nom.length >= NOM_MIN && nom.length <= NOM_MAX ? nom : null;
+  });
   protected readonly pharmacie = computed(() => this.referentiel.pharmacies().find((p) => p.id === this.pharmacieChoisie()));
   protected readonly medicamentsTrouves = computed(() => {
     const texte = simplifier(this.rechercheMedicament());
@@ -55,11 +69,18 @@ export class FormulaireDon implements OnInit {
   });
   /** Nombre d'informations déjà données, sur 4. */
   protected readonly remplis = computed(() =>
-    [this.medicament(), this.pharmacie(), this.quantite(), this.datePeremption()].filter(Boolean).length);
+    [this.nomMedicament(), this.pharmacie(), this.quantite(), this.datePeremption()].filter(Boolean).length);
 
   ngOnInit(): void {
     this.referentiel.chargerMedicaments();
     this.referentiel.chargerPharmacies();
+  }
+
+  /** Un médicament de la liste ou un nom libre, jamais les deux : changer de mode efface l'autre choix. */
+  protected ecrireLeNom(horsListe: boolean): void {
+    this.horsListe.set(horsListe);
+    this.medicamentId.set(null);
+    this.nomLibre.set('');
   }
 
   protected ajouter(nombre: number): void {
@@ -67,12 +88,17 @@ export class FormulaireDon implements OnInit {
   }
 
   protected enregistrer(): void {
-    const medicamentId = this.medicamentId();
+    const horsListe = this.horsListe();
+    const nom = this.nomMedicament();
     const pharmacieId = this.pharmacieChoisie();
     const quantite = this.quantite();
-    if (medicamentId === null || pharmacieId === null || quantite === null) return;
+    if (nom === null || pharmacieId === null || quantite === null) return;
     this.envoi.set(true);
-    this.donService.creer({ medicamentId, pharmacieId, quantite, datePeremption: this.datePeremption() }).subscribe({
+    this.donService.creer({
+      medicamentId: horsListe ? null : this.medicamentId(),
+      nomMedicament: horsListe ? nom : null,
+      pharmacieId, quantite, datePeremption: this.datePeremption(),
+    }).subscribe({
       next: (don) => {
         this.messages.succes('Don proposé. La pharmacie est prévenue.');
         void this.router.navigate(['/dons', don.id]);

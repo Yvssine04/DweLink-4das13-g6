@@ -5,6 +5,7 @@ import { FORMES, FormePharmaceutique, Medicament } from '../../modeles/catalogue
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { simplifier } from '../../partage/simplifier';
+import { plusRecentsDabord } from '../../partage/tri';
 import { ICONES_FORMES, VisuelMedicament } from '../../partage/visuel-medicament';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { CatalogueService } from '../../services/catalogue.service';
@@ -90,7 +91,8 @@ export class ListeMedicaments implements OnInit {
     this.etat.set('chargement');
     this.catalogueService.rechercher().subscribe({
       next: (medicaments) => {
-        this.medicaments.set(medicaments);
+        // Le catalogue public reste trié par nom ; l'administrateur voit d'abord ses derniers ajouts
+        this.medicaments.set(this.authentification.estAdmin() ? plusRecentsDabord(medicaments) : medicaments);
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),
