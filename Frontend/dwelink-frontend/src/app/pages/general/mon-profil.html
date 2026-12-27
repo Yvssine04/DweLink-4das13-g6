@@ -58,6 +58,7 @@
               </span>
             </label>
           </div>
+          @if (form.controls['rayonRechercheKm']?.invalid) { <p class="profil-erreur" role="alert">Le rayon de recherche va de 1 à 200 km.</p> }
           @if (form.controls['telephone']?.invalid) { <p class="profil-erreur" role="alert">Le téléphone ne peut contenir que des chiffres, des espaces et le signe +.</p> }
         </fieldset>
 

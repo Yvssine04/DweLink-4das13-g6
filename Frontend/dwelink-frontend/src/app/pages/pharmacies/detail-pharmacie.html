@@ -18,7 +18,9 @@
     </dl>
     <div class="actions">
       @if (p.statut === 'VALIDEE') {
-        <a class="bouton" routerLink="/reservations/nouvelle" [queryParams]="{ pharmacieId: p.id }">Réserver ici</a>
+        @if (authentification.peutReserver()) {
+          <a class="bouton" routerLink="/reservations/nouvelle" [queryParams]="{ pharmacieId: p.id }">Réserver ici</a>
+        }
         @if (authentification.estDonateur()) {
           <a class="bouton bouton-secondaire" routerLink="/dons/nouveau" [queryParams]="{ pharmacieId: p.id }">Proposer un don</a>
         }
@@ -46,11 +48,15 @@
     }
   </section>
 
-  @if (authentification.estPharmacien() && adhesion(); as a) {
+  @if (authentification.estPharmacien() && etatAdhesion() === 'pret' && (adhesion() || p.statut === 'VALIDEE')) {
     <section class="carte">
       <h2>Équipe de la pharmacie</h2>
-      @if (a.membreActif) {
-        <p>Vous êtes membre de cette pharmacie : {{ a.role | libelle }}.</p>
+      @if (adhesion(); as a) {
+        @if (a.statutMembre === 'ACTIF') {
+          <p>Vous êtes membre de cette pharmacie : {{ a.role | libelle }}.</p>
+        } @else {
+          <p>Votre demande pour rejoindre l'équipe est en attente de la réponse du titulaire.</p>
+        }
       } @else {
         <p>Vous travaillez ici ? Demandez au titulaire de vous ajouter comme assistant.</p>
         <button type="button" class="bouton bouton-secondaire" [disabled]="envoi()" (click)="demanderAdhesion()">Demander à rejoindre l'équipe</button>

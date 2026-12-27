@@ -210,23 +210,27 @@ export class MaPharmacie {
   }
 
   protected decider(membre: Membre, statut: 'ACTIF' | 'REFUSE'): void {
+    this.envoi.set(true);
     this.pharmacieService.deciderMembre(membre.pharmacieId, membre.id, statut).subscribe({
       next: () => {
+        this.envoi.set(false);
         this.messages.succes(statut === 'ACTIF' ? 'Membre accepté.' : 'Demande refusée.');
         this.chargerMembres(membre.pharmacieId);
       },
-      error: () => {},
+      error: () => this.envoi.set(false),
     });
   }
 
   protected retirer(membre: Membre): void {
     if (!confirm(`Retirer ${nomMembre(membre)} de la pharmacie ?`)) return;
+    this.envoi.set(true);
     this.pharmacieService.retirerMembre(membre.pharmacieId, membre.id).subscribe({
       next: () => {
+        this.envoi.set(false);
         this.messages.succes('Membre retiré.');
         this.chargerMembres(membre.pharmacieId);
       },
-      error: () => {},
+      error: () => this.envoi.set(false),
     });
   }
 }

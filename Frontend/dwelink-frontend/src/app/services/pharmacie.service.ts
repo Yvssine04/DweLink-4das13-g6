@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   Garde, GardeRequete, Horaire, HoraireRequete, Membre, Pharmacie, PharmacieMembre, PharmacieProche,
-  PharmacieRequete, StatistiquesPharmacies, StatutMembre, StatutPharmacie, VerificationMembre,
+  PharmacieRequete, StatistiquesPharmacies, StatutMembre, StatutPharmacie,
 } from '../modeles/pharmacie.modele';
 import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
@@ -98,12 +98,6 @@ export class PharmacieService {
 
   listerMembres(id: number): Observable<Membre[]> {
     return this.http.get<Membre[]>(`${this.url}/${id}/membres`);
-  }
-
-  verifierMembre(id: number, utilisateurId: number): Observable<VerificationMembre> {
-    return this.http.get<VerificationMembre>(`${this.url}/${id}/membres/verifier`, {
-      params: parametres({ utilisateurId }),
-    });
   }
 
   deciderMembre(id: number, membreId: number, statut: StatutMembre): Observable<Membre> {

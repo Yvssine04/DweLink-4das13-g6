@@ -82,12 +82,12 @@
                   <app-statut [valeur]="m.statut" />
                   @if (m.statut === 'EN_ATTENTE') {
                     <div class="membre-actions">
-                      <button type="button" class="bouton bouton-petit" (click)="decider(m, 'ACTIF')"><i class="bi bi-check-lg" aria-hidden="true"></i> Accepter</button>
-                      <button type="button" class="bouton bouton-petit bouton-danger" (click)="decider(m, 'REFUSE')">Refuser</button>
+                      <button type="button" class="bouton bouton-petit" [disabled]="envoi()" (click)="decider(m, 'ACTIF')"><i class="bi bi-check-lg" aria-hidden="true"></i> Accepter</button>
+                      <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="decider(m, 'REFUSE')">Refuser</button>
                     </div>
                   } @else if (m.role !== 'TITULAIRE') {
                     <div class="membre-actions">
-                      <button type="button" class="bouton bouton-petit bouton-danger" (click)="retirer(m)">Retirer</button>
+                      <button type="button" class="bouton bouton-petit bouton-danger" [disabled]="envoi()" (click)="retirer(m)">Retirer</button>
                     </div>
                   }
                 </li>

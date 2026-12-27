@@ -76,8 +76,3 @@ export interface StatistiquesPharmacies {
   gardesEnCours: number;
   membresEnAttente: number;
 }
-
-export interface VerificationMembre {
-  membreActif: boolean;
-  role: RoleMembre | null;
-}

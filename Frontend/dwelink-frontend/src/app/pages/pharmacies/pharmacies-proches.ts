@@ -27,7 +27,7 @@ import { PharmacieService } from '../../services/pharmacie.service';
 
     <div class="feuille-scene">
       <section class="panneau proximite" aria-label="Recherche">
-        <form class="proximite-form" (ngSubmit)="rechercher()">
+        <form #f="ngForm" class="proximite-form" (ngSubmit)="rechercher()">
           <button type="button" class="bouton-position" [class.trouvee]="complete(position())" [disabled]="localisation()" (click)="localiser()">
             <span class="radar"><i [class]="'bi ' + (complete(position()) ? 'bi-check-lg' : 'bi-crosshair')" aria-hidden="true"></i></span>
             <span>
@@ -52,7 +52,10 @@ import { PharmacieService } from '../../services/pharmacie.service';
                 <input type="number" step="any" min="-180" max="180" name="lng" placeholder="10.1815" [ngModel]="position().lng" (ngModelChange)="changer({ lng: $event })">
               </label>
             </div>
-            <button class="bouton" [disabled]="!complete(position())">Rechercher</button>
+            @if (f.controls['lat']?.invalid || f.controls['lng']?.invalid) {
+              <p class="alerte" role="alert">La latitude va de -90 à 90 et la longitude de -180 à 180.</p>
+            }
+            <button class="bouton" [disabled]="f.invalid || !complete(position())">Rechercher</button>
           </details>
         </form>
 
