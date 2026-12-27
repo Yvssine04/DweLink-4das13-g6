@@ -146,7 +146,7 @@
         <dl class="resa-infos">
           <div><dt>Médicament</dt><dd><a [routerLink]="['/medicaments', d.medicamentId]">{{ referentiel.nomMedicament(d.medicamentId) }}</a></dd></div>
           <div><dt>Pharmacie</dt><dd><a [routerLink]="['/pharmacies', d.pharmacieId]">{{ referentiel.nomPharmacie(d.pharmacieId) }}</a></dd></div>
-          @if (!estDonateur()) { <div><dt>Donateur</dt><dd>N° {{ d.donateurId }}</dd></div> }
+          @if (!estDonateur()) { <div><dt>Donateur</dt><dd>{{ nomDonateur() || ("N° " + d.donateurId) }}</dd></div> }
           <div><dt>Boîtes</dt><dd>{{ d.quantite }}</dd></div>
           <div><dt>Péremption</dt><dd>{{ d.datePeremption | date: 'd MMMM y' }}
             @if (joursRestants(d.datePeremption) < 0) { <small class="don-perime">Périmé</small> }
