@@ -10,6 +10,7 @@ import { ListeHoraires } from '../../partage/horaires-gardes';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { PharmacieService } from '../../services/pharmacie.service';
 
 /** Le minimum du formulaire de garde suit l'heure, même si la page reste ouverte. */
@@ -81,7 +82,7 @@ export class MaPharmacie {
   /** Gardes en cours et à venir d'abord, puis les gardes passées, de la plus récente à la plus ancienne. */
   protected readonly gardesTriees = computed(() => {
     const parDebut = [...this.gardes()].sort((a, b) => a.debut.localeCompare(b.debut));
-    const passees = parDebut.filter((g) => this.etatGarde(g) === 'passee').reverse();
+    const passees = plusRecentsDabord(parDebut.filter((g) => this.etatGarde(g) === 'passee'), 'debut');
     return [...parDebut.filter((g) => this.etatGarde(g) !== 'passee'), ...passees];
   });
   protected readonly prochaineGarde = computed(() => this.gardesTriees().find((g) => this.etatGarde(g) !== 'passee') ?? null);
@@ -141,7 +142,7 @@ export class MaPharmacie {
     this.pharmacieService.listerMembres(id).subscribe({
       next: (membres) => {
         if (this.pharmacie()?.id !== id) return;
-        this.membres.set(membres);
+        this.membres.set(plusRecentsDabord(membres));
         this.etatMembres.set('pret');
       },
       error: () => this.etatMembres.set('erreur'),

@@ -151,7 +151,7 @@ public class PharmacieService {
 
     @Transactional(readOnly = true)
     public List<PharmacieResponse> enAttente() {
-        return pharmacieRepository.findByStatut(StatutPharmacie.EN_ATTENTE).stream()
+        return pharmacieRepository.findByStatutOrderByIdDesc(StatutPharmacie.EN_ATTENTE).stream()
                 .map(PharmacieResponse::from)
                 .toList();
     }
@@ -165,17 +165,17 @@ public class PharmacieService {
         Set<StatutMembre> statuts = inclureEnAttente
                 ? Set.of(StatutMembre.ACTIF, StatutMembre.EN_ATTENTE)
                 : Set.of(StatutMembre.ACTIF);
-        return membreRepository.findByUtilisateurIdAndStatutInOrderByPharmacieId(utilisateurId, statuts).stream()
+        return membreRepository.findByUtilisateurIdAndStatutInOrderByPharmacieIdDesc(utilisateurId, statuts).stream()
                 .map(PharmacieMembreResponse::from)
                 .toList();
     }
 
-    /** Vue administrateur : toutes les pharmacies, ou seulement celles d'un statut. */
+    /** Vue administrateur : toutes les pharmacies, ou seulement celles d'un statut, de la plus récente à la plus ancienne. */
     @Transactional(readOnly = true)
     public List<PharmacieResponse> listerPourAdmin(StatutPharmacie statut) {
         List<Pharmacie> pharmacies = statut == null
-                ? pharmacieRepository.findAllByOrderById()
-                : pharmacieRepository.findByStatutOrderById(statut);
+                ? pharmacieRepository.findAllByOrderByIdDesc()
+                : pharmacieRepository.findByStatutOrderByIdDesc(statut);
         return pharmacies.stream().map(PharmacieResponse::from).toList();
     }
 

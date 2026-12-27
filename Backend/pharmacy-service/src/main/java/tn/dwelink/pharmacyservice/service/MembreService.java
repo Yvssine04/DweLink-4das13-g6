@@ -2,6 +2,7 @@ package tn.dwelink.pharmacyservice.service;
 
 import feign.FeignException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -105,7 +106,7 @@ public class MembreService {
                 .orElse(new VerificationMembreResponse(false, null));
     }
 
-    /** Le nom de chaque membre est lu dans user-service ; sans réponse, la liste est renvoyée sans les noms. */
+    /** Du plus récent au plus ancien. Le nom de chaque membre est lu dans user-service ; sans réponse, la liste est renvoyée sans les noms. */
     @Transactional(readOnly = true)
     public List<MembreResponse> lister(Long pharmacieId, Long appelantId) {
         Pharmacie pharmacie = pharmacieService.charger(pharmacieId);
@@ -113,7 +114,10 @@ public class MembreService {
 
         List<MembreResponse> reponses = new ArrayList<>();
         boolean serviceDisponible = true;
-        for (MembrePharmacie membre : pharmacie.getMembres()) {
+        List<MembrePharmacie> membres = pharmacie.getMembres().stream()
+                .sorted(Comparator.comparing(MembrePharmacie::getId).reversed())
+                .toList();
+        for (MembrePharmacie membre : membres) {
             UtilisateurResponse utilisateur = null;
             // Après une panne, les appels suivants ne feraient qu'ajouter leur délai d'attente
             if (serviceDisponible) {

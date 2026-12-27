@@ -5,6 +5,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DemandePharmacien, Justificatif, StatutDemande } from '../../modeles/utilisateur.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
+import { plusRecentsDabord } from '../../partage/tri';
 import { UtilisateurService } from '../../services/utilisateur.service';
 
 @Component({
@@ -82,7 +83,7 @@ export class DemandesPharmacien implements OnDestroy {
     this.etat.set('chargement');
     this.utilisateurService.listerDemandesPharmacien().subscribe({
       next: (liste) => {
-        this.demandes.set(liste);
+        this.demandes.set(plusRecentsDabord(liste, 'dateDepot'));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

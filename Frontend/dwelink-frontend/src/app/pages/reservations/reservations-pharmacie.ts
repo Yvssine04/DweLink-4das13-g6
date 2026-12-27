@@ -13,6 +13,7 @@ import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { ResumePharmacieService } from '../../partage/resume-pharmacie.service';
+import { plusRecentsDabord } from '../../partage/tri';
 import { VisuelMedicament } from '../../partage/visuel-medicament';
 import { ReservationService } from '../../services/reservation.service';
 import { FicheReservation } from './fiche-reservation';
@@ -67,7 +68,7 @@ export class ReservationsPharmacie {
 
   protected readonly reservations = computed(() => {
     const texte = this.recherche().trim().toLowerCase();
-    return this.toutes()
+    const trouvees = this.toutes()
       .filter((r) => this.statut() === '' || r.statut === this.statut())
       .filter(
         (r) =>
@@ -76,8 +77,8 @@ export class ReservationsPharmacie {
           String(r.patientId) === texte.replace(/\D/g, '') ||
           this.nomPatient(r).toLowerCase().includes(texte) ||
           r.lignes.some((l) => l.nomMedicament.toLowerCase().includes(texte)),
-      )
-      .sort((a, b) => b.dateCreation.localeCompare(a.dateCreation));
+      );
+    return plusRecentsDabord(trouvees, 'dateCreation');
   });
   protected readonly chiffreAffaires = computed(() =>
     this.toutes()

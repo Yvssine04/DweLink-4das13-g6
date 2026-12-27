@@ -14,6 +14,7 @@ import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { ResumePharmacieService } from '../../partage/resume-pharmacie.service';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { VisuelMedicament } from '../../partage/visuel-medicament';
 import { StockService } from '../../services/stock.service';
 
@@ -74,15 +75,15 @@ export class DetailArticle implements OnInit {
   protected readonly comptage = signal(COMPTAGE_VIDE);
   protected readonly envoi = signal(false);
 
-  /** Lots du plus proche au plus lointain de sa péremption. */
-  protected readonly lots = computed(() =>
-    (this.article()?.lots ?? [])
-      .map((l) => {
-        const jours = joursRestants(l.datePeremption);
-        return { ...l, jours, urgence: l.estPerime ? 'perime' : jours <= 90 ? 'proche' : 'ok' };
-      })
-      .sort((a, b) => a.jours - b.jours),
-  );
+  /** Lots du dernier reçu au plus ancien ; la date de réception est celle du mouvement d'entrée. */
+  protected readonly lots = computed(() => {
+    const entrees = new Map(this.mouvements().filter((m) => m.type === 'ENTREE').map((m) => [m.lotId, m.dateMouvement]));
+    const lots = (this.article()?.lots ?? []).map((l) => {
+      const jours = joursRestants(l.datePeremption);
+      return { ...l, jours, dateEntree: entrees.get(l.id), urgence: l.estPerime ? 'perime' : jours <= 90 ? 'proche' : 'ok' };
+    });
+    return plusRecentsDabord(lots, 'dateEntree');
+  });
   protected readonly reservees = computed(() => this.lots().reduce((somme, l) => somme + l.quantiteReservee, 0));
   protected readonly lotCompte = computed(() => this.lots().find((l) => l.id === this.comptage().lotId));
   protected readonly ecart = computed(() => {
@@ -108,7 +109,7 @@ export class DetailArticle implements OnInit {
         // Rien à vendre : on propose d'abord d'enregistrer un lot
         if (!this.article() && !this.ouvrir() && article.quantiteDisponible === 0) this.action.set('lot');
         this.article.set(article);
-        this.mouvements.set(mouvements);
+        this.mouvements.set(plusRecentsDabord(mouvements, 'dateMouvement'));
         this.modification.set({ seuilMinimal: article.seuilMinimal, prixVente: article.prixVente });
         this.etat.set('pret');
       },

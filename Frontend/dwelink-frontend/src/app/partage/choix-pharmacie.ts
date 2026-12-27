@@ -6,6 +6,7 @@ import { Etat, EtatListe } from './etat-liste';
 import { LibellePipe } from './libelle.pipe';
 import { PharmacieCouranteService } from './pharmacie-courante.service';
 import { Statut } from './statut';
+import { plusRecentsDabord } from './tri';
 
 /** Bandeau de l'espace pharmacien : liste les pharmacies de l'utilisateur et transmet à la page celle qu'il choisit. */
 @Component({
@@ -56,15 +57,17 @@ export class ChoixPharmacie implements OnInit {
     this.charger();
   }
 
-  /** Ouvre la dernière pharmacie utilisée, sinon la première de la liste. */
+  /** Ouvre la dernière pharmacie utilisée, sinon la plus récente déjà validée, sinon la première de la liste. */
   protected charger(): void {
     this.etat.set('chargement');
     this.pharmacieService.listerMesPharmacies().subscribe({
-      next: (pharmacies) => {
+      next: (liste) => {
+        const pharmacies = plusRecentsDabord(liste);
         this.pharmacies.set(pharmacies);
         this.etat.set('pret');
         const derniere = this.courante.lire();
-        const pharmacie = pharmacies.find((p) => p.id === derniere) ?? pharmacies[0];
+        const pharmacie = pharmacies.find((p) => p.id === derniere)
+          ?? pharmacies.find((p) => p.statut === 'VALIDEE') ?? pharmacies[0];
         if (pharmacie) this.choisir(pharmacie);
       },
       error: () => this.etat.set('erreur'),

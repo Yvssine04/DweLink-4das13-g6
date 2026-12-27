@@ -4,6 +4,7 @@ import { ControleDon } from '../../modeles/don.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { DonService } from '../../services/don.service';
 
 @Component({
@@ -55,7 +56,7 @@ export class ListeControles implements OnInit {
     this.controles.set([]);
     this.donService.listerControles().subscribe({
       next: (controles) => {
-        this.controles.set(controles);
+        this.controles.set(plusRecentsDabord(controles));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

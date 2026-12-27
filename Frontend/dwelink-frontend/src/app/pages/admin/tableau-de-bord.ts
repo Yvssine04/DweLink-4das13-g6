@@ -11,6 +11,7 @@ import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { Personnage } from '../../partage/personnage';
+import { plusRecentsDabord } from '../../partage/tri';
 import { CatalogueService } from '../../services/catalogue.service';
 import { DonService } from '../../services/don.service';
 import { NotificationService } from '../../services/notification.service';
@@ -57,7 +58,7 @@ export class TableauDeBord {
   protected readonly envoi = signal(false);
 
   protected readonly nombreEnAttente = computed(() => this.enAttente.donnees()?.length ?? 0);
-  protected readonly premieresEnAttente = computed(() => (this.enAttente.donnees() ?? []).slice(0, NOMBRE_EN_ATTENTE));
+  protected readonly premieresEnAttente = computed(() => plusRecentsDabord(this.enAttente.donnees() ?? []).slice(0, NOMBRE_EN_ATTENTE));
 
   protected readonly parStatut = computed<PartAnneau[]>(() =>
     Object.entries(this.pharmacies.donnees()?.parStatut ?? {}).map(([cle, valeur]) => ({ cle, libelle: this.libelle.transform(cle), valeur })),

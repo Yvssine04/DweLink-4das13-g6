@@ -5,6 +5,7 @@ import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
 import { simplifier } from '../../partage/simplifier';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { UtilisateurService } from '../../services/utilisateur.service';
 
@@ -39,7 +40,7 @@ export class UtilisateursAdmin {
     this.etat.set('chargement');
     this.utilisateurService.listerUtilisateurs().subscribe({
       next: (liste) => {
-        this.utilisateurs.set(liste);
+        this.utilisateurs.set(plusRecentsDabord(liste));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

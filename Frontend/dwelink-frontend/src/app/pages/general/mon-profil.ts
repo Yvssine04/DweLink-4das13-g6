@@ -9,6 +9,7 @@ import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { MODELES, Personnage } from '../../partage/personnage';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { PharmacieService } from '../../services/pharmacie.service';
 import { ProfilService } from '../../services/profil.service';
@@ -64,7 +65,7 @@ export class MonProfil implements OnInit {
     this.etatPharmacies.set('chargement');
     this.pharmacieService.listerMesPharmacies(true).subscribe({
       next: (pharmacies) => {
-        this.pharmacies.set(pharmacies);
+        this.pharmacies.set(plusRecentsDabord(pharmacies));
         this.etatPharmacies.set('pret');
       },
       error: () => this.etatPharmacies.set('erreur'),

@@ -5,6 +5,7 @@ import { Pharmacie } from '../../modeles/pharmacie.modele';
 import { CartePharmacie } from '../../partage/carte-pharmacie';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { simplifier } from '../../partage/simplifier';
+import { plusRecentsDabord } from '../../partage/tri';
 import { PharmacieService } from '../../services/pharmacie.service';
 
 @Component({
@@ -42,7 +43,7 @@ export class ListePharmacies implements OnInit {
       next: (pharmacies) => {
         // Réponse tardive : l'interrupteur a changé entre-temps
         if (deGarde !== this.deGarde()) return;
-        this.pharmacies.set(pharmacies);
+        this.pharmacies.set(plusRecentsDabord(pharmacies));
         if (!this.villes().includes(this.ville())) this.ville.set('');
         this.etat.set('pret');
       },

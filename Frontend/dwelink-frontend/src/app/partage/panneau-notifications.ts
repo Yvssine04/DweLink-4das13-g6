@@ -4,6 +4,7 @@ import { NotificationDweLink } from '../modeles/notification.modele';
 import { AuthentificationService } from '../securite/authentification.service';
 import { NotificationService } from '../services/notification.service';
 import { apparenceNotification, ilYa, lienNotification } from './notification-apparence';
+import { plusRecentsDabord } from './tri';
 
 type Filtre = 'toutes' | 'non-lues';
 
@@ -99,7 +100,7 @@ export class PanneauNotifications {
   protected basculer(panneau: HTMLDetailsElement): void {
     if (!panneau.open) return;
     this.service.lister().subscribe({
-      next: (liste) => this.liste.set([...liste].sort((a, b) => b.dateCreation.localeCompare(a.dateCreation))),
+      next: (liste) => this.liste.set(plusRecentsDabord(liste, 'dateCreation')),
       error: () => this.liste.set([]),
     });
   }

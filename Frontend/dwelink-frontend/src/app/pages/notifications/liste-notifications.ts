@@ -7,6 +7,7 @@ import { Etat, EtatListe } from '../../partage/etat-liste';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { apparenceNotification, ilYa, lienNotification } from '../../partage/notification-apparence';
+import { plusRecentsDabord } from '../../partage/tri';
 import { NotificationService } from '../../services/notification.service';
 
 type Filtre = 'toutes' | 'non-lues' | 'lues';
@@ -66,7 +67,7 @@ export class ListeNotifications implements OnInit {
     this.etat.set('chargement');
     this.notificationService.lister().subscribe({
       next: (liste) => {
-        this.notifications.set([...liste].sort((a, b) => b.dateCreation.localeCompare(a.dateCreation)));
+        this.notifications.set(plusRecentsDabord(liste, 'dateCreation'));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

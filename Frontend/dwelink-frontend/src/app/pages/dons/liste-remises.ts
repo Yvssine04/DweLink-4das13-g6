@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { RemiseSolidaire } from '../../modeles/don.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
+import { plusRecentsDabord } from '../../partage/tri';
 import { DonService } from '../../services/don.service';
 
 @Component({
@@ -54,7 +55,7 @@ export class ListeRemises implements OnInit {
     this.remises.set([]);
     this.donService.listerRemises().subscribe({
       next: (remises) => {
-        this.remises.set(remises);
+        this.remises.set(plusRecentsDabord(remises));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

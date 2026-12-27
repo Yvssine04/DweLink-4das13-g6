@@ -9,6 +9,7 @@ import {
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { AuthentificationService } from '../../securite/authentification.service';
 import { UtilisateurService } from '../../services/utilisateur.service';
 
@@ -59,7 +60,7 @@ export class DemandePharmacien implements OnInit, OnDestroy {
     this.etat.set('chargement');
     this.utilisateurService.mesDemandesPharmacien().subscribe({
       next: (liste) => {
-        this.demandes.set(liste);
+        this.demandes.set(plusRecentsDabord(liste, 'dateDepot'));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

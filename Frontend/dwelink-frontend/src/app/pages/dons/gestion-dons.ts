@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Don, PageDons, STATUTS_DON, StatutDon } from '../../modeles/don.modele';
+import { Don, STATUTS_DON, StatutDon } from '../../modeles/don.modele';
 import { Pharmacie } from '../../modeles/pharmacie.modele';
 import { ChoixPharmacie } from '../../partage/choix-pharmacie';
 import { Etat, EtatListe } from '../../partage/etat-liste';
@@ -11,7 +11,10 @@ import { MessageService } from '../../partage/message.service';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { ResumePharmacieService } from '../../partage/resume-pharmacie.service';
 import { Statut } from '../../partage/statut';
+import { plusRecentsDabord } from '../../partage/tri';
 import { DonService } from '../../services/don.service';
+
+const PAR_PAGE = 10;
 
 @Component({
   selector: 'app-gestion-dons',
@@ -28,7 +31,12 @@ export class GestionDons {
   protected statut: StatutDon | '' = 'EN_ATTENTE';
   protected readonly pharmacie = signal<Pharmacie | null>(null);
   protected readonly etat = signal<Etat>('chargement');
-  protected readonly page = signal<PageDons | null>(null);
+  /** Tous les dons du statut choisi, du plus récent au plus ancien. */
+  protected readonly dons = signal<Don[]>([]);
+  /** Numéro de la page affichée, à partir de 0. */
+  protected readonly page = signal(0);
+  protected readonly totalPages = computed(() => Math.ceil(this.dons().length / PAR_PAGE));
+  protected readonly affiches = computed(() => this.dons().slice(this.page() * PAR_PAGE, (this.page() + 1) * PAR_PAGE));
   protected readonly envoi = signal(false);
 
   constructor() {
@@ -37,18 +45,20 @@ export class GestionDons {
 
   protected choisir(pharmacie: Pharmacie): void {
     this.pharmacie.set(pharmacie);
-    this.charger(0);
+    this.charger();
   }
 
-  protected charger(numeroPage: number): void {
+  protected charger(): void {
     const pharmacie = this.pharmacie();
     if (!pharmacie) return;
     this.etat.set('chargement');
-    this.page.set(null);
-    this.donService.rechercher(pharmacie.id, this.statut, numeroPage).subscribe({
-      next: (page) => {
-        if (this.pharmacie()?.id !== pharmacie.id) return;
-        this.page.set(page);
+    this.dons.set([]);
+    this.page.set(0);
+    const statut = this.statut;
+    this.donService.listerPourPharmacie(pharmacie.id, statut).subscribe({
+      next: (dons) => {
+        if (this.pharmacie()?.id !== pharmacie.id || this.statut !== statut) return;
+        this.dons.set(plusRecentsDabord(dons));
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),
@@ -62,7 +72,7 @@ export class GestionDons {
         this.envoi.set(false);
         this.messages.succes(statut === 'ACCEPTE' ? 'Don accepté.' : 'Don refusé.');
         this.resume.actualiser();
-        this.charger(0);
+        this.charger();
       },
       error: () => this.envoi.set(false),
     });
