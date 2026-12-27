@@ -46,7 +46,7 @@
     }
   </section>
 
-  @if (adhesion(); as a) {
+  @if (authentification.estPharmacien() && adhesion(); as a) {
     <section class="carte">
       <h2>Équipe de la pharmacie</h2>
       @if (a.membreActif) {

@@ -195,13 +195,14 @@ public class PharmacieController {
         return gardeService.ajouter(id, req, utilisateurCourant.id());
     }
 
-    @Operation(summary = "Demander a rejoindre une pharmacie")
+    @Operation(summary = "Demander a rejoindre une pharmacie (pharmacien uniquement)")
     @ApiResponse(responseCode = "201", description = "Demande enregistree (statut EN_ATTENTE)")
-    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId, ou en-tete X-Utilisateur-Id different du token")
+    @ApiResponse(responseCode = "403", description = "Role PHARMACIEN requis")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @ApiResponse(responseCode = "409", description = "Deja membre ou demande deja en cours")
     @PostMapping("/{id}/membres")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public MembreResponse demanderAdhesion(@PathVariable Long id) {
         return membreService.demander(id, utilisateurCourant.id());
     }

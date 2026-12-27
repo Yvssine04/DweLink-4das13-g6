@@ -72,9 +72,10 @@ export class DetailPharmacie implements OnInit {
     });
   }
 
+  /** L'équipe ne concerne que les pharmaciens : pour les autres rôles, le bloc reste masqué. */
   private verifierAdhesion(): void {
     const utilisateurId = this.authentification.utilisateurId();
-    if (utilisateurId === null) return;
+    if (utilisateurId === null || !this.authentification.estPharmacien()) return;
     this.pharmacieService.verifierMembre(this.id(), utilisateurId).subscribe({
       next: (adhesion) => this.adhesion.set(adhesion),
       error: () => {},
