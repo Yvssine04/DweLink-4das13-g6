@@ -13,7 +13,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.ApplicationEventPublisher;
 import tn.dwelink.pharmacyservice.client.UtilisateurClient;
 import tn.dwelink.pharmacyservice.client.UtilisateurResponse;
+import tn.dwelink.pharmacyservice.dto.PharmacieResponse;
+import tn.dwelink.pharmacyservice.entity.MembrePharmacie;
 import tn.dwelink.pharmacyservice.entity.Pharmacie;
+import tn.dwelink.pharmacyservice.enums.RoleMembre;
 import tn.dwelink.pharmacyservice.enums.StatutPharmacie;
 import tn.dwelink.pharmacyservice.exception.ConflitException;
 import tn.dwelink.pharmacyservice.repository.GardeRepository;
@@ -57,6 +60,33 @@ class PharmacieServiceTest {
     void leChangementInterneResteSansControle() {
         avecStatut(StatutPharmacie.SUSPENDUE);
         assertThat(service.changerStatut(1L, StatutPharmacie.SUSPENDUE).statut()).isEqualTo(StatutPharmacie.SUSPENDUE);
+    }
+
+    @Test
+    void leDetailContientLeNomDuTitulaire() {
+        avecTitulaire(2L);
+        when(utilisateurClient.trouver(2L)).thenReturn(
+                new UtilisateurResponse(2L, "sami@dwelink.tn", "Sami", "Trabelsi", "PHARMACIEN", "ACTIF"));
+        PharmacieResponse fiche = service.trouver(1L);
+        assertThat(fiche.titulairePrenom()).isEqualTo("Sami");
+        assertThat(fiche.titulaireNom()).isEqualTo("Trabelsi");
+    }
+
+    @Test
+    void leDetailResteDisponibleSansUserService() {
+        avecTitulaire(2L);
+        when(utilisateurClient.trouver(2L)).thenThrow(new RuntimeException("user-service injoignable"));
+        PharmacieResponse fiche = service.trouver(1L);
+        assertThat(fiche.titulaireId()).isEqualTo(2L);
+        assertThat(fiche.titulairePrenom()).isNull();
+        assertThat(fiche.titulaireNom()).isNull();
+    }
+
+    private void avecTitulaire(Long utilisateurId) {
+        Pharmacie pharmacie = Pharmacie.builder().id(1L).statut(StatutPharmacie.VALIDEE).build();
+        pharmacie.getMembres().add(MembrePharmacie.builder()
+                .utilisateurId(utilisateurId).role(RoleMembre.TITULAIRE).pharmacie(pharmacie).build());
+        when(pharmacieRepository.findById(1L)).thenReturn(Optional.of(pharmacie));
     }
 
     private void avecStatut(StatutPharmacie statut) {

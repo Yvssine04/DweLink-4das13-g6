@@ -81,9 +81,21 @@ public class PharmacieService {
         return PharmacieResponse.from(enregistree);
     }
 
+    /** Le nom du titulaire est lu dans user-service ; sans réponse, la fiche est renvoyée sans le nom. */
     @Transactional(readOnly = true)
     public PharmacieResponse trouver(Long id) {
-        return PharmacieResponse.from(charger(id));
+        PharmacieResponse reponse = PharmacieResponse.from(charger(id));
+        if (reponse.titulaireId() == null) {
+            return reponse;
+        }
+        try {
+            UtilisateurResponse titulaire = utilisateurClient.trouver(reponse.titulaireId());
+            return titulaire == null ? reponse : reponse.avecTitulaire(titulaire.prenom(), titulaire.nom());
+        } catch (RuntimeException e) {
+            log.warn("Nom du titulaire {} de la pharmacie {} indisponible : {}",
+                    reponse.titulaireId(), id, causeRacine(e));
+            return reponse;
+        }
     }
 
     public PharmacieResponse modifier(Long id, PharmacieRequest req, Long utilisateurId) {

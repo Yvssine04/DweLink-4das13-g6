@@ -18,6 +18,10 @@ export interface PharmacieRequete {
 export interface Pharmacie extends PharmacieRequete {
   id: number;
   statut: StatutPharmacie;
+  titulaireId?: number | null;
+  /** Seulement dans le détail ; absents si user-service n'a pas répondu. */
+  titulairePrenom?: string | null;
+  titulaireNom?: string | null;
 }
 
 /** Une pharmacie de l'utilisateur connecté, avec le rôle qu'il y occupe. */
