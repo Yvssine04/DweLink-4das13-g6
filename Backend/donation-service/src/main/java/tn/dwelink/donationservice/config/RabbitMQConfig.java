@@ -16,6 +16,9 @@ public class RabbitMQConfig {
 
     public static final String QUEUE = "don.medicament.retire";
 
+    public static final String PHARMACIE_QUEUE = "don.pharmacie-statut";
+    public static final String PHARMACIE_ROUTING_KEY = "pharmacie.statut-modifie";
+
     @Bean
     public TopicExchange dwelinkExchange() {
         return new TopicExchange(EXCHANGE, true, false);
@@ -27,10 +30,25 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Binding medicamentRetireBinding(Queue medicamentRetireQueue,
+    public Binding medicamentRetireBinding(@org.springframework.beans.factory.annotation.Qualifier("medicamentRetireQueue") Queue medicamentRetireQueue,
                                            TopicExchange dwelinkExchange) {
         return BindingBuilder.bind(medicamentRetireQueue)
                 .to(dwelinkExchange)
                 .with(ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue pharmacieStatutQueue() {
+        return new Queue(PHARMACIE_QUEUE, true);
+    }
+
+    @Bean
+    public Binding pharmacieStatutBinding(
+            @org.springframework.beans.factory.annotation.Qualifier("pharmacieStatutQueue")
+            Queue pharmacieStatutQueue,
+            TopicExchange dwelinkExchange) {
+        return BindingBuilder.bind(pharmacieStatutQueue)
+                .to(dwelinkExchange)
+                .with(PHARMACIE_ROUTING_KEY);
     }
 }

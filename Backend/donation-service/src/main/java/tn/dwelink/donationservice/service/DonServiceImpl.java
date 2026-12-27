@@ -18,14 +18,18 @@ import java.util.List;
 public class DonServiceImpl implements IDonService {
 
     private final DonRepository donRepository;
+    private final DonValidationService donValidationService;
 
-    public DonServiceImpl(DonRepository donRepository) {
+    public DonServiceImpl(DonRepository donRepository, DonValidationService donValidationService) {
         this.donRepository = donRepository;
+        this.donValidationService = donValidationService;
     }
 
     @Override
     @Transactional
     public Don addDon(Don don) {
+        donValidationService.verifierMedicament(don.getMedicamentId());
+        donValidationService.verifierPharmacie(don.getPharmacieId());
         prepareRelations(don);
         return donRepository.save(don);
     }
@@ -34,6 +38,8 @@ public class DonServiceImpl implements IDonService {
     @Transactional
     public Don updateDon(Long id, Don don) {
         retrieveDon(id);
+        donValidationService.verifierMedicament(don.getMedicamentId());
+        donValidationService.verifierPharmacie(don.getPharmacieId());
         don.setId(id);
         prepareRelations(don);
         return donRepository.save(don);
@@ -79,23 +85,69 @@ public class DonServiceImpl implements IDonService {
 
     @Override
     @Transactional
-    public Don annulerDon(Long id) {
-        Don don = retrieveDon(id);
+    public Don annulerDon(Long id, Long utilisateurId) {
+        Don don = donRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Don introuvable"));
+        if (utilisateurId == null || !utilisateurId.equals(don.getDonateurId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Vous ne pouvez pas annuler le don d'un autre utilisateur");
+        }
+
+        verifierDonEnAttente(don);
         don.setStatut(StatutDon.ANNULE);
         return donRepository.save(don);
     }
 
     @Override
     @Transactional
-    public Don prendreDecision(Long id, StatutDon statut) {
+    public Don prendreDecision(Long id, StatutDon statut, Long pharmacienId) {
         if (statut != StatutDon.ACCEPTE && statut != StatutDon.REFUSE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "La dÃ©cision doit Ãªtre ACCEPTE ou REFUSE");
         }
 
-        Don don = retrieveDon(id);
+        Don don = donRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Don introuvable"));
+        donValidationService.verifierMembreActif(
+                don.getPharmacieId(), pharmacienId);
+
+        verifierDonEnAttente(don);
         don.setStatut(statut);
         return donRepository.save(don);
+    }
+
+    @Override
+    @Transactional
+    public Don marquerRecu(Long id, Long pharmacienId) {
+        Don don = donRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Don introuvable"));
+
+        donValidationService.verifierMembreActif(
+                don.getPharmacieId(), pharmacienId);
+
+        if (don.getStatut() != StatutDon.ACCEPTE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Seul un don accepte peut etre marque comme recu");
+        }
+
+        donValidationService.verifierMedicament(don.getMedicamentId());
+        donValidationService.verifierPharmacie(don.getPharmacieId());
+
+        don.setStatut(StatutDon.RECU);
+        return donRepository.save(don);
+    }
+
+    private void verifierDonEnAttente(Don don) {
+        if (don.getStatut() != StatutDon.EN_ATTENTE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Cette operation exige un don EN_ATTENTE");
+        }
     }
 
     private void prepareRelations(Don don) {

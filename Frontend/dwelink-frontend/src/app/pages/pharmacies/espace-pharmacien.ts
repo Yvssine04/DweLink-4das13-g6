@@ -42,8 +42,6 @@ export class EspacePharmacien {
     { chemin: '/pharmacien/stock', icone: 'bi-boxes', titre: 'Stock et lots' },
     { chemin: '/pharmacien/reservations', icone: 'bi-inbox', titre: 'Réservations reçues' },
     { chemin: '/pharmacien/dons', icone: 'bi-heart', titre: 'Dons proposés' },
-    { chemin: '/pharmacien/controles', icone: 'bi-clipboard2-check', titre: 'Contrôles des dons' },
-    { chemin: '/pharmacien/remises', icone: 'bi-hand-thumbs-up', titre: 'Remises solidaires' },
   ];
 
   protected readonly courante = inject(PharmacieCouranteService);

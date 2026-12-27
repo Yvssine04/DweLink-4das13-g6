@@ -2,3 +2,4 @@
 CREATE DATABASE utilisateur_db;
 CREATE DATABASE pharmacie_db;
 CREATE DATABASE catalogue_db;
+CREATE DATABASE don_db;

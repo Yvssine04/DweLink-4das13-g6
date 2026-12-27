@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, numberAttribute, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Don } from '../../modeles/don.modele';
 import { aujourdhui } from '../../partage/dates';
@@ -25,7 +25,7 @@ interface FormulaireRemiseDon {
   dateRemise: string;
 }
 
-/** Fiche d'un don : le donateur le modifie ou l'annule, le pharmacien décide, contrôle et remet. */
+/** Fiche d'un don : le donateur l'annule, le pharmacien décide, contrôle et remet. */
 @Component({
   selector: 'app-detail-don',
   imports: [DatePipe, FormsModule, RouterLink, EtatListe, Statut],
@@ -34,7 +34,6 @@ interface FormulaireRemiseDon {
 export class DetailDon implements OnInit {
   private readonly donService = inject(DonService);
   private readonly messages = inject(MessageService);
-  private readonly router = inject(Router);
   protected readonly authentification = inject(AuthentificationService);
   protected readonly referentiel = inject(ReferentielService);
 
@@ -80,43 +79,30 @@ export class DetailDon implements OnInit {
     this.executer(this.donService.annuler(this.id()), 'Don annulé.');
   }
 
-  protected supprimer(): void {
-    if (!confirm('Supprimer définitivement ce don ?')) return;
-    this.donService.supprimer(this.id()).subscribe({
-      next: () => {
-        this.messages.succes('Don supprimé.');
-        void this.router.navigate(['/dons']);
-      },
-      error: () => {},
-    });
-  }
-
   protected decider(statut: 'ACCEPTE' | 'REFUSE'): void {
     this.executer(this.donService.decider(this.id(), statut), statut === 'ACCEPTE' ? 'Don accepté.' : 'Don refusé.');
   }
 
-  protected marquerRecu(don: Don): void {
-    this.executer(this.donService.modifier(don.id, { ...don, statut: 'RECU' }), 'Don marqué comme reçu.');
+
+  protected marquerRecu(): void {
+    this.executer(this.donService.marquerRecu(this.id()), 'Don marqué comme reçu.');
   }
 
   protected controler(): void {
-    const pharmacienId = this.authentification.utilisateurId();
-    if (pharmacienId === null) return;
     const { motifRefus, ...reste } = this.controle();
     this.executer(
       this.donService.ajouterControleAuDon(this.id(), {
-        ...reste, pharmacienId, motifRefus: reste.accepte ? null : motifRefus,
+        ...reste, motifRefus: reste.accepte ? null : motifRefus,
       }),
       'Contrôle enregistré.',
     );
   }
 
   protected remettre(): void {
-    const pharmacienId = this.authentification.utilisateurId();
     const { quantite, beneficiaireRef, dateRemise } = this.remise();
-    if (pharmacienId === null || quantite === null) return;
+    if (quantite === null) return;
     this.executer(
-      this.donService.ajouterRemiseAuDon(this.id(), { pharmacienId, quantite, beneficiaireRef, dateRemise }),
+      this.donService.ajouterRemiseAuDon(this.id(), { quantite, beneficiaireRef, dateRemise }),
       'Remise enregistrée.',
     );
   }

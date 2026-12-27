@@ -5,7 +5,6 @@ import { Don } from '../../modeles/don.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { ReferentielService } from '../../partage/referentiel.service';
 import { Statut } from '../../partage/statut';
-import { AuthentificationService } from '../../securite/authentification.service';
 import { DonService } from '../../services/don.service';
 
 @Component({
@@ -31,7 +30,6 @@ import { DonService } from '../../services/don.service';
 })
 export class MesDons implements OnInit {
   private readonly donService = inject(DonService);
-  private readonly authentification = inject(AuthentificationService);
   protected readonly referentiel = inject(ReferentielService);
 
   protected readonly etat = signal<Etat>('chargement');
@@ -44,13 +42,8 @@ export class MesDons implements OnInit {
   }
 
   protected charger(): void {
-    const donateurId = this.authentification.utilisateurId();
-    if (donateurId === null) {
-      this.etat.set('pret');
-      return;
-    }
     this.etat.set('chargement');
-    this.donService.listerMesDons(donateurId).subscribe({
+    this.donService.listerMesDons().subscribe({
       next: (dons) => {
         this.dons.set(dons);
         this.etat.set('pret');

@@ -292,6 +292,29 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
 
   # Point d'entrée unique (routes lb:// résolues via Eureka), sécurisé par Keycloak
+  # Donation Service
+  donation-service:
+    build: ./donation-service
+    container_name: dwelink-donation-service
+    restart: on-failure
+    ports:
+      - "8086:8086"
+    depends_on:
+      - postgres
+      - rabbitmq
+      - eureka-server
+      - keycloak
+      - pharmacy-service
+      - catalog-service
+    environment:
+      TZ: Africa/Tunis
+      DB_URL: jdbc:postgresql://postgres:5432/don_db
+      DB_PASSWORD: postgres
+      RABBIT_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/dwelink
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8180/realms/dwelink/protocol/openid-connect/certs
+
   gateway:
     build: ./Gateway
     container_name: dwelink-gateway
@@ -304,6 +327,7 @@ services:
       - pharmacy-service
       - catalog-service
       - reservation-service
+      - donation-service
       - notification-service
       - inventory-service
       - keycloak
