@@ -2255,7 +2255,7 @@ button.tuile:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -10px 
    Couche placée en dernier. Elle s'applique uniquement aux 4 pages de
    réservation, les autres pages gardent leurs couleurs.
    ===================================================================== */
-app-mes-reservations, app-detail-reservation, app-nouvelle-reservation, app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien, app-mes-dons, app-detail-don, app-formulaire-don {
+app-mes-reservations, app-detail-reservation, app-nouvelle-reservation, app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-gardes, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien, app-mes-dons, app-detail-don, app-formulaire-don {
   --ciel: #8dbbd9;    --ciel-pale: light-dark(#eaf4fa, #1d2b44);    --ciel-texte: light-dark(#346584, #97caed);
   --peche: #e3a986;   --peche-pale: light-dark(#fdf2eb, #34323a);   --peche-texte: light-dark(#8a5638, #ecb191);
   --menthe: #78c2a8;  --menthe-pale: light-dark(#e9f6f1, #1e3944);  --menthe-texte: light-dark(#2c6e5a, #90d3bb);
@@ -2428,7 +2428,7 @@ html[data-theme='dark'] body { background: radial-gradient(1000px 520px at 50% -
 html[data-theme='dark'] .entete { background: #141f33; border-color: #2a3a56 }
 html[data-theme='dark'] .entete :is(.notif-panneau,.sous-menu) { background: #1a2740; border-color: #2a3a56 }
 html[data-theme='dark'] .pied-page { background: #080f1b }
-html[data-theme='dark'] :is(app-mes-reservations,app-detail-reservation,app-nouvelle-reservation,app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien, app-mes-dons, app-detail-don, app-formulaire-don) { --ciel: #6fb6f0; --ciel-texte: #9fd0fa; --peche: #f0ae7e; --peche-texte: #f7c39e; --menthe: #5fd0a5; --menthe-texte: #86e0bf; --lavande: #a3adf5; --lavande-texte: #c1c8ff; --rose: #f08fa0; --rose-texte: #f9b0bc; --brume: #8b9bb0; --brume-texte: #b9c4d3;
+html[data-theme='dark'] :is(app-mes-reservations,app-detail-reservation,app-nouvelle-reservation,app-reservations-pharmacie, app-formulaire-pharmacie, app-ma-pharmacie, app-liste-gardes, app-liste-pharmacies, app-pharmacies-proches, app-mon-profil, app-preferences, app-espace-admin, app-liste-medicaments, app-detail-medicament, app-recherche-disponibilite, app-principes-actifs, app-espace-pharmacien, app-mes-dons, app-detail-don, app-formulaire-don) { --ciel: #6fb6f0; --ciel-texte: #9fd0fa; --peche: #f0ae7e; --peche-texte: #f7c39e; --menthe: #5fd0a5; --menthe-texte: #86e0bf; --lavande: #a3adf5; --lavande-texte: #c1c8ff; --rose: #f08fa0; --rose-texte: #f9b0bc; --brume: #8b9bb0; --brume-texte: #b9c4d3;
  --ciel-pale: color-mix(in srgb,#6fb6f0 14%,#141f33); --peche-pale: color-mix(in srgb,#f0ae7e 13%,#141f33); --menthe-pale: color-mix(in srgb,#5fd0a5 13%,#141f33); --lavande-pale: color-mix(in srgb,#a3adf5 14%,#141f33); --rose-pale: color-mix(in srgb,#f08fa0 13%,#141f33); --brume-pale: #1d2b44;
  --encre: #f1f6fd; --ombre-douce: 0 10px 26px -14px rgb(0 0 0 / 55%);
  .bandeau-page,.resa-hero { background: linear-gradient(115deg,#17406b 0%,#1b5a86 50%,#1f7a86 100%); box-shadow: 0 18px 36px -24px #000 }
@@ -2767,6 +2767,10 @@ form.proximite-form { display: grid; justify-items: stretch; align-items: stretc
 .profil-compte dd { margin: 0; color: var(--encre); font-weight: 600; overflow-wrap: anywhere; }
 .profil-erreur { margin: 0.8rem 0 0; color: var(--rose-texte); font-size: 0.9rem; font-weight: 600; }
 .profil-actions { display: flex; gap: 0.75rem; }
+.profil-pharmacies { margin-bottom: 2.5rem; }
+.profil-adhesion { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0; }
+.profil-adhesion dt { margin-bottom: 0.2rem; color: var(--texte-discret); font-size: 0.8rem; font-weight: 600; }
+.profil-adhesion dd { margin: 0; }
 .profil-actions .feuille-envoyer { flex: 1; width: auto; }
 .choix-personnage p { color: var(--texte-discret); }
 .personnages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }

@@ -1,5 +1,6 @@
 package tn.dwelink.pharmacyservice.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,10 @@ public class GardeService {
 
         if (!req.fin().isAfter(req.debut())) {
             throw new RequeteInvalideException("La fin de la garde doit être après son début");
+        }
+        // Fuseau de l'application : TZ Africa/Tunis dans Docker
+        if (req.debut().isBefore(LocalDateTime.now())) {
+            throw new RequeteInvalideException("Une garde ne peut pas commencer dans le passé");
         }
         if (gardeRepository.existsByPharmacieIdAndDebutLessThanAndFinGreaterThan(pharmacieId, req.fin(), req.debut())) {
             throw new ConflitException("Cette garde chevauche une garde existante");

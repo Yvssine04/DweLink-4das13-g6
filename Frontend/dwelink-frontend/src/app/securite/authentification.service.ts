@@ -92,6 +92,8 @@ export class AuthentificationService {
   readonly estDonateur = computed(() => this.rolesUserService().includes('DONATEUR'));
   /** Un visiteur voit aussi les liens de don : ils mènent à la page de connexion. */
   readonly peutProposerDon = computed(() => !this.estConnecte() || this.estDonateur());
+  /** Seul un patient réserve : reservation-service refuse les autres rôles (403). */
+  readonly peutReserver = computed(() => !this.estAdmin() && !this.estPharmacien() && !this.estDonateur());
   readonly libelleRole = computed(() => {
     if (this.estAdmin()) return 'Administrateur';
     if (this.estPharmacien()) return 'Pharmacien';

@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -80,9 +84,15 @@ public class PharmacieController {
     @ApiResponse(responseCode = "200", description = "Pharmacies triees par distance")
     @ApiResponse(responseCode = "400", description = "Parametre lat ou lng manquant ou invalide")
     @GetMapping("/proches")
-    public List<PharmacieProcheResponse> proches(@RequestParam double lat,
-                                                 @RequestParam double lng,
-                                                 @RequestParam(defaultValue = "5") double rayonKm) {
+    public List<PharmacieProcheResponse> proches(
+            @RequestParam
+            @DecimalMin(value = "-90", message = "La latitude doit être entre -90 et 90")
+            @DecimalMax(value = "90", message = "La latitude doit être entre -90 et 90") double lat,
+            @RequestParam
+            @DecimalMin(value = "-180", message = "La longitude doit être entre -180 et 180")
+            @DecimalMax(value = "180", message = "La longitude doit être entre -180 et 180") double lng,
+            @RequestParam(defaultValue = "5")
+            @Positive(message = "Le rayon doit être supérieur à 0") double rayonKm) {
         return pharmacieService.proches(lat, lng, rayonKm);
     }
 
@@ -95,12 +105,13 @@ public class PharmacieController {
         return pharmacieService.enAttente();
     }
 
-    @Operation(summary = "Lister mes pharmacies (titulaire ou membre actif), tous statuts confondus")
+    @Operation(summary = "Lister mes pharmacies (titulaire ou membre actif, et demandes en attente si inclureEnAttente=true), tous statuts confondus")
     @ApiResponse(responseCode = "200", description = "Mes pharmacies, avec mon role dans chacune")
     @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId, ou en-tete X-Utilisateur-Id different du token")
     @GetMapping("/mes-pharmacies")
-    public List<PharmacieMembreResponse> mesPharmacies() {
-        return pharmacieService.mesPharmacies(utilisateurCourant.id());
+    public List<PharmacieMembreResponse> mesPharmacies(
+            @RequestParam(defaultValue = "false") boolean inclureEnAttente) {
+        return pharmacieService.mesPharmacies(utilisateurCourant.id(), inclureEnAttente);
     }
 
     @Operation(summary = "Lister toutes les pharmacies, filtrables par statut (administrateur uniquement)")
@@ -137,6 +148,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @ApiResponse(responseCode = "409", description = "Numero d'autorisation deja utilise")
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public PharmacieResponse modifier(@PathVariable Long id,
                                       @Valid @RequestBody PharmacieRequest req) {
         return pharmacieService.modifier(id, req, utilisateurCourant.id());
@@ -147,6 +159,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "400", description = "Statut manquant ou inconnu")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas un administrateur actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie ou utilisateur introuvable")
+    @ApiResponse(responseCode = "409", description = "Transition de statut interdite")
     @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     @PatchMapping("/{id}/statut")
     @PreAuthorize("hasRole('ADMIN')")
@@ -165,12 +178,13 @@ public class PharmacieController {
 
     @Operation(summary = "Remplacer les horaires d'ouverture (titulaire uniquement)")
     @ApiResponse(responseCode = "200", description = "Horaires enregistres")
-    @ApiResponse(responseCode = "400", description = "Donnees invalides ou fermeture avant ouverture")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides, fermeture avant ouverture ou creneaux qui se chevauchent")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le titulaire actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @PutMapping("/{id}/horaires")
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public List<HoraireResponse> remplacerHoraires(@PathVariable Long id,
-                                                   @RequestBody List<@Valid HoraireRequest> horaires) {
+                                                   @RequestBody List<@NotNull(message = "Un horaire est vide") @Valid HoraireRequest> horaires) {
         return horaireService.remplacer(id, horaires, utilisateurCourant.id());
     }
 
@@ -184,24 +198,26 @@ public class PharmacieController {
 
     @Operation(summary = "Ajouter une periode de garde (titulaire uniquement)")
     @ApiResponse(responseCode = "201", description = "Garde ajoutee")
-    @ApiResponse(responseCode = "400", description = "Donnees invalides ou fin avant debut")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides, debut dans le passe ou fin avant debut")
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le titulaire actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @ApiResponse(responseCode = "409", description = "La garde chevauche une garde existante")
     @PostMapping("/{id}/gardes")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public GardeResponse ajouterGarde(@PathVariable Long id,
                                       @Valid @RequestBody GardeRequest req) {
         return gardeService.ajouter(id, req, utilisateurCourant.id());
     }
 
-    @Operation(summary = "Demander a rejoindre une pharmacie")
+    @Operation(summary = "Demander a rejoindre une pharmacie (pharmacien uniquement)")
     @ApiResponse(responseCode = "201", description = "Demande enregistree (statut EN_ATTENTE)")
-    @ApiResponse(responseCode = "403", description = "Token sans claim utilisateurId, ou en-tete X-Utilisateur-Id different du token")
+    @ApiResponse(responseCode = "403", description = "Role PHARMACIEN requis")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
-    @ApiResponse(responseCode = "409", description = "Deja membre ou demande deja en cours")
+    @ApiResponse(responseCode = "409", description = "Deja membre, demande deja en cours ou pharmacie non validee")
     @PostMapping("/{id}/membres")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public MembreResponse demanderAdhesion(@PathVariable Long id) {
         return membreService.demander(id, utilisateurCourant.id());
     }
@@ -211,6 +227,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le titulaire actif")
     @ApiResponse(responseCode = "404", description = "Pharmacie introuvable")
     @GetMapping("/{id}/membres")
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public List<MembreResponse> listerMembres(@PathVariable Long id) {
         return membreService.lister(id, utilisateurCourant.id());
     }
@@ -231,6 +248,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "404", description = "Pharmacie ou membre introuvable")
     @ApiResponse(responseCode = "409", description = "Demande deja traitee")
     @PatchMapping("/{id}/membres/{membreId}")
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public MembreResponse deciderMembre(@PathVariable Long id,
                                         @PathVariable Long membreId,
                                         @Valid @RequestBody DecisionMembreRequest req) {
@@ -244,6 +262,7 @@ public class PharmacieController {
     @ApiResponse(responseCode = "409", description = "Impossible de retirer le titulaire")
     @DeleteMapping("/{id}/membres/{membreId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('PHARMACIEN')")
     public void retirerMembre(@PathVariable Long id,
                               @PathVariable Long membreId) {
         membreService.retirer(id, membreId, utilisateurCourant.id());

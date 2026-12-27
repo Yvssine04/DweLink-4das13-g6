@@ -25,7 +25,7 @@ import { AuthentificationService } from '../securite/authentification.service';
         @if (p.telephone) { <li><i class="bi bi-telephone" aria-hidden="true"></i><a [href]="'tel:' + p.telephone">{{ p.telephone }}</a></li> }
       </ul>
       <div class="officine-actions">
-        @if (peutReserver()) {
+        @if (authentification.peutReserver()) {
           <a class="officine-principal" routerLink="/reservations/nouvelle" [queryParams]="{ pharmacieId: p.id }"><i class="bi bi-bag-plus" aria-hidden="true"></i>Réserver</a>
         }
         <a [routerLink]="['/pharmacies', p.id]"><i class="bi bi-eye" aria-hidden="true"></i>Voir la fiche</a>
@@ -37,15 +37,13 @@ import { AuthentificationService } from '../securite/authentification.service';
   `,
 })
 export class CartePharmacie {
-  private readonly authentification = inject(AuthentificationService);
+  protected readonly authentification = inject(AuthentificationService);
 
   readonly pharmacie = input.required<Pharmacie>();
   readonly distanceKm = input<number | null>(null);
   /** Position dans la liste : alterne les trois couleurs du thème. */
   readonly teinte = input(0);
 
-  /** Un pharmacien reçoit les réservations, il n'en fait pas. */
-  protected readonly peutReserver = computed(() => !this.authentification.estPharmacien());
   protected readonly itineraire = computed(() => {
     const { latitude, longitude } = this.pharmacie();
     if (latitude === null || longitude === null) return null;

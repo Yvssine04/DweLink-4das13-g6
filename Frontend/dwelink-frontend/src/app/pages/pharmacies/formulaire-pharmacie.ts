@@ -36,9 +36,16 @@ export class FormulairePharmacie implements OnInit {
     const id = this.id();
     if (!id) return;
     this.etat.set('chargement');
-    this.pharmacieService.trouver(Number(id)).subscribe({
-      next: ({ id: _id, statut: _statut, ...champs }) => {
-        this.formulaire.set(champs);
+    this.pharmacieService.listerMesPharmacies().subscribe({
+      next: (pharmacies) => {
+        const pharmacie = pharmacies.find((p) => p.id === Number(id) && p.role === 'TITULAIRE');
+        if (!pharmacie) {
+          this.messages.erreur('Seul le titulaire peut modifier cette pharmacie.');
+          void this.router.navigate(['/pharmacien/pharmacie']);
+          return;
+        }
+        const { nom, numeroAutorisation, adresse, ville, latitude, longitude, telephone } = pharmacie;
+        this.formulaire.set({ nom, numeroAutorisation, adresse, ville, latitude, longitude, telephone });
         this.etat.set('pret');
       },
       error: () => this.etat.set('erreur'),

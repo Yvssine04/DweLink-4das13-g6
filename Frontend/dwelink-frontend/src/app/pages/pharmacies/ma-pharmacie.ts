@@ -1,15 +1,19 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Garde, GardeRequete, Horaire, HoraireRequete, JOURS_SEMAINE, Membre, PharmacieMembre } from '../../modeles/pharmacie.modele';
+import { Garde, GardeRequete, Horaire, HoraireRequete, JOURS_SEMAINE, Membre, PharmacieMembre, nomMembre } from '../../modeles/pharmacie.modele';
 import { ChoixPharmacie } from '../../partage/choix-pharmacie';
+import { dateHeureLocale } from '../../partage/dates';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { ListeHoraires } from '../../partage/horaires-gardes';
 import { LibellePipe } from '../../partage/libelle.pipe';
 import { MessageService } from '../../partage/message.service';
 import { Statut } from '../../partage/statut';
 import { PharmacieService } from '../../services/pharmacie.service';
+
+/** Le minimum du formulaire de garde suit l'heure, même si la page reste ouverte. */
+const RAFRAICHISSEMENT_HEURE_MS = 15_000;
 
 type Onglet = 'equipe' | 'horaires' | 'gardes';
 
@@ -57,7 +61,10 @@ export class MaPharmacie {
   protected readonly etatGardes = signal<Etat>('chargement');
   protected readonly gardes = signal<Garde[]>([]);
   protected readonly garde = signal<GardeRequete>({ debut: '', fin: '' });
+  private readonly maintenant = signal(new Date());
+  protected readonly debutMinimal = computed(() => dateHeureLocale(this.maintenant()));
 
+  protected readonly nomMembre = nomMembre;
   protected readonly onglet = signal<Onglet>('equipe');
   /** getDay() commence le dimanche, JOURS_SEMAINE commence le lundi. */
   protected readonly jourActuel = JOURS_SEMAINE[(new Date().getDay() + 6) % 7];
@@ -78,6 +85,11 @@ export class MaPharmacie {
     return [...parDebut.filter((g) => this.etatGarde(g) !== 'passee'), ...passees];
   });
   protected readonly prochaineGarde = computed(() => this.gardesTriees().find((g) => this.etatGarde(g) !== 'passee') ?? null);
+
+  constructor() {
+    const horloge = setInterval(() => this.maintenant.set(new Date()), RAFRAICHISSEMENT_HEURE_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(horloge));
+  }
 
   protected choisir(pharmacie: PharmacieMembre): void {
     this.pharmacie.set(pharmacie);
@@ -176,7 +188,15 @@ export class MaPharmacie {
     });
   }
 
+  protected debutPasse(): boolean {
+    const { debut } = this.garde();
+    return !!debut && new Date(debut) < this.maintenant();
+  }
+
   protected ajouterGarde(id: number): void {
+    // L'heure a pu avancer depuis le dernier rafraîchissement
+    this.maintenant.set(new Date());
+    if (this.debutPasse()) return;
     this.envoi.set(true);
     this.pharmacieService.ajouterGarde(id, this.garde()).subscribe({
       next: () => {
@@ -190,23 +210,27 @@ export class MaPharmacie {
   }
 
   protected decider(membre: Membre, statut: 'ACTIF' | 'REFUSE'): void {
+    this.envoi.set(true);
     this.pharmacieService.deciderMembre(membre.pharmacieId, membre.id, statut).subscribe({
       next: () => {
+        this.envoi.set(false);
         this.messages.succes(statut === 'ACTIF' ? 'Membre accepté.' : 'Demande refusée.');
         this.chargerMembres(membre.pharmacieId);
       },
-      error: () => {},
+      error: () => this.envoi.set(false),
     });
   }
 
   protected retirer(membre: Membre): void {
-    if (!confirm(`Retirer l'utilisateur n° ${membre.utilisateurId} de la pharmacie ?`)) return;
+    if (!confirm(`Retirer ${nomMembre(membre)} de la pharmacie ?`)) return;
+    this.envoi.set(true);
     this.pharmacieService.retirerMembre(membre.pharmacieId, membre.id).subscribe({
       next: () => {
+        this.envoi.set(false);
         this.messages.succes('Membre retiré.');
         this.chargerMembres(membre.pharmacieId);
       },
-      error: () => {},
+      error: () => this.envoi.set(false),
     });
   }
 }

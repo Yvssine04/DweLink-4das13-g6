@@ -1,5 +1,6 @@
 package tn.dwelink.pharmacyservice.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -20,7 +21,7 @@ public interface MembrePharmacieRepository extends JpaRepository<MembrePharmacie
 
     /** Triés par pharmacie, chargée dans la même requête. */
     @EntityGraph(attributePaths = "pharmacie")
-    List<MembrePharmacie> findByUtilisateurIdAndStatutOrderByPharmacieId(Long utilisateurId, StatutMembre statut);
+    List<MembrePharmacie> findByUtilisateurIdAndStatutInOrderByPharmacieId(Long utilisateurId, Collection<StatutMembre> statuts);
 
     long countByStatut(StatutMembre statut);
 }

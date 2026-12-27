@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   Garde, GardeRequete, Horaire, HoraireRequete, Membre, Pharmacie, PharmacieMembre, PharmacieProche,
-  PharmacieRequete, StatistiquesPharmacies, StatutMembre, StatutPharmacie, VerificationMembre,
+  PharmacieRequete, StatistiquesPharmacies, StatutMembre, StatutPharmacie,
 } from '../modeles/pharmacie.modele';
 import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 import { parametres } from './parametres';
@@ -34,9 +34,12 @@ export class PharmacieService {
     return this.http.get<PharmacieProche[]>(`${this.url}/proches`, { params: parametres({ lat, lng, rayonKm }) });
   }
 
-  /** Pharmacies dont l'utilisateur connecté est titulaire ou membre actif, tous statuts confondus. */
-  listerMesPharmacies(): Observable<PharmacieMembre[]> {
-    return this.http.get<PharmacieMembre[]>(`${this.url}/mes-pharmacies`);
+  /**
+   * Pharmacies dont l'utilisateur connecté est titulaire ou membre actif, tous statuts confondus.
+   * inclureEnAttente ajoute celles qu'il a demandé à rejoindre : à ne pas utiliser pour choisir une pharmacie à gérer.
+   */
+  listerMesPharmacies(inclureEnAttente = false): Observable<PharmacieMembre[]> {
+    return this.http.get<PharmacieMembre[]>(`${this.url}/mes-pharmacies`, { params: parametres({ inclureEnAttente }) });
   }
 
   /** Réservé au rôle ADMIN. Sans statut : toutes les pharmacies. */
@@ -95,12 +98,6 @@ export class PharmacieService {
 
   listerMembres(id: number): Observable<Membre[]> {
     return this.http.get<Membre[]>(`${this.url}/${id}/membres`);
-  }
-
-  verifierMembre(id: number, utilisateurId: number): Observable<VerificationMembre> {
-    return this.http.get<VerificationMembre>(`${this.url}/${id}/membres/verifier`, {
-      params: parametres({ utilisateurId }),
-    });
   }
 
   deciderMembre(id: number, membreId: number, statut: StatutMembre): Observable<Membre> {

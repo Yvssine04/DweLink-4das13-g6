@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, input, numberAttribute, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Garde, Horaire, Pharmacie, VerificationMembre } from '../../modeles/pharmacie.modele';
+import { Garde, Horaire, Pharmacie, PharmacieMembre } from '../../modeles/pharmacie.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { ListeGardes, ListeHoraires } from '../../partage/horaires-gardes';
 import { LibellePipe } from '../../partage/libelle.pipe';
@@ -28,7 +28,9 @@ export class DetailPharmacie implements OnInit {
   protected readonly etatGardes = signal<Etat>('chargement');
   /** Gardes en cours et à venir. */
   protected readonly gardes = signal<Garde[]>([]);
-  protected readonly adhesion = signal<VerificationMembre | null>(null);
+  protected readonly etatAdhesion = signal<Etat>('chargement');
+  /** Adhésion du pharmacien connecté, active ou en attente ; null s'il n'a rien demandé. */
+  protected readonly adhesion = signal<PharmacieMembre | null>(null);
   protected readonly envoi = signal(false);
 
   ngOnInit(): void {
@@ -43,7 +45,7 @@ export class DetailPharmacie implements OnInit {
         this.etat.set('pret');
         this.chargerHoraires();
         this.chargerGardes();
-        this.verifierAdhesion();
+        this.chargerAdhesion();
       },
       error: () => this.etat.set('erreur'),
     });
@@ -72,20 +74,26 @@ export class DetailPharmacie implements OnInit {
     });
   }
 
-  private verifierAdhesion(): void {
-    const utilisateurId = this.authentification.utilisateurId();
-    if (utilisateurId === null) return;
-    this.pharmacieService.verifierMembre(this.id(), utilisateurId).subscribe({
-      next: (adhesion) => this.adhesion.set(adhesion),
-      error: () => {},
+  /** L'équipe ne concerne que les pharmaciens : pour les autres rôles, le bloc reste masqué. */
+  private chargerAdhesion(): void {
+    if (!this.authentification.estPharmacien()) return;
+    this.pharmacieService.listerMesPharmacies(true).subscribe({
+      next: (pharmacies) => {
+        this.adhesion.set(pharmacies.find((p) => p.id === this.id()) ?? null);
+        this.etatAdhesion.set('pret');
+      },
+      error: () => this.etatAdhesion.set('erreur'),
     });
   }
 
   protected demanderAdhesion(): void {
     this.envoi.set(true);
     this.pharmacieService.demanderAdhesion(this.id()).subscribe({
-      // Le bouton reste désactivé : une seconde demande serait refusée par le backend
-      next: () => this.messages.succes('Demande envoyée au titulaire de la pharmacie.'),
+      next: () => {
+        this.envoi.set(false);
+        this.messages.succes('Demande envoyée au titulaire de la pharmacie.');
+        this.chargerAdhesion();
+      },
       error: () => this.envoi.set(false),
     });
   }

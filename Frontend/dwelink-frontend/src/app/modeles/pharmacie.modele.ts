@@ -23,6 +23,7 @@ export interface Pharmacie extends PharmacieRequete {
 /** Une pharmacie de l'utilisateur connecté, avec le rôle qu'il y occupe. */
 export interface PharmacieMembre extends Pharmacie {
   role: RoleMembre;
+  statutMembre: StatutMembre;
 }
 
 export interface PharmacieProche extends Pharmacie {
@@ -57,6 +58,14 @@ export interface Membre {
   utilisateurId: number;
   role: RoleMembre;
   statut: StatutMembre;
+  /** Absents si user-service n'a pas répondu. */
+  prenom?: string | null;
+  nom?: string | null;
+}
+
+/** « Prénom Nom », ou le numéro d'utilisateur si le nom manque. */
+export function nomMembre(membre: Membre): string {
+  return [membre.prenom, membre.nom].filter(Boolean).join(' ') || `Utilisateur n° ${membre.utilisateurId}`;
 }
 
 /** GET /api/pharmacies/statistiques (ADMIN) */
@@ -66,9 +75,4 @@ export interface StatistiquesPharmacies {
   parVille: Record<string, number>;
   gardesEnCours: number;
   membresEnAttente: number;
-}
-
-export interface VerificationMembre {
-  membreActif: boolean;
-  role: RoleMembre | null;
 }
