@@ -6,14 +6,18 @@ public class JustificatifResponse {
     private Long id;
     private String type;
     private String nomFichier;
+    private String contentType;
+    private boolean hasFile;
     private LocalDateTime dateAjout;
 
     public JustificatifResponse() {}
 
-    public JustificatifResponse(Long id, String type, String nomFichier, LocalDateTime dateAjout) {
+    public JustificatifResponse(Long id, String type, String nomFichier, String contentType, boolean hasFile, LocalDateTime dateAjout) {
         this.id = id;
         this.type = type;
         this.nomFichier = nomFichier;
+        this.contentType = contentType;
+        this.hasFile = hasFile;
         this.dateAjout = dateAjout;
     }
 
@@ -25,6 +29,12 @@ public class JustificatifResponse {
 
     public String getNomFichier() { return nomFichier; }
     public void setNomFichier(String nomFichier) { this.nomFichier = nomFichier; }
+
+    public String getContentType() { return contentType; }
+    public void setContentType(String contentType) { this.contentType = contentType; }
+
+    public boolean isHasFile() { return hasFile; }
+    public void setHasFile(boolean hasFile) { this.hasFile = hasFile; }
 
     public LocalDateTime getDateAjout() { return dateAjout; }
     public void setDateAjout(LocalDateTime dateAjout) { this.dateAjout = dateAjout; }

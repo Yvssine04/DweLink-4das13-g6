@@ -4,8 +4,8 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AuthReponse, DecisionDemandeRequete, DemandePharmacien, DemandePharmacienRequete,
-  InscriptionRequete, Justificatif, JustificatifRequete, Profil, ProfilRequete,
-  StatutCompte, StatutDemande, Utilisateur,
+  InscriptionRequete, Justificatif, Profil, ProfilRequete,
+  StatutCompte, StatutDemande, TypeJustificatif, Utilisateur,
 } from '../modeles/utilisateur.modele';
 import { SANS_MESSAGE } from '../securite/erreur.intercepteur';
 
@@ -56,8 +56,17 @@ export class UtilisateurService {
     return this.http.post<DemandePharmacien>(`${this.url}/demandes-pharmacien`, requete);
   }
 
-  ajouterJustificatif(demandeId: number, requete: JustificatifRequete): Observable<Justificatif> {
-    return this.http.post<Justificatif>(`${this.url}/demandes-pharmacien/${demandeId}/justificatifs`, requete);
+  ajouterJustificatif(demandeId: number, type: TypeJustificatif, fichier: File): Observable<Justificatif> {
+    const formData = new FormData();
+    formData.append('type', type);
+    formData.append('file', fichier);
+    return this.http.post<Justificatif>(`${this.url}/demandes-pharmacien/${demandeId}/justificatifs`, formData);
+  }
+
+  telechargerJustificatif(demandeId: number, justificatifId: number): Observable<Blob> {
+    return this.http.get(`${this.url}/demandes-pharmacien/${demandeId}/justificatifs/${justificatifId}/fichier`, {
+      responseType: 'blob',
+    });
   }
 
   listerDemandesPharmacien(statut?: StatutDemande): Observable<DemandePharmacien[]> {

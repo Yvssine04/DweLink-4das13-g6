@@ -2,7 +2,7 @@
   <div class="bandeau-page-texte">
     <span class="surtitre-clair"><i class="bi bi-patch-check" aria-hidden="true"></i>Devenir pharmacien</span>
     <h1>Demande d'accès pharmacien</h1>
-    <p>Déposez votre numéro d'ordre, votre diplôme et vos justificatifs pour obtenir l'espace pharmacien.</p>
+    <p>Déposez votre diplôme, votre CIN et vos justificatifs pour obtenir l'espace pharmacien.</p>
   </div>
 </section>
 
@@ -24,18 +24,48 @@
       <fieldset class="feuille-bloc">
         <legend><span class="feuille-icone"><i class="bi bi-file-earmark-medical" aria-hidden="true"></i></span>Nouvelle demande</legend>
         <div class="feuille-champs">
-          <label>Numéro d'ordre
-            <span class="champ-icone"><i class="bi bi-hash" aria-hidden="true"></i>
-              <input name="numeroOrdre" required maxlength="100" placeholder="ORD-2026-001" [ngModel]="numeroOrdre()" (ngModelChange)="numeroOrdre.set($event)">
-            </span>
-          </label>
           <label>Diplôme
             <span class="champ-icone"><i class="bi bi-mortarboard" aria-hidden="true"></i>
-              <input name="diplome" required maxlength="200" placeholder="Doctorat en Pharmacie" [ngModel]="diplome()" (ngModelChange)="diplome.set($event)">
+              <input name="diplome" #diplomeCtrl="ngModel" required maxlength="200" placeholder="Doctorat en Pharmacie" [ngModel]="diplome()" (ngModelChange)="diplome.set($event)">
             </span>
+            @if (diplomeCtrl.invalid && (diplomeCtrl.dirty || diplomeCtrl.touched)) {
+              <small class="erreur-champ" role="alert">Le diplôme est obligatoire.</small>
+            }
+          </label>
+          <label>Université
+            <span class="champ-icone"><i class="bi bi-building" aria-hidden="true"></i>
+              <input name="universite" #universiteCtrl="ngModel" required maxlength="255" placeholder="Faculté de Pharmacie de Monastir" [ngModel]="universite()" (ngModelChange)="universite.set($event)">
+            </span>
+            @if (universiteCtrl.invalid && (universiteCtrl.dirty || universiteCtrl.touched)) {
+              <small class="erreur-champ" role="alert">L'université est obligatoire.</small>
+            }
+          </label>
+          <label>Année d'obtention
+            <span class="champ-icone"><i class="bi bi-calendar" aria-hidden="true"></i>
+              <input name="anneeObtention" #anneeCtrl="ngModel" type="number" required min="1960" [max]="anneeCourante" placeholder="2020" [ngModel]="anneeObtention()" (ngModelChange)="anneeObtention.set($event)">
+            </span>
+            @if (anneeCtrl.invalid && (anneeCtrl.dirty || anneeCtrl.touched)) {
+              <small class="erreur-champ" role="alert">Entrez une année entre 1960 et {{ anneeCourante }}.</small>
+            }
+          </label>
+          <label>Numéro CIN
+            <span class="champ-icone"><i class="bi bi-person-vcard" aria-hidden="true"></i>
+              <input name="numeroCin" #cinCtrl="ngModel" required pattern="\d{8}" maxlength="8" placeholder="12345678" [ngModel]="numeroCin()" (ngModelChange)="numeroCin.set($event)">
+            </span>
+            @if (cinCtrl.invalid && (cinCtrl.dirty || cinCtrl.touched)) {
+              <small class="erreur-champ" role="alert">Le numéro CIN doit contenir exactement 8 chiffres.</small>
+            }
+          </label>
+          <label>Années d'expérience (optionnel)
+            <span class="champ-icone"><i class="bi bi-briefcase" aria-hidden="true"></i>
+              <input name="anneesExperience" #expCtrl="ngModel" type="number" min="0" max="60" placeholder="3" [ngModel]="anneesExperience()" (ngModelChange)="anneesExperience.set($event)">
+            </span>
+            @if (expCtrl.invalid && (expCtrl.dirty || expCtrl.touched)) {
+              <small class="erreur-champ" role="alert">Les années d'expérience doivent être comprises entre 0 et 60.</small>
+            }
           </label>
         </div>
-        <button class="bouton feuille-envoyer" type="submit" [disabled]="f.invalid || envoi()">
+        <button class="bouton feuille-envoyer" style="margin-top: 1.5rem;" type="submit" [disabled]="f.invalid || envoi()">
           <i class="bi bi-send" aria-hidden="true"></i>{{ envoi() ? 'Envoi…' : 'Déposer la demande' }}
         </button>
       </fieldset>
@@ -49,13 +79,25 @@
           <div class="dossier-tete">
             <span class="chiffre-icone"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
             <div>
-              <h2>Demande #{{ d.id }} — {{ d.numeroOrdre }}</h2>
+              <h2>Demande #{{ d.id }} — {{ d.diplome }}</h2>
               <p>Déposée le {{ d.dateDepot | date: 'd MMMM yyyy' }}</p>
             </div>
             <app-statut [valeur]="d.statut" />
           </div>
           <dl>
             <div><dt>Diplôme</dt><dd>{{ d.diplome }}</dd></div>
+            @if (d.universite) {
+              <div><dt>Université</dt><dd>{{ d.universite }}</dd></div>
+            }
+            @if (d.anneeObtention) {
+              <div><dt>Année d'obtention</dt><dd>{{ d.anneeObtention }}</dd></div>
+            }
+            @if (d.numeroCin) {
+              <div><dt>Numéro CIN</dt><dd>{{ d.numeroCin }}</dd></div>
+            }
+            @if (d.anneesExperience !== null && d.anneesExperience !== undefined) {
+              <div><dt>Années d'expérience</dt><dd>{{ d.anneesExperience }} ans</dd></div>
+            }
             @if (d.commentaireDecision) {
               <div><dt>Commentaire de l'administrateur</dt><dd>{{ d.commentaireDecision }}</dd></div>
             }
@@ -66,7 +108,13 @@
             @if (d.justificatifs && d.justificatifs.length > 0) {
               <ul>
                 @for (j of d.justificatifs; track j.id) {
-                  <li><i class="bi bi-paperclip" aria-hidden="true"></i><strong>{{ j.type }}</strong> : {{ j.nomFichier }}</li>
+                  <li>
+                    <i class="bi bi-paperclip" aria-hidden="true"></i>
+                    <strong>{{ j.type }}</strong> : {{ j.nomFichier }}
+                    @if (j.hasFile === false) {
+                      <span class="discret"> (Fichier non disponible)</span>
+                    }
+                  </li>
                 }
               </ul>
             } @else {
@@ -85,10 +133,20 @@
                 <label>Fichier justificatif
                   <input type="file" name="fichierJustificatif" accept=".pdf,.jpg,.jpeg,.png" (change)="selectionnerFichier($event)">
                 </label>
-                <button type="submit" class="bouton bouton-secondaire" [disabled]="!nomFichier() || envoiJustificatif()">
-                  <i class="bi bi-plus-lg" aria-hidden="true"></i>Ajouter
+                <button type="submit" class="bouton bouton-secondaire" [disabled]="!fichierSelectionne() || envoiJustificatif()">
+                  <i class="bi bi-plus-lg" aria-hidden="true"></i>{{ envoiJustificatif() ? 'Envoi…' : 'Ajouter' }}
                 </button>
               </form>
+              @if (apercuUrl()) {
+                <div class="apercu-fichier" style="margin-top: 1rem;">
+                  <p class="discret">Aperçu avant envoi : {{ nomFichier() }}</p>
+                  @if (apercuType() === 'image') {
+                    <img [src]="apercuUrl()" [alt]="nomFichier()" style="max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--bordure, #e2e8f0);" />
+                  } @else if (apercuType() === 'pdf') {
+                    <iframe [src]="apercuUrl()" title="Aperçu PDF" style="width: 100%; height: 360px; border-radius: 8px; border: 1px solid var(--bordure, #e2e8f0);"></iframe>
+                  }
+                </div>
+              }
             }
           </div>
         </article>

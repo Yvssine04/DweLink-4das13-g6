@@ -22,6 +22,12 @@ public class JustificatifDemande {
     @Column(name = "nom_fichier", nullable = false)
     private String nomFichier;
 
+    @Column(name = "content_type", length = 100)
+    private String contentType;
+
+    @Column(name = "chemin_fichier", length = 500)
+    private String cheminFichier;
+
     @Column(name = "date_ajout", updatable = false)
     private LocalDateTime dateAjout;
 
@@ -43,6 +49,12 @@ public class JustificatifDemande {
 
     public String getNomFichier() { return nomFichier; }
     public void setNomFichier(String nomFichier) { this.nomFichier = nomFichier; }
+
+    public String getContentType() { return contentType; }
+    public void setContentType(String contentType) { this.contentType = contentType; }
+
+    public String getCheminFichier() { return cheminFichier; }
+    public void setCheminFichier(String cheminFichier) { this.cheminFichier = cheminFichier; }
 
     public LocalDateTime getDateAjout() { return dateAjout; }
     public void setDateAjout(LocalDateTime dateAjout) { this.dateAjout = dateAjout; }

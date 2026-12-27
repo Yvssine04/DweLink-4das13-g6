@@ -133,6 +133,14 @@ class UserServiceImplTest {
         demande.setUtilisateur(user);
         demande.setStatut(StatutDemande.DEPOSEE);
 
+        JustificatifDemande justif = new JustificatifDemande();
+        justif.setId(1L);
+        justif.setDemande(demande);
+        justif.setType(TypeJustificatif.DIPLOME);
+        justif.setNomFichier("diplome.pdf");
+        justif.setCheminFichier("uuid-diplome.pdf");
+        demande.setJustificatifs(java.util.List.of(justif));
+
         DecisionDemandeRequest req = new DecisionDemandeRequest();
         req.setDecision("APPROUVEE");
         req.setCommentaire("OK");
@@ -150,6 +158,81 @@ class UserServiceImplTest {
     }
 
     @Test
+    void decideDemande_approuveeWithoutJustificatif_shouldThrowConflict() {
+        ProfilUtilisateur admin = new ProfilUtilisateur();
+        admin.setId(1L);
+        ProfilUtilisateur user = new ProfilUtilisateur();
+        user.setId(5L);
+
+        DemandePharmacien demande = new DemandePharmacien();
+        demande.setId(4L);
+        demande.setUtilisateur(user);
+        demande.setStatut(StatutDemande.DEPOSEE);
+
+        DecisionDemandeRequest req = new DecisionDemandeRequest();
+        req.setDecision("APPROUVEE");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(demandeRepository.findById(4L)).thenReturn(Optional.of(demande));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.decideDemande(4L, 1L, req));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+    }
+
+    @Test
+    void addJustificatifToDemande_wrongFileType_shouldThrowBadRequest() {
+        ProfilUtilisateur user = new ProfilUtilisateur();
+        user.setId(5L);
+        DemandePharmacien demande = new DemandePharmacien();
+        demande.setId(4L);
+        demande.setUtilisateur(user);
+
+        when(demandeRepository.findById(4L)).thenReturn(Optional.of(demande));
+
+        org.springframework.mock.web.MockMultipartFile badFile = new org.springframework.mock.web.MockMultipartFile(
+                "file", "script.exe", "application/octet-stream", "MZ_NOT_A_PDF".getBytes());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.addJustificatifToDemande(4L, 5L, "DIPLOME", badFile));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void addJustificatifToDemande_oversizedFile_shouldThrowBadRequest() {
+        ProfilUtilisateur user = new ProfilUtilisateur();
+        user.setId(5L);
+        DemandePharmacien demande = new DemandePharmacien();
+        demande.setId(4L);
+        demande.setUtilisateur(user);
+
+        when(demandeRepository.findById(4L)).thenReturn(Optional.of(demande));
+
+        byte[] big = new byte[5 * 1024 * 1024 + 1];
+        org.springframework.mock.web.MockMultipartFile bigFile = new org.springframework.mock.web.MockMultipartFile(
+                "file", "big.pdf", "application/pdf", big);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.addJustificatifToDemande(4L, 5L, "DIPLOME", bigFile));
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void getJustificatifFile_otherUser_shouldThrowForbidden() {
+        ProfilUtilisateur owner = new ProfilUtilisateur();
+        owner.setId(5L);
+        DemandePharmacien demande = new DemandePharmacien();
+        demande.setId(4L);
+        demande.setUtilisateur(owner);
+
+        when(demandeRepository.findById(4L)).thenReturn(Optional.of(demande));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.getJustificatifFile(4L, 10L, 99L, false));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+    }
+
+    @Test
     void updateAccountStatus_suspendu_shouldDisableInKeycloak() {
         ProfilUtilisateur user = new ProfilUtilisateur();
         user.setId(6L);
@@ -163,11 +246,43 @@ class UserServiceImplTest {
         when(userRepository.findById(6L)).thenReturn(Optional.of(user));
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        ProfilResponse res = userService.updateAccountStatus(6L, req);
+        ProfilResponse res = userService.updateAccountStatus(6L, 1L, req);
 
         assertEquals("SUSPENDU", res.getStatut());
         verify(keycloakAdminClient).setUserEnabled(null, "amira@test.tn", false);
         verify(eventPublisher).publishEvent(any(EvenementUtilisateur.class));
+    }
+
+    @Test
+    void updateAccountStatus_ownAccount_shouldThrowForbidden() {
+        StatutCompteRequest req = new StatutCompteRequest();
+        req.setStatut("SUSPENDU");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.updateAccountStatus(6L, 6L, req));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(userRepository, never()).findById(any());
+    }
+
+    @Test
+    void updateAccountStatus_enAttenteValidation_shouldThrowConflict() {
+        ProfilUtilisateur user = new ProfilUtilisateur();
+        user.setId(7L);
+        user.setEmail("pharmacien@test.tn");
+        user.setRole(RoleUtilisateur.PHARMACIEN);
+        user.setStatut(StatutCompte.EN_ATTENTE_VALIDATION);
+
+        StatutCompteRequest req = new StatutCompteRequest();
+        req.setStatut("ACTIF");
+
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> userService.updateAccountStatus(7L, 1L, req));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -202,8 +317,11 @@ class UserServiceImplTest {
         when(demandeRepository.existsByUtilisateurIdAndStatutIn(eq(5L), anyList())).thenReturn(true);
 
         com.dwelink.user.dto.request.DemandePharmacienRequest req = new com.dwelink.user.dto.request.DemandePharmacienRequest();
-        req.setNumeroOrdre("ORD-123");
         req.setDiplome("Doctorat en Pharmacie");
+        req.setUniversite("Faculté de Pharmacie de Monastir");
+        req.setAnneeObtention(2020);
+        req.setNumeroCin("12345678");
+        req.setAnneesExperience(3);
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> userService.submitDemandePharmacien(5L, req));
@@ -222,8 +340,11 @@ class UserServiceImplTest {
         DemandePharmacien demande = new DemandePharmacien();
         demande.setId(10L);
         demande.setUtilisateur(user);
-        demande.setNumeroOrdre("ORD-777");
         demande.setDiplome("PharmD");
+        demande.setUniversite("Faculté de Pharmacie de Monastir");
+        demande.setAnneeObtention(2019);
+        demande.setNumeroCin("12345678");
+        demande.setAnneesExperience(5);
         demande.setStatut(StatutDemande.DEPOSEE);
 
         JustificatifDemande justif = new JustificatifDemande();
@@ -238,7 +359,8 @@ class UserServiceImplTest {
         var result = userService.getMesDemandesPharmacien(7L);
 
         assertEquals(1, result.size());
-        assertEquals("ORD-777", result.get(0).getNumeroOrdre());
+        assertEquals("PharmD", result.get(0).getDiplome());
+        assertEquals("12345678", result.get(0).getNumeroCin());
         assertEquals(1, result.get(0).getJustificatifs().size());
         assertEquals("diplome.pdf", result.get(0).getJustificatifs().get(0).getNomFichier());
     }

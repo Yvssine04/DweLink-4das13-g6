@@ -44,7 +44,7 @@ This document lists all functional, security, and end-to-end test scenarios for 
 - **Precondition:** Signed in as a non-pharmacist user (e.g., `amira.patient` or newly registered pharmacist).
 - **Steps:**
   1. Open the profile menu → **Devenir pharmacien** (`/demande-pharmacien`).
-  2. Fill in `numeroOrdre` and `diplome` and submit (`POST /api/demandes-pharmacien`).
+  2. Fill in `diplome`, `universite`, `anneeObtention`, `numeroCin`, and optional `anneesExperience`, then submit (`POST /api/demandes-pharmacien`).
 - **Expected:**
   - Request is created with status `DEPOSEE` (`201 Created`).
   - The request appears in the list below with its status and an empty justificatifs section.
@@ -76,7 +76,7 @@ This document lists all functional, security, and end-to-end test scenarios for 
 - **Steps:**
   1. Navigate to **Admin** → **Demandes pharmacien** (`/admin/demandes-pharmacien`).
   2. Switch between tabs: **Déposées** (`DEPOSEE`), **Approuvées** (`APPROUVEE`), **Refusées** (`REFUSEE`).
-- **Expected:** Requests are filtered by status and display applicant info, `numeroOrdre`, `diplome`, and attached justificatifs.
+- **Expected:** Requests are filtered by status and display applicant info, `diplome`, `universite`, `anneeObtention`, `numeroCin`, `anneesExperience`, and attached justificatifs.
 
 ### 3.2 Approve a Pharmacist Request
 - **Steps:**

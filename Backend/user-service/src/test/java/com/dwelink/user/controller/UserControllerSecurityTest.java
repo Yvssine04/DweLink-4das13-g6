@@ -57,13 +57,13 @@ class UserControllerSecurityTest {
     void getMesDemandes_whenAuthenticated_shouldReturn200() throws Exception {
         DemandePharmacienResponse resp = new DemandePharmacienResponse();
         resp.setId(10L);
-        resp.setNumeroOrdre("ORD-1");
+        resp.setDiplome("Doctorat en Pharmacie");
         when(userService.getMesDemandesPharmacien(5L)).thenReturn(List.of(resp));
 
         mockMvc.perform(get("/api/demandes-pharmacien/mes-demandes")
                         .with(jwt().jwt(j -> j.claim("utilisateurId", "5"))
                                 .authorities(new SimpleGrantedAuthority("ROLE_PATIENT"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].numeroOrdre").value("ORD-1"));
+                .andExpect(jsonPath("$[0].diplome").value("Doctorat en Pharmacie"));
     }
 }

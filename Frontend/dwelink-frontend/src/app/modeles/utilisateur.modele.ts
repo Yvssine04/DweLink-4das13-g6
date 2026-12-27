@@ -62,6 +62,8 @@ export interface Justificatif {
   id: number;
   type: TypeJustificatif;
   nomFichier: string;
+  contentType?: string | null;
+  hasFile?: boolean;
   dateAjout?: string | null;
 }
 
@@ -70,8 +72,11 @@ export interface DemandePharmacien {
   utilisateurId: number;
   emailUtilisateur: string;
   nomCompletUtilisateur: string;
-  numeroOrdre: string;
   diplome: string;
+  universite: string;
+  anneeObtention: number;
+  numeroCin: string;
+  anneesExperience?: number | null;
   statut: StatutDemande;
   dateDepot: string;
   dateDecision: string | null;
@@ -81,8 +86,11 @@ export interface DemandePharmacien {
 }
 
 export interface DemandePharmacienRequete {
-  numeroOrdre: string;
   diplome: string;
+  universite: string;
+  anneeObtention: number;
+  numeroCin: string;
+  anneesExperience?: number | null;
 }
 
 export interface JustificatifRequete {

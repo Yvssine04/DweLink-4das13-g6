@@ -8,8 +8,11 @@ public class DemandePharmacienResponse {
     private Long utilisateurId;
     private String emailUtilisateur;
     private String nomCompletUtilisateur;
-    private String numeroOrdre;
     private String diplome;
+    private String universite;
+    private Integer anneeObtention;
+    private String numeroCin;
+    private Integer anneesExperience;
     private String statut;
     private LocalDateTime dateDepot;
     private LocalDateTime dateDecision;
@@ -31,11 +34,20 @@ public class DemandePharmacienResponse {
     public String getNomCompletUtilisateur() { return nomCompletUtilisateur; }
     public void setNomCompletUtilisateur(String nomCompletUtilisateur) { this.nomCompletUtilisateur = nomCompletUtilisateur; }
 
-    public String getNumeroOrdre() { return numeroOrdre; }
-    public void setNumeroOrdre(String numeroOrdre) { this.numeroOrdre = numeroOrdre; }
-
     public String getDiplome() { return diplome; }
     public void setDiplome(String diplome) { this.diplome = diplome; }
+
+    public String getUniversite() { return universite; }
+    public void setUniversite(String universite) { this.universite = universite; }
+
+    public Integer getAnneeObtention() { return anneeObtention; }
+    public void setAnneeObtention(Integer anneeObtention) { this.anneeObtention = anneeObtention; }
+
+    public String getNumeroCin() { return numeroCin; }
+    public void setNumeroCin(String numeroCin) { this.numeroCin = numeroCin; }
+
+    public Integer getAnneesExperience() { return anneesExperience; }
+    public void setAnneesExperience(Integer anneesExperience) { this.anneesExperience = anneesExperience; }
 
     public String getStatut() { return statut; }
     public void setStatut(String statut) { this.statut = statut; }

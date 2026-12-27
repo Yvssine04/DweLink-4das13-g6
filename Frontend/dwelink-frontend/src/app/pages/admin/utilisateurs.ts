@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { StatutCompte, Utilisateur } from '../../modeles/utilisateur.modele';
 import { Etat, EtatListe } from '../../partage/etat-liste';
 import { MessageService } from '../../partage/message.service';
@@ -9,7 +10,7 @@ import { UtilisateurService } from '../../services/utilisateur.service';
 
 @Component({
   selector: 'app-utilisateurs-admin',
-  imports: [EtatListe, Statut],
+  imports: [RouterLink, EtatListe, Statut],
   templateUrl: './utilisateurs.html',
 })
 export class UtilisateursAdmin {
